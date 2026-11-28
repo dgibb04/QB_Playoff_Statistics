@@ -1,0 +1,29 @@
+# Project context for Claude
+
+NFL playoff QB analysis: bucket every playoff start since 1999 by net points or QB EPA, compare win rates by bucket, and compute expected wins. The functional question is always **"how good was this QB in the playoffs?"**, judged one game at a time because playoffs are single elimination.
+
+## Layout
+- `scripts/build_playoff_qb_logs.py`: builds `data/playoff_qb_games.csv` and `site/data/playoff_qb_games.json` from nflverse (parquet downloads from GitHub releases). Run from repo root: `python scripts/build_playoff_qb_logs.py`.
+- `site/`: static GitHub Pages dashboard (vanilla JS + d3 v7 from CDN). `app.js` holds all calculations; state lives in the URL hash.
+- `tests/smoke.js`: jsdom smoke test (`cd tests && npm install && npm test`). It must pass before deploy; CI runs it.
+- `.github/workflows/pages.yml`: test + deploy on push to main; yearly data refresh (Feb 25 / Mar 10) and manual dispatch.
+
+## Decisions to keep
+- **QB per team-game** = player with the most dropbacks (drops Brady's 2001 AFC Championship, matching the original tables).
+- **Net points** = offensive points − 7 × pick-sixes thrown. Offensive points exclude defensive/ST TDs (and their conversions), safeties and defensive two-point returns. Offensive + non-offensive must reconcile to the final score for every team-game; the script exits with an error otherwise.
+- **Net point buckets**: 36+, 31–35, 26–30, 21–25, 16–20, 11–15, 6–10, ≤5. The original tables' "35+" row is really 36+; with that, Manning (27 games) and Brady (47) reproduce exactly. Don't change bucket edges without re-checking `tests/smoke.js`.
+- **EPA buckets**: 5-point bands, below −10 … +20 or more. Top tier = three highest buckets, bottom tier = three lowest.
+- **Unadjusted vs era-adjusted** metrics are both kept:
+  - `net_points_era` = net_points × mean league PPG / season league PPG (regular season).
+  - `qb_epa_era` = qb_epa − qb_plays × (season league QB EPA per dropback − mean).
+- **Expected wins** = Σ games in bucket × field win % in that bucket (same filters). It isolates the QB from defense, special teams and luck, *not* from receivers, offensive line or scheme. Say so wherever it's shown.
+- **Rejected metrics** (don't reintroduce without discussion): raw summed air EPA (credits hypothetical value to incompletions and INTs); EPA minus receivers' YAC over expected (one-sided; rewards QBs with elite receivers).
+- Any supporting-cast adjustment must be **symmetric** (elite cast marks a QB down as well as weak cast marking him up).
+
+## Conventions
+- Data sources: nflverse only for now (free). PFF grades are a possible paid upgrade later, not a dependency.
+- Keep the dashboard dependency-free apart from d3 from the CDN; no build step.
+- After changing calculations, rerun the script and `npm test`, and keep the README's metric definitions in sync.
+
+## Next up (see README "Future work")
+Expected Super Bowl simulation: win-probability model → per QB-season performance distributions (regular season + career playoffs + league prior, opponent-adjusted) → bracket simulator applied symmetrically to wins and losses.

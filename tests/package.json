@@ -1,0 +1,7 @@
+{
+  "name": "qb-playoff-statistics-tests",
+  "private": true,
+  "description": "Headless smoke test for the GitHub Pages dashboard",
+  "scripts": { "test": "node smoke.js" },
+  "devDependencies": { "d3": "^7.9.0", "jsdom": "^24.1.0" }
+}
