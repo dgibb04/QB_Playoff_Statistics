@@ -88,7 +88,6 @@ details { max-width: 85ch; }
 summary { cursor: pointer; font-weight: 600; }
 details li, details p { color: var(--muted); }
 .pq-foot { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
-@media print { .pq-tabs, #filters select { display: none; } .pq-tab[hidden] { display: flex; } #tab-xwins { break-before: page; } }
 .pq-measure { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; margin-top: 14px; max-width: 90ch; font-size: 14px; }
 .pq-measure p { margin: 6px 0; }
 .pq-measure ul { margin: 4px 0 6px; padding-left: 20px; }
@@ -101,3 +100,135 @@ details li, details p { color: var(--muted); }
 .pq-rings .ring.actual i { background: var(--c1); }
 .pq-rings .ring b { font-weight: 600; color: var(--fg); }
 td.proj { font-style: italic; color: var(--muted); }
+
+:root { color-scheme: light dark; }
+body { font-size: 1rem; }
+.pq { gap: 20px; }
+#top { padding: 18px 0 8px; }
+.pq h1 { font-size: clamp(2rem, 4.8vw, 3.5rem); line-height: 1.05; }
+.pq h2 { font-size: 1.25rem; line-height: 1.25; margin-bottom: 8px; }
+.pq-note { font-size: .875rem; }
+.pq-tabs { gap: 6px; overflow-x: auto; }
+.pq-tabbtn { min-height: 44px; white-space: nowrap; border-bottom-width: 3px; margin-bottom: 0; }
+.pq-tabbtn:hover { background: var(--grid); }
+.pq-tabbtn[aria-selected="true"] { color: var(--c1); border-bottom-color: var(--c1); }
+#filters, #titles-intro > .pq-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+#metric-filter, #title-metric-filter { grid-column: span 2; }
+#titles-intro > .pq-controls {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.pq-controls label { min-width: 0; font-size: .875rem; font-weight: 600; }
+.pq-controls label[hidden] { display: none; }
+.pq-controls select {
+  appearance: none;
+  min-height: 42px;
+  font-weight: 400;
+  padding: 8px 30px 8px 10px;
+  background-color: var(--bg);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: right 15px center, right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+:where(button, select, summary, [role="tabpanel"]):focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: -2px;
+}
+.pq-lead {
+  margin: 0;
+  max-width: none;
+  padding: 12px 16px;
+  border-left: 3px solid var(--c1);
+  background: var(--panel);
+}
+.pq-tab > section, #season-breakdown {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+@media (max-width: 480px) {
+  .pq { padding-inline: 12px; }
+  #filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #metric-filter, #title-metric-filter { grid-column: 1 / -1; }
+  .pq-card { padding: 12px; }
+}
+@media print {
+  .pq-tabs, #filters, #titles-intro > .pq-controls { display: none; }
+}
+.pq [hidden] { display: none; }
+#season-breakdown { max-width: none; }
+#season-breakdown > summary { margin-bottom: 6px; }
+
+#workspace-panel { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.pq-workspaces {
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.pq-workspaces .pq-tabbtn {
+  border: 0;
+  border-radius: 6px;
+  padding-inline: 16px;
+  font-weight: 600;
+}
+.pq-workspaces .pq-tabbtn[aria-selected="true"] {
+  background: #233c55;
+  color: #fff;
+}
+
+#qb-profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.pq-bio {
+  display: grid;
+  grid-template-columns: clamp(72px, 17vw, 112px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.pq-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--grid);
+  color: var(--muted);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.pq-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--grid);
+}
+.pq-bio dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  font-size: .875rem;
+}
+.pq-bio dt { color: var(--muted); }
+.pq-bio dd { margin: 0; }

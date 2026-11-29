@@ -43,19 +43,28 @@
   // ---------- state (kept in the URL hash so views can be shared) ----------
   let ROWS = [];
   let SEASONS = [1999, 1999];
-  const S = { qbA: 'P.Manning', qbB: 'T.Brady', round: '', from: null, to: null, result: '', metric: 'net', min: 5, tab: 'tab-buckets',
+  const S = { qbs: null, period: null, qbA: 'P.Manning', qbB: 'T.Brady', round: '', from: null, to: null, result: '', metric: 'net', min: 5, seasonMin: 1, tab: 'tab-buckets',
     mode: 'A', proj: 'playoff_self', opp: 'bracket' };
   const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: null,
     tboard: { key: 'adj', dir: -1 } };
   const MODES = ['A', 'B'];
   const PROJS = ['playoff_self', 'season_form', 'own_games'];
   const OPPS = ['bracket', 'pool'];
-  const TABS = ['tab-buckets', 'tab-xwins', 'tab-titles'];
+  const TABS = ['tab-buckets', 'tab-rankings', 'tab-log', 'tab-xwins', 'tab-titles'];
 
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     for (const k of Object.keys(S)) if (h.has(k)) S[k] = h.get(k);
-    S.from = +S.from || SEASONS[0]; S.to = +S.to || SEASONS[1]; S.min = +S.min || 5;
+    for (const [key, fallback] of [['from', SEASONS[0]], ['to', SEASONS[1]]]) {
+      const year = Number(S[key]);
+      S[key] = Number.isInteger(year) && year >= SEASONS[0] && year <= SEASONS[1] ? year : fallback;
+    }
+    S.min = +S.min || 5;
+    S.seasonMin = +S.seasonMin || 1;
+    if (!['compare', 'one', 'all'].includes(S.qbs)) S.qbs = S.qbB ? 'compare' : S.qbA === FIELD ? 'all' : 'one';
+    if (!['all', 'single', 'range'].includes(S.period)) {
+      S.period = S.from === S.to ? 'single' : S.from === SEASONS[0] && S.to === SEASONS[1] ? 'all' : 'range';
+    }
     if (!METRICS.includes(S.metric)) S.metric = 'net';
     if (!MODES.includes(S.mode)) S.mode = 'A';
     if (!PROJS.includes(S.proj)) S.proj = 'playoff_self';
@@ -67,7 +76,14 @@
     for (const [k, v] of Object.entries(S)) if (v !== '' && v !== null) h.set(k, v);
     history.replaceState(null, '', `#${h}`);
   }
-  const P = () => ({ ...S, from: Math.min(S.from, S.to), to: Math.max(S.from, S.to) });
+  const P = () => ({
+    ...S,
+    min: S.period === 'all' ? S.min : S.seasonMin,
+    qbA: S.qbs === 'all' ? FIELD : S.qbA,
+    qbB: S.qbs === 'compare' ? S.qbB : '',
+    from: S.period === 'all' ? SEASONS[0] : S.period === 'single' ? S.from : Math.min(S.from, S.to),
+    to: S.period === 'all' ? SEASONS[1] : S.period === 'single' ? S.from : Math.max(S.from, S.to),
+  });
   const inScope = (r, p) => inRound(r, p.round) && r.season >= p.from && r.season <= p.to;
   const inResult = (r, res) => !res || r.result === res;
 
@@ -248,7 +264,9 @@
     for (const side of ['A', 'B']) {
       const qb = side === 'A' ? p.qbA : p.qbB;
       const card = $(`.pq-card[data-side="${side}"]`);
-      $('.js-name', card).textContent = qb ? qbName(qb) : 'No second QB selected';
+      card.hidden = !qb;
+      if (!qb) continue;
+      $('.js-name', card).textContent = qbName(qb);
       const s = qb ? calcSummary(p, qb) : null;
       $('.js-rec', card).textContent = s ? `${s.wins}-${s.losses}` : '—';
       const f = (v) => (v === null ? '—' : (isEpa(p.metric) ? fmtSigned(v) : fmtNum(v)) + unit);
@@ -320,8 +338,26 @@
         .on('pointermove', (ev, r) => show(ev, [`${qb} · ${r.bucket}`, `${fmtPct(r.win_pct)} win rate`, `${r.wins}-${r.losses} in ${r.games} games`]))
         .on('pointerleave', hide);
     });
+    $('#legA').parentElement.hidden = !p.qbA || p.qbA === FIELD;
+    $('#legB').parentElement.hidden = !p.qbB || p.qbB === FIELD;
     $('#legA').textContent = p.qbA ? (p.qbA === FIELD ? 'All QBs (same as bars)' : p.qbA) : 'None';
     $('#legB').textContent = p.qbB ? (p.qbB === FIELD ? 'All QBs (same as bars)' : p.qbB) : 'None';
+  }
+
+  function renderSeasonBreakdown(p) {
+    $('#season-breakdown').hidden = p.from === p.to;
+    if (p.from === p.to) return;
+    const qbs = [...new Set([p.qbA, p.qbB].filter(Boolean))];
+    const games = ROWS.filter((r) => inScope(r, p) && inResult(r, p.result));
+    const rows = d3.range(p.from, p.to + 1).flatMap((season) => qbs.map((qb) => {
+      const group = games.filter((r) => r.season === season && isQb(r, qb));
+      const wins = group.filter((r) => r.result === 'W').length;
+      return { cells: [cell(season), cell(qbName(qb), 'l'), cell(group.length),
+        cell(group.length ? `${wins}-${group.length - wins}` : '—'),
+        cell(fmtNum(avg(group.map((r) => val(r, p.metric)))))] };
+    }));
+    table($('#season-table'), [{ label: 'Season' }, { label: 'QB', cls: 'l' }, { label: 'Games' },
+      { label: 'Record' }, { label: `Avg ${METRIC_LABEL[p.metric]}` }], rows);
   }
 
   function renderLeader(p) {
@@ -356,14 +392,14 @@
       const c = s.key === 'qb' || s.key === 'result' ? d3.ascending(a[s.key], b[s.key]) : d3.ascending(a[s.key], b[s.key]);
       return c * s.dir || base(a, b);
     };
-    const rows = ROWS.filter((r) => qbs.includes(r.qb) && inScope(r, p) && inResult(r, p.result)).sort(cmp);
+    const rows = ROWS.filter((r) => (p.qbs === 'all' || (!qbs.length && p.qbA === FIELD) || qbs.includes(r.qb)) && inScope(r, p) && inResult(r, p.result)).sort(cmp);
     table($('#log'), [
       { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'Season', sort: 'season' }, { label: 'Round', cls: 'l', sort: 'round_num' }, { label: 'Opp', cls: 'l' },
       { label: 'Result', cls: 'l', sort: 'result' }, { label: 'Pts', sort: 'team_points' }, { label: 'Opp pts', sort: 'opp_points' }, { label: 'Def/ST pts' },
-      { label: 'Pick-6', sort: 'pick6' }, { label: 'Net pts', sort: 'net_points' }, { label: 'Era-adj. net', sort: 'net_points_era' },
+      { label: 'Pick-6', sort: 'pick6' }, { label: 'QB fumble TD', sort: 'qb_fumble6' }, { label: 'Net pts', sort: 'net_points' }, { label: 'Era-adj. net', sort: 'net_points_era' },
       { label: 'QB EPA', sort: 'qb_epa' }, { label: 'Era-adj. EPA', sort: 'qb_epa_era' }, { label: 'EPA/play', sort: 'qb_epa_per_play' },
     ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.season), cell(r.round, 'l'), cell(r.opponent, 'l'), cell(r.result, `l ${r.result === 'W' ? 'good' : 'poor'}`),
-      cell(r.team_points), cell(r.opp_points), cell(r.non_offensive_points), cell(r.pick6), cell(r.net_points), cell(fmtNum(r.net_points_era)),
+      cell(r.team_points), cell(r.opp_points), cell(r.non_offensive_points), cell(r.pick6), cell(r.qb_fumble6), cell(r.net_points), cell(fmtNum(r.net_points_era)),
       cell(fmtSigned(r.qb_epa, 2)), cell(fmtSigned(r.qb_epa_era, 2)), cell(fmtSigned(r.qb_epa_per_play, 3))] })),
     { onSort: (k) => toggleSort('log', k, k === 'qb' || k === 'result'), empty: 'No games for these QBs with these filters.' });
   }
@@ -372,9 +408,10 @@
     for (const side of ['A', 'B']) {
       const qb = side === 'A' ? p.qbA : p.qbB;
       const card = $(`.pq-card[data-xside="${side}"]`);
-      $('.js-name', card).textContent = qb ? qbName(qb) : 'No second QB selected';
+      card.hidden = !qb;
+      if (!qb) continue;
+      $('.js-name', card).textContent = qbName(qb);
       const stats = $('.js-xstats', card); stats.replaceChildren();
-      if (!qb) { table($('.js-xtable', card), [{ label: '' }], [], { empty: 'Pick a second quarterback above to compare.' }); continue; }
       const { rows, total } = calcX(p, qb);
       const col = qb === FIELD ? '' : tone(total.woe);
       for (const [label, text, cls] of [['Actual wins', String(total.wins)], ['Expected wins', fmtNum(total.exp_wins)], ['Wins over expected', fmtSigned(total.woe), col],
@@ -411,19 +448,112 @@
     { onSort: (k) => toggleSort('xboard', k, k === 'qb'), empty: 'No QB has that many games with these filters. Lower the minimum.' });
   }
 
+  function syncTabs(tabs, key, value) {
+    tabs.forEach((tab) => {
+      const selected = tab.dataset[key] === value;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    });
+  }
+
   function syncControls() {
     for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj', 'opp']) $(`#${id}`).value = S[id] ?? '';
     $('#from').value = String(S.from); $('#to').value = String(S.to);
-    $$('.js-min').forEach((el) => { el.value = String(S.min); });
-    $$('.pq-tabbtn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
+    $$('.js-min').forEach((el) => { el.value = String(S.period === 'all' ? S.min : S.seasonMin); });
+    const titles = S.tab === 'tab-titles';
+    $('#qbs').value = S.qbs;
+    const workspace = S.period === 'all' ? S.qbs : S.period;
+    const panel = $('#workspace-panel');
+    panel.setAttribute('aria-labelledby', `view-${workspace}`);
+    $('#qbs-filter').hidden = S.period === 'all';
+    syncTabs($$('#workspace-tabs [role="tab"]'), 'view', workspace);
+    $('#qbA-filter').hidden = S.qbs === 'all';
+    $('#qbB-filter').hidden = S.qbs !== 'compare';
+    $('#qbA-label').textContent = S.qbs === 'one' ? 'Quarterback' : 'Quarterback A';
+    $('#from-label').textContent = S.period === 'single' ? 'Season' : 'First season';
+    $('#from-filter').hidden = S.period === 'all';
+    $('#to-filter').hidden = S.period !== 'range';
+    $('#round-filter').hidden = titles;
+    $('#result-filter').hidden = titles || S.tab === 'tab-xwins';
+    $('#metric-filter').hidden = titles || S.tab === 'tab-log';
+    $('#title-metric-filter').hidden = !titles;
+    $('#title-metric').value = simMetric(S.metric);
+    syncTabs($$('#analysis-tabs [role="tab"]'), 'tab', S.tab);
     $$('.pq-tab').forEach((t) => { t.hidden = t.id !== S.tab; });
+  }
+
+  let profiles = {};
+  let profileRequest;
+  let profileSelection;
+  const playersByName = new Map();
+
+  function renderProfiles(p) {
+    const section = $('#qb-profiles');
+    const names = p.period === 'all' ? [p.qbA, p.qbB].filter((qb) => qb && qb !== FIELD) : [];
+    section.hidden = !names.length;
+    if (!names.length) return;
+    if (!profileRequest) {
+      profileRequest = fetch('data/qb_profiles.json', { cache: 'no-cache' })
+        .then((res) => res.ok ? res.json() : {})
+        .catch(() => ({}))
+        .then((data) => {
+          profiles = data;
+          profileSelection = undefined;
+          renderProfiles(P());
+        });
+    }
+    const selection = names.join('|');
+    if (profileSelection === selection) return;
+    profileSelection = selection;
+    section.replaceChildren(...names.map((qb) => {
+      const { id, teams } = playersByName.get(qb);
+      const bio = profiles[id] || {};
+      const name = bio.display_name || qb;
+      const card = document.createElement('article');
+      card.className = 'pq-bio';
+      const portrait = document.createElement('div');
+      portrait.className = 'pq-portrait';
+      portrait.setAttribute('aria-hidden', 'true');
+      const initials = name.includes(' ') ? name.split(' ').map((part) => part[0]).slice(0, 2).join('') : name.split('.').map((part) => part[0]).join('');
+      portrait.textContent = initials;
+      if (bio.headshot) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.addEventListener('error', () => img.remove(), { once: true });
+        img.src = bio.headshot;
+        portrait.append(img);
+      }
+      const body = document.createElement('div');
+      const heading = document.createElement('h2');
+      heading.textContent = name;
+      const details = document.createElement('dl');
+      const draft = bio.draft_year && [bio.draft_year, bio.draft_team,
+        bio.draft_round && `Round ${bio.draft_round}`, bio.draft_pick && `Pick ${bio.draft_pick}`].filter(Boolean).join(' · ');
+      const height = bio.height && `${Math.floor(bio.height / 12)}′ ${bio.height % 12}″`;
+      const size = [height, bio.weight && `${bio.weight} lb`].filter(Boolean).join(' · ');
+      for (const [label, value] of [['College', bio.college_name], ['Draft', draft], ['Size', size],
+        ['Rookie season', bio.rookie_season], ['Playoff teams', [...teams].join(', ')]]) {
+        if (!value) continue;
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value;
+        details.append(term, description);
+      }
+      body.append(heading, details);
+      card.append(portrait, body);
+      return card;
+    }));
   }
 
   function render() {
     const p = P();
     syncControls();
-    renderHeadline(p);
-    if (S.tab === 'tab-buckets') { renderBuckets(p); renderChart(p); renderLeader(p); renderSplits(p); renderLog(p); }
+    renderProfiles(p);
+    if (S.tab === 'tab-buckets') { renderHeadline(p); renderBuckets(p); renderChart(p); renderSeasonBreakdown(p); }
+    else if (S.tab === 'tab-rankings') { renderLeader(p); renderSplits(p); }
+    else if (S.tab === 'tab-log') renderLog(p);
     else if (S.tab === 'tab-xwins') renderX(p);
     else renderTitles(p);
     writeHash();
@@ -477,14 +607,32 @@
     }
     const m = simMetric(p.metric);
     $('#titles-status').textContent = '';
-    $('#titles-metricnote').textContent = `Metric: ${m === 'epa' ? 'QB EPA' : 'net points'}, era-adjusted${p.metric.endsWith('_era') ? '' : ' (the simulation always uses era-adjusted values, so the unadjusted choice above shows the era-adjusted version)'}. Season and round filters don't apply on this tab.`;
+    const scoped = p.period !== 'all';
+    const seasons = SIM.seasonRows.filter((x) => x.season >= p.from && x.season <= p.to &&
+      x.metric === m && x.mode === p.mode && x.projection === p.proj);
+    $('#titles-h2h').hidden = p.qbs === 'all';
+    $('#titles-board-section').hidden = scoped;
+    $('#titles-season-section').hidden = !scoped || p.qbs !== 'all';
+    if (scoped && p.qbs === 'all') {
+      const names = new Map([...SIM.byName].map(([name, id]) => [id, name]));
+      const rows = seasons.slice().sort((a, b) => a.season - b.season || (b.title ?? -1) - (a.title ?? -1));
+      table($('#titles-season-table'), [{ label: 'Season' }, { label: 'QB', cls: 'l' }, { label: 'Team', cls: 'l' },
+        { label: 'Title chance' }, { label: 'Won title' }], rows.map((x) => ({ cells: [
+        cell(x.season), cell(names.get(x.qb_id) || x.qb_id, 'l'), cell(x.team, 'l'),
+        cell(fmtPct(pct100(x.title))), cell(x.actual_title ? 'Yes' : 'No'),
+      ] })), { empty: 'No playoff runs in the selected seasons.' });
+    }
     const tot = SIM.meta.totals && SIM.meta.totals[`${m}|${p.mode}|${p.proj}`];
-    $('#titles-totalnote').textContent = `Expected-title totals exceed the number of seasons (${m === 'epa' ? 'QB EPA' : 'net points'}, this setting: about ${tot === undefined ? '—' : Math.round(tot)} vs ${SIM.meta.n_seasons}) because each QB is simulated independently, so compare QBs with each other rather than against the total.${p.proj === 'own_games' ? ' Own playoff games covers only QBs with 6+ playoff games.' : ''}`;
+    $('#titles-totalnote').textContent = `Expected-title totals can differ from the number of seasons (${m === 'epa' ? 'QB EPA' : 'net points'}, this setting: about ${tot === undefined ? '—' : Math.round(tot)} vs ${SIM.meta.n_seasons}) because each QB is simulated independently, so compare QBs with each other rather than against the total.${p.proj === 'own_games' ? ' Own playoff games covers only QBs with 6+ playoff games.' : ''}`;
 
     for (const side of ['A', 'B']) {
       const qb = side === 'A' ? p.qbA : p.qbB;
       const card = $(`.pq-card[data-tside="${side}"]`);
       const stats = $('.js-tstats', card), rings = $('.js-rings', card), tbl = $('.js-tseasons', card);
+      card.hidden = !qb;
+      stats.hidden = scoped;
+      rings.hidden = scoped;
+      if (!qb || p.qbs === 'all') continue;
       stats.replaceChildren(); rings.replaceChildren();
       $('.js-name', card).textContent = qb && qb !== FIELD ? qb : (qb === FIELD ? 'All QBs (field)' : 'No second QB selected');
       if (!qb || qb === FIELD) {
@@ -525,7 +673,7 @@
         const n = document.createElement('b'); n.textContent = String(k);
         d.append(lab, bar, n); rings.append(d);
       });
-      const rows = SIM.seasonRows.filter((x) => x.qb_id === id && x.metric === m && x.mode === p.mode && x.projection === p.proj)
+      const rows = seasons.filter((x) => x.qb_id === id)
         .sort((a, b) => a.season - b.season);
       table(tbl, [{ label: 'Season' }, { label: 'Team', cls: 'l' }, ...RN.map((k) => ({ label: k })), { label: 'Title %' },
         { label: 'Weakest round', cls: 'l' }, { label: 'What happened', cls: 'l' }],
@@ -541,9 +689,10 @@
         }),
         cell(fmtPct(pct100(x.title))), cell(x.weakest ? RFULL[x.weakest] : '—', 'l'),
         cell(x.actual_title ? 'Won the title' : `Team out in the ${RFULL[x.exit_round]}`, `l ${x.actual_title ? 'good' : ''}`)] })),
-      { empty: 'No playoff seasons.' });
+      { empty: 'No playoff runs for this quarterback in the selected seasons.' });
     }
 
+    if (scoped) return;
     const rows = sortRows(calcTBoard(p), sorts.tboard);
     table($('#tboard'), [
       { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'G', sort: 'games' },
@@ -559,22 +708,72 @@
 
   // ---------- boot ----------
   function setup() {
+    for (const row of ROWS) {
+      if (!playersByName.has(row.qb)) playersByName.set(row.qb, { id: row.qb_id, teams: new Set() });
+      playersByName.get(row.qb).teams.add(row.team);
+    }
     const counts = d3.rollups(ROWS, (v) => v.length, (r) => r.qb).sort((a, b) => b[1] - a[1] || d3.ascending(a[0], b[0]));
     const opts = counts.map(([qb, n]) => new Option(`${qb} (${n})`, qb));
     $('#qbA').replaceChildren(new Option('All QBs (field)', FIELD), ...opts.map((o) => o.cloneNode(true)));
     $('#qbB').replaceChildren(new Option('None', ''), new Option('All QBs (field)', FIELD), ...opts.map((o) => o.cloneNode(true)));
     const years = d3.range(SEASONS[0], SEASONS[1] + 1);
     for (const id of ['from', 'to']) $(`#${id}`).replaceChildren(...years.map((y) => new Option(String(y), String(y))));
-    $$('.js-min').forEach((el) => el.replaceChildren(...[3, 5, 8, 10, 15].map((n) => new Option(String(n), String(n)))));
+    $$('.js-min').forEach((el) => el.replaceChildren(...[1, 2, 3, 5, 8, 10, 15].map((n) => new Option(String(n), String(n)))));
     const grp = (label, items) => { const g = document.createElement('optgroup'); g.label = label; g.append(...items.map(([t, v]) => new Option(t, v))); return g; };
     $('#metric').replaceChildren(
-      grp('Unadjusted', [['Net points', 'net'], ['QB total EPA', 'epa']]),
-      grp('Era-adjusted', [['Net points, era-adjusted', 'net_era'], ['QB total EPA, era-adjusted', 'epa_era']]));
+      grp('Unadjusted', [['Net points (raw)', 'net'], ['QB total EPA (raw)', 'epa']]),
+      grp('Era-adjusted', [['Net points (era-adjusted)', 'net_era'], ['QB total EPA (era-adjusted)', 'epa_era']]));
 
     for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj', 'opp']) $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
-    for (const id of ['from', 'to']) $(`#${id}`).addEventListener('change', (e) => { S[id] = +e.target.value; render(); });
-    $$('.js-min').forEach((el) => el.addEventListener('change', () => { S.min = +el.value; render(); }));
-    $$('.pq-tabbtn').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
+    $('#title-metric').addEventListener('change', (e) => {
+      S.metric = e.target.value + (S.metric.endsWith('_era') ? '_era' : '');
+      render();
+    });
+    const selectQBs = (value) => {
+      S.qbs = value;
+      if (S.qbs === 'one' && S.qbA === FIELD) S.qbA = 'P.Manning';
+      if (S.qbs === 'compare' && !S.qbB) S.qbB = S.qbA === 'T.Brady' ? 'P.Manning' : 'T.Brady';
+    };
+    $('#qbs').addEventListener('change', (e) => { selectQBs(e.target.value); render(); });
+    $$('#workspace-tabs [role="tab"]').forEach((tab) => tab.addEventListener('click', () => {
+      const view = tab.dataset.view;
+      if (tab.getAttribute('aria-selected') === 'true') return;
+      S.tab = view === 'all' || (view === 'single' && S.qbs === 'all') ? 'tab-rankings' : 'tab-buckets';
+      if (view === 'single') {
+        if (S.period === 'all' && S.from === SEASONS[0]) S.from = SEASONS[1];
+        S.period = 'single';
+      } else if (view === 'range') {
+        if (S.from === SEASONS[1] && S.to === SEASONS[1]) S.from = SEASONS[0];
+        S.period = 'range';
+        $('#season-breakdown').open = true;
+      } else {
+        S.period = 'all';
+        selectQBs(view);
+      }
+      render();
+    }));
+    for (const id of ['from', 'to']) $(`#${id}`).addEventListener('change', (e) => {
+      S[id] = +e.target.value;
+      if (S.period === 'all') S.period = 'range';
+      render();
+    });
+    $$('.js-min').forEach((el) => el.addEventListener('change', () => { S[S.period === 'all' ? 'min' : 'seasonMin'] = +el.value; render(); }));
+    $$('#analysis-tabs [role="tab"]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
+    $$('.pq-tabs').forEach((list) => list.addEventListener('keydown', (e) => {
+      const tabs = [...list.querySelectorAll('[role="tab"]')];
+      const current = tabs.indexOf(e.target);
+      if (current < 0) return;
+      const next = {
+        ArrowLeft: (current + tabs.length - 1) % tabs.length,
+        ArrowRight: (current + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      tabs[next].click();
+      tabs[next].focus();
+    }));
     let w = window.innerWidth;
     window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - w) > 40 && S.tab === 'tab-buckets') { w = window.innerWidth; renderChart(P()); } });
   }

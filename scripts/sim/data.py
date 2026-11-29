@@ -6,8 +6,8 @@ One row per team per game with:
   - the main QB (most dropbacks) and his share of team dropbacks
   - main-QB EPA (as on the dashboard) and TEAM QB EPA (every QB who dropped back),
     both era-adjusted
-  - net points for the main QB (offensive - 7 x his pick-sixes, as on the dashboard)
-    and for the team (offensive - 7 x all pick-sixes thrown)
+  - net points for the main QB and team, charging seven points for each
+    pick-six or QB fumble returned for a touchdown
 
 Used by scripts/build_playoff_qb_logs.py (which writes data/playoff_qb_games.csv and
 data/team_games.csv) and by the ratings / simulation code.
@@ -113,11 +113,16 @@ def qb_games(pbp: pd.DataFrame) -> pd.DataFrame:
     plays = m[is_qb_play & m.qb_epa.notna()].groupby(key).qb_epa.agg(["sum", "mean", "size"])
     pick_six = (m.interception == 1) & (m.return_touchdown == 1)
     pick6 = m[pick_six & (m.passer_player_id == m.qb_id)].groupby(key).size()
-    fumble6 = m[(m.fumble_lost == 1) & (m.return_touchdown == 1)
-                & (m.fumbled_1_player_id == m.qb_id)].groupby(key).size()
+    returned_fumbles = pbp.loc[
+        (pbp.fumble_lost == 1) & (pbp.return_touchdown == 1) & (pbp.td_team == pbp.defteam)
+        & pbp.fumbled_1_player_id.notna(), key + ["fumbled_1_player_id"]
+    ].rename(columns={"fumbled_1_player_id": "qb_id"})
+    fumble6 = returned_fumbles.merge(counts[key + ["qb_id"]], on=key + ["qb_id"]).groupby(key).size()
 
     # team QB totals: every player who dropped back for the team in that game
-    dbp = db[key + ["qb_id"]].drop_duplicates().rename(columns={"qb_id": "rusher_player_id"})
+    team_qbs = db[key + ["qb_id"]].drop_duplicates()
+    team_fumble6 = returned_fumbles.merge(team_qbs, on=key + ["qb_id"]).groupby(key).size()
+    dbp = team_qbs.rename(columns={"qb_id": "rusher_player_id"})
     dbp["_qb"] = True
     t = pbp.merge(dbp, on=key + ["rusher_player_id"], how="left")
     team_qb_play = ((t.qb_dropback == 1) & (t.passer_player_id.fillna(t.rusher_player_id).notna())) \
@@ -137,6 +142,7 @@ def qb_games(pbp: pd.DataFrame) -> pd.DataFrame:
     out["team_qb_plays"] = tplays["size"].reindex(idx).fillna(0).astype(int).values
     out["team_qb_epa"] = tplays["sum"].reindex(idx).fillna(0.0).values
     out["team_pick6"] = team_pick6.reindex(idx).fillna(0).astype(int).values
+    out["team_qb_fumble6"] = team_fumble6.reindex(idx).fillna(0).astype(int).values
     out["dropback_share"] = out.dropbacks / out.team_dropbacks
     return out.reset_index()
 
@@ -182,8 +188,8 @@ def team_games(pbp, sched_all, league_epa: pd.Series, seasons):
     ppg = (reg.groupby("season").home_score.sum() + reg.groupby("season").away_score.sum()) / (2 * reg.groupby("season").size())
     era_pts = df.season.map(ppg.mean() / ppg)
     era_epa = df.season.map(league_epa - league_epa.mean())
-    df["net_points"] = df.offensive_points - 7 * df.pick6
-    df["team_net_points"] = df.offensive_points - 7 * df.team_pick6
+    df["net_points"] = df.offensive_points - 7 * (df.pick6 + df.qb_fumble6)
+    df["team_net_points"] = df.offensive_points - 7 * (df.team_pick6 + df.team_qb_fumble6)
     df["league_ppg"] = df.season.map(ppg).round(2)
     df["net_points_era"] = (df.net_points * era_pts).round(1)
     df["team_net_points_era"] = (df.team_net_points * era_pts).round(1)

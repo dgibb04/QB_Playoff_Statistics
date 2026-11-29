@@ -26,7 +26,7 @@ Playoffs are single elimination, so outcomes are evaluated per game and per run,
 Ratings for every team-season from **regular-season** play-by-play only. Playoff games are **never** used to build ratings (a Super Bowl defense's playoff numbers are dragged down by facing the other conference's best offense; regular-season schedules are broad enough to separate offense from defense). Playoff games are the test set.
 
 - **EPA ratings:** ridge regression over every regular-season play: `epa ~ offense_team_season + defense_team_season + home`, giving each team-season an offensive and a defensive rating per play (opponent-adjusted). Also derive a **run-game rating** (offense, rushing plays only) and a **special-teams** rating.
-- **Points ratings** (for the net-points version): the same idea on drive/game points — opponent-adjusted offensive points per game (net of defensive/ST scores and pick-sixes) and defensive points allowed per game.
+- **Points ratings** (for the net-points version): the same idea on drive/game points — opponent-adjusted offensive points per game (net of defensive/ST scores and QB turnovers returned for touchdowns) and defensive points allowed per game.
 - Era adjustment consistent with the existing columns.
 - **Diagnostic (not a pass/fail gate):** how much of the average regular-season → playoff drop in QB performance the opponent adjustment removes; the remainder is the league-wide playoff shift (section 6). *(quick test: raw drop ≈ −0.06 EPA per dropback game-weighted, ≈ −0.10 unweighted across QB-seasons)*
   - *Decision (phase 1 review):* originally a check that the drop should "mostly disappear". The full design reproduces the raw drop (−0.057 / −0.096) but the adjustment removes only about half of it (48% on first games, 49% on all games, 27% across QB-seasons), so it is reported as a diagnostic instead. The QB-season and all-games averages are distorted by elimination: one-and-done runs (45% of QB-seasons) average −0.154 per dropback after adjustment, four-game runs +0.091.
@@ -64,7 +64,7 @@ Purpose: P(win | QB performance, opponent, site), with the QB's own team set to 
 ## 5. What "performance" means
 
 - **Game-total QB EPA** (not per play). Per-play rates over-credit explosive offenses (a 1-play TD outscores a 10-play TD drive per play, though both add similar total EPA). Total EPA matches the dashboard. Game-script effects (losing teams pass more: dropbacks vs winning r = −0.35) are absorbed consistently because both the win model and the projections use actual game totals.
-- **Net points** as already defined (offensive points − 7 × pick-sixes).
+- **Net points** as already defined (offensive points − 7 × (pick-sixes + QB fumbles returned for opposing touchdowns)).
 - A per-drive measure is **future work**, not this build.
 
 ## 6. Performance projections (QB identity belongs here, by design)
@@ -72,7 +72,7 @@ Purpose: P(win | QB performance, opponent, site), with the QB's own team set to 
 All three produce a distribution of the QB's game performance for a given QB-season, round and opponent. They share the opponent shift and are converted to win probability by the same section-4 model, so they differ **only** in how his game is drawn.
 
 ### 6.1 Season form
-- Opponent-adjusted **regular-season QB EPA per game** (EPA version) / team opponent-adjusted offensive points per game, net of pick-sixes (net-points version). Built from **team-level** values (team total QB EPA, team net points; era-adjusted) in games where he had ≥ 50% of team dropbacks, matching the win model's input (decision, phase 2 review).
+- Opponent-adjusted **regular-season QB EPA per game** (EPA version) / team opponent-adjusted offensive points per game, net of QB turnovers returned for touchdowns (net-points version). Built from **team-level** values (team total QB EPA, team net points; era-adjusted) in games where he had ≥ 50% of team dropbacks, matching the win model's input (decision, phase 2 review).
 - Exclude regular-season games where he wasn't the main QB (under 50% of team dropbacks: rested or injured).
 - Shrink toward the league average according to sample size, with the weight **estimated from the data** (empirical Bayes). No recency weighting by default; test late-season weighting in validation.
 - Plus the **league-wide playoff shift** (re-estimated after opponent adjustment), estimated from the **first playoff game of each run only** (opponent-adjusted, partial games excluded), separately for each metric. How long a run lasts depends on how the QB played, so averages over all games or QB-seasons mix the shift with elimination; every run's first game is played regardless. Report the all-games figure alongside.

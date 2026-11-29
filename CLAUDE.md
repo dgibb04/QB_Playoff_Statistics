@@ -12,7 +12,7 @@ NFL playoff QB analysis: bucket every playoff start since 1999 by net points or 
 
 ## Decisions to keep
 - **QB per team-game** = player with the most dropbacks (drops Brady's 2001 AFC Championship, matching the original tables).
-- **Net points** = offensive points − 7 × pick-sixes thrown. Offensive points exclude defensive/ST TDs (and their conversions), safeties and defensive two-point returns. Safeties are credited to whichever team's score went up (nflverse score columns), not always `defteam`. Offensive + non-offensive must reconcile to the final score for every regular-season and playoff team-game; the script exits with an error otherwise.
+- **Net points** = offensive points − 7 × (pick-sixes + QB fumbles returned for opposing TDs). Offensive points exclude defensive/ST TDs (and their conversions), safeties and defensive two-point returns. Safeties are credited to whichever team's score went up (nflverse score columns), not always `defteam`. Offensive + non-offensive must reconcile to the final score for every regular-season and playoff team-game; the script exits with an error otherwise.
 - **Partial games**: `partial_game` = main QB < 75% of team dropbacks (playoffs); season form excludes regular-season games under 50%. Handling is in spec section 7a.
 - **Seeds**: official (nflverse/nfldata standings) from 2002; derived from the bracket for 1999–2001 (`scripts/sim/seeds.py`, checked against 2002+).
 - **Net point buckets**: 36+, 31–35, 26–30, 21–25, 16–20, 11–15, 6–10, ≤5. The original tables' "35+" row is really 36+; with that, Manning (27 games) and Brady (47) reproduce exactly. Don't change bucket edges without re-checking `tests/smoke.js`.

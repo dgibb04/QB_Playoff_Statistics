@@ -24,7 +24,7 @@ The question every metric here answers is **"how good was this QB in the playoff
 
 | Metric | What it is | What it removes | What it still includes |
 |---|---|---|---|
-| **Net points** | Offensive points (offensive TDs + conversions + FGs) minus 7 for each pick-six thrown | Defensive and special-teams scores, safeties, and the QB's own pick-sixes returned for scores | The run game, play-calling, and everyone on offense |
+| **Net points** | Offensive points (offensive TDs + conversions + FGs) minus 7 for each pick-six or QB fumble returned for an opposing touchdown | Defensive and special-teams scores, safeties, and the QB's turnovers returned for touchdowns | The run game, play-calling, and everyone on offense |
 | **QB total EPA** | Sum of nflverse `qb_epa` on the QB's dropbacks (passes, sacks, scrambles) and designed runs | Defense, special teams, and the non-QB run game | Receivers, offensive line and scheme on his dropbacks |
 
 **What neither measures:** the quality of the receivers, the offensive line or the offensive scheme. A QB throwing to elite weapons behind a great line gets credit for some of their work; a QB with a weak supporting cast gets blamed for some of theirs. See [Future work](#future-work) for how this could be addressed.
@@ -33,7 +33,7 @@ The question every metric here answers is **"how good was this QB in the playoff
 
 ### Unadjusted metrics
 
-- **`net_points`**: `offensive_points − 7 × pick6`.
+- **`net_points`**: `offensive_points − 7 × (pick6 + qb_fumble6)`.
 - **`qb_epa`**: nflverse `qb_epa` summed over the QB's dropbacks and runs.
 
 ### Era-adjusted metrics
@@ -53,7 +53,7 @@ The adjustments use regular-season league averages (hundreds of games per season
 2. **Which QB:** for each team in each playoff game, the player with the most dropbacks. This automatically drops Brady's 2001 AFC Championship, where Bledsoe had more.
 3. **Scoring split:** every scoring play is attributed as offensive (TDs on run/pass plays by the offense, their extra points / two-point tries, made field goals) or non-offensive (defensive and special-teams TDs and their conversions, safeties, defensive two-point returns). Safeties go to whichever team's score went up (usually the defense; occasionally the listed offense, when possession changed on the play, e.g. a muffed punt downed in the end zone). **Every team's offensive + non-offensive points reconcile exactly to its final score, in every regular-season and playoff game;** the build fails otherwise.
 4. **Buckets:**
-   - Net points: `36+`, `31–35`, `26–30`, `21–25`, `16–20`, `11–15`, `6–10`, `5 or fewer` (can be negative after a pick-six).
+   - Net points: `36+`, `31–35`, `26–30`, `21–25`, `16–20`, `11–15`, `6–10`, `5 or fewer` (can be negative after a turnover touchdown).
    - EPA: 5-point bands from `below −10` to `+20 or more`.
    - *Top tier* = the three highest buckets (26+ net points / +10 EPA); *bottom tier* = the three lowest (15 or fewer / below 0).
 5. **Expected wins:** for each bucket, `games in bucket × the field's win % in that bucket` (same rounds, seasons and metric), summed. Wins over expected across all QBs sums to zero by construction.
@@ -79,24 +79,32 @@ The bucket counts reproduce the original hand-built tables exactly, for example:
 
 ## The dashboard
 
-Filters (all shareable via the URL): two quarterbacks (or *All QBs (field)*), round scope (single round, *Divisional or later*, *Conference or later*), season range, wins/losses only, and bucketing metric (unadjusted or era-adjusted).
+QB Profile and QB Comparison show NFL headshots and short bios from nflverse player data, matched by player ID. Playoff teams come from this project’s game log.
 
-**Buckets tab**
+The URL captures the selected view, quarterbacks, and filters. Open QB profile, QB comparison, Single season, Multi-season, or All QBs from the top navigation. The season tabs let you choose one QB, two QBs, or the whole field. Each view shows the controls it uses.
+
+**Game buckets tab**
 - **Head to head:** per-bucket games, record, win % and the field's win % in that exact bucket, plus ↑ *at this level or better* and ↓ *at this level or worse*: share of games, W-L and win %, each beside the same figure for the whole field.
+- **Season by season:** compare games, records, and average performance for each season in the range.
 - **Win rate by bucket:** all QBs as bars, the two selected QBs as dots.
-- **Consistency leaderboard:** share of each QB's games in the top and bottom tiers, and his record in each.
+
+**Consistency tab**
+- **Leaderboard:** share of each QB's games in the top and bottom tiers, and his record in each.
 - **Wins vs losses:** averages, pick-sixes, tier shares and best/worst games, split by result.
-- **Game log:** every game with net points, era-adjusted net points, QB EPA and era-adjusted EPA; sortable.
+
+**Game log tab**
+- Sortable game results with raw and era-adjusted values for both net points and QB EPA.
 
 **Expected wins tab**
 - Per-bucket actual vs expected wins and win %, with totals.
 - Leaderboard sorted by expected win % (how good his play was), with wins over expected, per 10 games and win % over expected (what his team and luck added; not a QB ranking).
 
 **Expected titles tab** (loads `data/simulation_bracket.json` or `simulation_pool.json` only when opened or selected)
-- Selectors: mode (actual play / season form), projection (playoff self / season form / own playoff games) and opponents (bracket: who he'd really face / any team from that round); the metric follows *Bucket by*, always era-adjusted. Default: actual play + playoff self + bracket. Each opponents version is its own file, fetched only when selected.
+- The simulation metric selector offers era-adjusted net points and era-adjusted QB EPA. The other selectors control which rounds to project, how to project performance, and how to draw opponents. The default uses actual games when available, playoff self, and bracket-aware draws.
 - QB A vs QB B: schedule-adjusted and as-played expected win %, expected vs actual titles and Super Bowl trips, chance of at least his actual titles, ring-distribution bars, and a season-by-season table of round win chances (actual vs projected rounds marked).
-- Leaderboard sorted by **schedule-adjusted expected win %** (each game restated against an average playoff defense, neutral site), with as-played and actual win %, wins over expected, expected and actual titles, and the chance of at least his actual titles.
-- Always-visible limitations: not separated from receivers / line / scheme; the playoff gap doesn't repeat (playoff self describes, season form predicts); opponents drawn from a pool rather than that season's bracket; own team set to an average playoff team; expected-title totals exceed the number of seasons because QBs are simulated independently.
+- A single season or year range shows the matching playoff runs. All seasons also offers the career leaderboard.
+- The career leaderboard is sorted by **schedule-adjusted expected win %** (each game restated against an average playoff defense, neutral site), with as-played and actual win %, wins over expected, expected and actual titles, and the chance of at least his actual titles.
+- The “How to interpret the simulation” section covers limitations: not separated from receivers / line / scheme; the playoff gap doesn't repeat (playoff self describes, season form predicts); opponents drawn from a pool rather than that season's bracket; own team set to an average playoff team; independent simulations can yield expected-title totals that differ from the number of seasons.
 
 ---
 
@@ -138,6 +146,7 @@ tests/smoke.js                     headless check of the dashboard (Node + jsdom
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/build_playoff_qb_logs.py            # defaults to 1999 → latest completed season
+python scripts/build_qb_profiles.py                # refresh profile metadata from nflverse
 
 # expected-titles simulation (~1 minute): writes docs/validation.md, data/winprob_*, data/projections.csv,
 # data/simulation_*.csv and site/data/simulation_{bracket,pool}.json; exits non-zero only on a hard failure
@@ -164,14 +173,14 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 | `game_id`, `qb`, `qb_id`, `team`, `opponent`, `result` | Identifiers and W/L |
 | `team_points`, `opp_points` | Final score |
 | `offensive_points`, `non_offensive_points` | The scoring split described above; they sum to `team_points` |
-| `pick6`, `qb_fumble6` | Pick-sixes thrown; QB fumbles returned for TDs (not subtracted) |
+| `pick6`, `qb_fumble6` | Pick-sixes thrown; QB fumbles returned for opposing TDs |
 | `net_points`, `net_points_era`, `league_ppg` | Net points, era-adjusted net points, league regular-season points per team-game |
 | `qb_epa`, `qb_epa_era`, `league_epa_per_db` | QB EPA, era-adjusted QB EPA, league regular-season QB EPA per dropback |
 | `qb_epa_per_play`, `qb_plays`, `dropbacks` | Efficiency and volume |
 | `team_dropbacks`, `dropback_share`, `partial_game` | Team dropbacks (all QBs), the main QB's share, and whether it was under 75% (he left or entered mid-game) |
 | `seed`, `opp_seed`, `site`, `entry_round` | Playoff seeds (official from 2002; derived from the bracket for 1999–2001), home / away / neutral, and the round the team entered (1 Wild Card, 2 bye) |
 
-`data/team_games.csv` has the same metrics for every regular-season and playoff team-game, plus team-level versions: `team_qb_epa` / `team_qb_epa_era` (every QB who dropped back) and `team_net_points` / `team_net_points_era` (offensive points − 7 × all pick-sixes thrown). `data/team_ratings.csv` holds per-team-season regular-season ratings (ridge regression, opponent-adjusted; see `scripts/sim/ratings.py` for definitions and `docs/validation.md` for checks).
+`data/team_games.csv` has the same metrics for every regular-season and playoff team-game, plus team-level versions: `team_qb_epa` / `team_qb_epa_era` (every QB who dropped back) and `team_net_points` / `team_net_points_era` (offensive points − 7 × (team_pick6 + team_qb_fumble6), with fumbles charged to any QB who dropped back for the team that game). `data/team_ratings.csv` holds per-team-season regular-season ratings (ridge regression, opponent-adjusted; see `scripts/sim/ratings.py` for definitions and `docs/validation.md` for checks).
 
 ---
 

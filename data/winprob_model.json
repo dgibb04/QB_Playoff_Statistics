@@ -4,17 +4,17 @@
    "own_def_epa_pg": -1.3949761904761904,
    "own_st_epa_pg": 0.0887559523809524,
    "own_run_epa_pg": 0.30235416666666665,
-   "own_def_pts_pg": -1.2319553571428572,
+   "own_def_pts_pg": -1.2514494047619047,
    "opp_off_epa_pg": 2.619363095238095,
-   "opp_off_pts_pg": 1.906607142857143
+   "opp_off_pts_pg": 1.9321755952380952
   },
   "league_avg": {
    "own_def_epa_pg": -1.0452961672468074e-05,
    "own_st_epa_pg": -6.968641114979748e-06,
    "own_run_epa_pg": -5.807200929160278e-06,
-   "own_def_pts_pg": -1.1614401858291671e-05,
+   "own_def_pts_pg": 8.252528870616727e-18,
    "opp_off_epa_pg": -1.2775842044160656e-05,
-   "opp_off_pts_pg": -1.1614401858315397e-05
+   "opp_off_pts_pg": -1.3937282229957433e-05
   }
  },
  "n_train": 14546,
@@ -116,70 +116,70 @@
    ],
    "spec": "performance + opponent offense + site + own controls + spline in performance",
    "knots": [
-    3.1,
-    16.1,
-    23.6,
-    37.1
+    3.0,
+    16.0,
+    23.4,
+    36.9
    ],
    "margin_coef": {
-    "const": -20.34285640322677,
-    "perf": 1.1080435763471157,
-    "opp_off": -1.6347670763043143,
-    "site": 1.237262632857499,
-    "perf_nl1": -0.34614483495423354,
-    "perf_nl2": 1.0221292915262874,
-    "own_def_pts_pg": -1.5929756904596046,
-    "own_st_epa_pg": 0.9639891649315492
+    "const": -19.83663638673951,
+    "perf": 1.0809296220041433,
+    "opp_off": -1.618007135270436,
+    "site": 1.2365494638048995,
+    "perf_nl1": -0.29838434805095027,
+    "perf_nl2": 0.8853809899121104,
+    "own_def_pts_pg": -1.5839072203801332,
+    "own_st_epa_pg": 0.9886475673534466
    },
-   "sigma": 8.99981927151122,
-   "sigma_playoff": 10.064529137352045,
+   "sigma": 8.92474218006869,
+   "sigma_playoff": 9.89442713679323,
    "sigma_playoff_estimates": {
-    "sigma_a": 10.064529137352045,
-    "sigma_b": 10.723904674360258,
-    "rel_diff": 0.06551479239710295,
+    "sigma_a": 9.89442713679323,
+    "sigma_b": 10.265089223798125,
+    "rel_diff": 0.03746170262112074,
     "kept": true
    },
    "logit_coef": {
-    "const": -4.316197883644172,
-    "perf": 0.24484698436209,
-    "opp_off": -0.32150139240788544,
-    "site": 0.24967868431031273,
-    "perf_nl1": -0.11021343555139493,
-    "perf_nl2": 0.21936522758005278,
-    "own_def_pts_pg": -0.31924981192661883,
-    "own_st_epa_pg": 0.24013225823452133
+    "const": -4.282510414968185,
+    "perf": 0.2446165338015957,
+    "opp_off": -0.3218683874537125,
+    "site": 0.25072076876435484,
+    "perf_nl1": -0.10901212149108253,
+    "perf_nl2": 0.22661511986513247,
+    "own_def_pts_pg": -0.3193602491833937,
+    "own_st_epa_pg": 0.24943420112749082
    },
-   "logit_scale_playoff": 0.8653055739464611,
+   "logit_scale_playoff": 0.8835824004499278,
    "selection": [
     {
      "step": "base",
      "spec": "performance + opponent offense + site + own controls",
-     "brier": 0.1682345650675488,
+     "brier": 0.1666806311133828,
      "p": null,
      "kept": true
     },
     {
      "step": "playoff indicator",
      "spec": "performance + opponent offense + site + own controls + playoff indicator (+ \u00d7 performance)",
-     "brier": 0.16826434721320827,
-     "brier_without": 0.1682345650675488,
-     "p": 0.9520269361833829,
+     "brier": 0.16680496743437248,
+     "brier_without": 0.1666806311133828,
+     "p": 0.9754583242535483,
      "kept": false
     },
     {
      "step": "round",
      "spec": "performance + opponent offense + site + own controls + round",
-     "brier": 0.16863957268433674,
-     "brier_without": 0.1682345650675488,
-     "p": 0.5030713840027912,
+     "brier": 0.16714046099206015,
+     "brier_without": 0.1666806311133828,
+     "p": 0.38154356088336233,
      "kept": false
     },
     {
      "step": "spline",
      "spec": "performance + opponent offense + site + own controls + spline in performance",
-     "brier": 0.16791084600400236,
-     "brier_without": 0.1682345650675488,
-     "p": 1.6782340406856345e-11,
+     "brier": 0.1664250010676858,
+     "brier_without": 0.1666806311133828,
+     "p": 3.898900755830371e-09,
      "kept": true
     }
    ]

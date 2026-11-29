@@ -13,20 +13,20 @@ Hard checks stop the build when they fail; diagnostics are reported (spec sectio
 | Scoring reconciliation (hard failure in the build) | hard | PASS | 14,546 of 14,546 team-games (13,928 regular season, 618 playoff): offensive + non-offensive = final score. |
 | Seeds: zero contradictions with official seeds; ties resolved with official seeds where available; derived seasons (1999–2001) contain no ties | hard | PASS | 0 contradictions in 300 official team-seasons 2002–2025 (292 determined by the bracket rule and matching, 8 tied and taken from the official seeds); 0 ties in 36 derived team-seasons. |
 | QB EPA: margin model beats the bucket method on playoff Brier | diagnostic | PASS | 0.1816 vs 0.1962 (buckets). |
-| Net points: margin model beats the bucket method on playoff Brier | diagnostic | PASS | 0.1675 vs 0.1733 (buckets). |
+| Net points: margin model beats the bucket method on playoff Brier | diagnostic | PASS | 0.1660 vs 0.1725 (buckets). |
 | QB EPA: σ_playoff estimates (a) and (b) agree within 10% | diagnostic | PASS | 10.78 vs 10.78 (0.0%). |
-| Net points: σ_playoff estimates (a) and (b) agree within 10% | diagnostic | PASS | 10.06 vs 10.72 (6.6%). |
+| Net points: σ_playoff estimates (a) and (b) agree within 10% | diagnostic | PASS | 9.89 vs 10.27 (3.7%). |
 | σ_playoff decision is the same for both metrics | diagnostic | PASS | QB EPA: kept; net points: kept. |
 | QB EPA: calibration slope, 95% CI includes 1 | diagnostic | PASS | 0.979 [0.822, 1.136]. |
 | QB EPA: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | diagnostic | PASS | HL = 11.8, p = 0.160. |
-| Net points: calibration slope, 95% CI includes 1 | diagnostic | PASS | 0.905 [0.742, 1.069]. |
-| Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | diagnostic | PASS | HL = 5.6, p = 0.687. |
+| Net points: calibration slope, 95% CI includes 1 | diagnostic | PASS | 0.921 [0.764, 1.077]. |
+| Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | diagnostic | PASS | HL = 6.2, p = 0.621. |
 | QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD) | diagnostic | PASS | expected 313.6 vs actual 309 wins (SD 10.5); logistic 306.5, own team actual 317.5, buckets 308.6. |
-| Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD) | diagnostic | PASS | expected 303.3 vs actual 309 wins (SD 10.0); logistic 300.7, own team actual 306.4, buckets 309.3. |
+| Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD) | diagnostic | PASS | expected 304.5 vs actual 309 wins (SD 10.0); logistic 301.7, own team actual 307.9, buckets 309.4. |
 | QB EPA: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | diagnostic | PASS | Brier gap +0.0002, mean |Δp| 1.3 pp, largest 6.8 pp. |
-| Net points: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | diagnostic | PASS | Brier gap +0.0001, mean |Δp| 1.1 pp, largest 7.1 pp. |
+| Net points: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | diagnostic | PASS | Brier gap +0.0002, mean |Δp| 1.2 pp, largest 7.0 pp. |
 | QB EPA: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | diagnostic | PASS | predicted 0.475, actual 0.427, z = -1.29. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
-| Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | diagnostic | PASS | predicted 0.401, actual 0.371, z = -0.86. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
+| Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | diagnostic | PASS | predicted 0.407, actual 0.386, z = -0.60. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
 | QB EPA: P(win) increases with performance over the plotted range (spline) | diagnostic | PASS | checked -20 to 40. |
 | Net points: P(win) increases with performance over the plotted range (spline) | diagnostic | PASS | checked 0 to 50. |
 | Projections are finite, shrinkage weights in [0, 1], P(win) in [0, 1] | hard | PASS | 340 QB-seasons × 2 metrics × 3 projections. |
@@ -167,40 +167,40 @@ Ridge penalties chosen by 5-fold cross-validation over games within season (pool
 | EPA (pass + run plays) | 869,750 | 300 | 10, 30, 100, 300, 1000, 3000, 10000, 30000 | 1.4310 | 1.4354 | no |
 | Run game (non-QB designed runs) | 329,048 | 300 | 10, 30, 100, 300, 1000, 3000, 10000, 30000 | 0.6685 | 0.6699 | no |
 | Special teams | 189,248 | 1000 | 10, 30, 100, 300, 1000, 3000, 10000, 30000 | 0.6479 | 0.6485 | no |
-| Points (team net points per game) | 13,928 | 10 | 0.3, 1, 2, 3, 5, 10, 30, 100 | 89.4379 | 100.3960 | no |
+| Points (team net points per game) | 13,928 | 10 | 0.3, 1, 2, 3, 5, 10, 30, 100 | 91.3603 | 102.5565 | no |
 
 Play-level EPA is mostly noise, so the CV gain over a no-team-effects baseline is small in MSE terms (0.3% for EPA, 10.9% for points), but every model's λ curve has an interior minimum. With λ = 10 games, a 17-game points rating keeps about 63% of a team's raw deviation; EPA ratings at λ = 300 plays keep about 77% of a ~1,000-play season.
 
-Home coefficients (±1 coding, so the home–away gap is twice this): EPA -0.0011 per play, run game -0.0016, points +1.07 per game (home edge ≈ 2.1 net points). Home offenses do not gain EPA per play in the raw data either (-0.0032 home vs -0.0006 away, non-neutral games); the home edge in points comes from elsewhere.
+Home coefficients (±1 coding, so the home–away gap is twice this): EPA -0.0011 per play, run game -0.0016, points +1.08 per game (home edge ≈ 2.2 net points). Home offenses do not gain EPA per play in the raw data either (-0.0032 home vs -0.0006 away, non-neutral games); the home edge in points comes from elsewhere.
 
 **Sanity.**
-- Adjusted vs raw correlation: offense EPA 0.99, defense EPA 0.98, offense points 0.99, defense points 0.99. EPA vs points ratings: offense 0.92, defense 0.87.
-- Year-to-year correlation (same team): off_epa_pp 0.48, def_epa_pp 0.32, run_epa_pp 0.31, st_epa_pp 0.31, off_pts_pg 0.45, def_pts_pg 0.29. Special teams is the least stable, as expected.
-- Rating spread (SD across team-seasons, per game): offense EPA 3.8, defense EPA 2.9, run game 0.78, special teams 0.41, offense points 2.6, defense points 2.0.
+- Adjusted vs raw correlation: offense EPA 0.99, defense EPA 0.98, offense points 0.99, defense points 0.99. EPA vs points ratings: offense 0.93, defense 0.87.
+- Year-to-year correlation (same team): off_epa_pp 0.48, def_epa_pp 0.32, run_epa_pp 0.31, st_epa_pp 0.31, off_pts_pg 0.45, def_pts_pg 0.30. Special teams is the least stable, as expected.
+- Rating spread (SD across team-seasons, per game): offense EPA 3.8, defense EPA 2.9, run game 0.78, special teams 0.41, offense points 2.6, defense points 2.1.
 
 Best defenses (points allowed per game vs average, era-adjusted; negative = better):
 
 | season | team | def_pts_pg | raw_def_pts_pg | def_epa_pp |
 |---|---|---|---|---|
-| 2002 | TB | -6.48 | -10.37 | -0.128 |
-| 2019 | NE | -5.87 | -10.17 | -0.134 |
-| 2000 | TEN | -5.70 | -10.20 | -0.116 |
-| 2009 | NYJ | -5.24 | -8.25 | -0.117 |
-| 2006 | BAL | -5.24 | -8.81 | -0.130 |
+| 2002 | TB | -6.54 | -10.58 | -0.128 |
+| 2000 | TEN | -5.90 | -10.56 | -0.116 |
+| 2019 | NE | -5.74 | -9.92 | -0.134 |
+| 2009 | NYJ | -5.41 | -8.53 | -0.117 |
+| 2006 | BAL | -5.34 | -9.02 | -0.130 |
 
 Best offenses (EPA per play):
 
 | season | team | off_epa_pp | raw_off_epa_pp | off_pts_pg |
 |---|---|---|---|---|
-| 2007 | NE | 0.193 | 0.249 | 8.73 |
-| 2011 | GB | 0.164 | 0.219 | 7.01 |
-| 2010 | NE | 0.161 | 0.187 | 6.14 |
-| 2004 | IND | 0.158 | 0.211 | 7.29 |
-| 2018 | KC | 0.151 | 0.193 | 6.56 |
+| 2007 | NE | 0.193 | 0.249 | 8.63 |
+| 2011 | GB | 0.164 | 0.219 | 7.21 |
+| 2010 | NE | 0.161 | 0.187 | 6.25 |
+| 2004 | IND | 0.158 | 0.211 | 7.48 |
+| 2018 | KC | 0.151 | 0.193 | 6.46 |
 
 **Playoff teams vs the league** (mean of playoff team-seasons; the section 4 baseline):
-- Defense, points allowed per game: raw -2.19, opponent-adjusted -1.23. *(quick test: playoff defenses ~2–3 pts/game better than the league.)* The raw figure reproduces; the adjusted figure is smaller mainly because of ridge shrinkage (the cross-validated rating is the better estimate of true defensive quality).
-- Defense EPA per game -1.39; offense points +1.91, offense EPA +2.62; run game +0.30; special teams +0.09 EPA per game.
+- Defense, points allowed per game: raw -2.22, opponent-adjusted -1.25. *(quick test: playoff defenses ~2–3 pts/game better than the league.)* The raw figure reproduces; the adjusted figure is smaller mainly because of ridge shrinkage (the cross-validated rating is the better estimate of true defensive quality).
+- Defense EPA per game -1.39; offense points +1.93, offense EPA +2.62; run game +0.30; special teams +0.09 EPA per game.
 
 ## 5. Regular season → playoff drop and the league playoff shift
 
@@ -210,10 +210,10 @@ Best offenses (EPA per play):
 |---|---|---|---|---|---|
 | Raw | EPA per dropback | -0.038 ± 0.015 | -0.053 ± 0.011 | -0.091 ± 0.012 | -0.071 |
 | Raw | EPA per QB play | -0.040 ± 0.015 | -0.054 ± 0.011 | -0.090 ± 0.012 | -0.070 |
-| Raw | Net points per game (era) | -1.66 ± 0.56 | -2.53 ± 0.42 | -3.90 ± 0.46 | -3.58 |
+| Raw | Net points per game (era) | -1.69 ± 0.56 | -2.52 ± 0.42 | -3.92 ± 0.46 | -3.52 |
 | Opponent-adjusted | EPA per dropback | -0.020 ± 0.015 | -0.027 ± 0.011 | -0.067 ± 0.012 | -0.036 |
 | Opponent-adjusted | EPA per QB play | -0.022 ± 0.014 | -0.029 ± 0.010 | -0.067 ± 0.011 | -0.037 |
-| Opponent-adjusted | Net points per game (era) | -0.62 ± 0.55 | -1.11 ± 0.40 | -2.56 ± 0.45 | -1.71 |
+| Opponent-adjusted | Net points per game (era) | -0.63 ± 0.55 | -1.07 ± 0.40 | -2.56 ± 0.45 | -1.61 |
 
 *(quick test: raw drop ≈ −0.06 EPA per dropback game-weighted, ≈ −0.10 unweighted.)* Full design, raw, all games including partial: -0.057 game-weighted, -0.096 unweighted (reproduces).
 
@@ -222,7 +222,7 @@ Best offenses (EPA per play):
 | unit | first game | all games | QB-seasons |
 |---|---|---|---|
 | EPA per dropback | 48% | 49% | 27% |
-| Net points per game | 63% | 56% | 34% |
+| Net points per game | 63% | 57% | 35% |
 
 Playoff opponents' defensive rating averages -0.0244 EPA per play, against about 0 for regular-season opponents.
 
@@ -231,13 +231,13 @@ Playoff opponents' defensive rating averages -0.0244 EPA per play, against about
 | version | unit | 1-game runs (n=150) | 2-game runs (n=105) | 3-game runs (n=60) | 4-game runs (n=16) |
 |---|---|---|---|---|---|
 | Raw | EPA per dropback | -0.175 | -0.046 | +0.002 | +0.056 |
-| Raw | Net points per game | -7.16 | -1.79 | -0.61 | +0.46 |
+| Raw | Net points per game | -7.31 | -1.65 | -0.60 | +0.49 |
 | Opponent-adjusted | EPA per dropback | -0.154 | -0.018 | +0.026 | +0.091 |
-| Opponent-adjusted | Net points per game | -6.00 | -0.29 | +0.77 | +2.36 |
+| Opponent-adjusted | Net points per game | -6.12 | -0.13 | +0.80 | +2.43 |
 
 **League-wide playoff shift used by the projections (section 6)**: estimated from the **first game of each run only**, opponent-adjusted, partial games excluded (331 runs):
 - EPA: **-0.020** per dropback (± 0.015); all-games figure for reference -0.027.
-- Net points: **-0.62** per game (± 0.55); all-games figure for reference -1.11.
+- Net points: **-0.63** per game (± 0.55); all-games figure for reference -1.07.
 
 ## 6. Win-probability model
 
@@ -251,10 +251,10 @@ Margin model (OLS on final point margin; P(win) = Φ(margin / σ), with σ_playo
 | QB EPA | playoff indicator | 0.522 | 0.1837 | 0.1831 | no |
 | QB EPA | round | 0.727 | 0.1840 | 0.1831 | no |
 | QB EPA | spline | 1.54e-17 | 0.1823 | 0.1831 | yes |
-| Net points | base |  | 0.1682 |  | yes |
-| Net points | playoff indicator | 0.952 | 0.1683 | 0.1682 | no |
-| Net points | round | 0.503 | 0.1686 | 0.1682 | no |
-| Net points | spline | 1.68e-11 | 0.1679 | 0.1682 | yes |
+| Net points | base |  | 0.1667 |  | yes |
+| Net points | playoff indicator | 0.975 | 0.1668 | 0.1667 | no |
+| Net points | round | 0.382 | 0.1671 | 0.1667 | no |
+| Net points | spline | 3.9e-09 | 0.1664 | 0.1667 | yes |
 
 Final models — QB EPA: performance + opponent offense + site + own controls + spline in performance; net points: performance + opponent offense + site + own controls + spline in performance. The quick test found no spline benefit on 618 playoff games; on the full training data the curvature is clear (p < 1e-10) and the LOSO playoff Brier improves slightly, so the rule keeps it. No playoff-specific or round effect is supported.
 
@@ -262,18 +262,18 @@ Final models — QB EPA: performance + opponent offense + site + own controls + 
 
 | term | QB EPA | Net points |
 |---|---|---|
-| intercept | +0.321 | -20.343 |
-| performance (linear part) | +1.063 | +1.108 |
-| opponent offense rating | -1.185 | -1.635 |
+| intercept | +0.321 | -19.837 |
+| performance (linear part) | +1.063 | +1.081 |
+| opponent offense rating | -1.185 | -1.618 |
 | site (+1 home / −1 away) | +2.265 | +1.237 |
-| spline term 1 | -0.286 | -0.346 |
-| spline term 2 | +0.529 | +1.022 |
+| spline term 1 | -0.286 | -0.298 |
+| spline term 2 | +0.529 | +0.885 |
 | own defense (EPA allowed / game) | -1.174 | — |
-| own special teams (EPA / game) | +3.186 | +0.964 |
+| own special teams (EPA / game) | +3.186 | +0.989 |
 | own run game (EPA / game) | +1.707 | — |
-| own defense (points allowed / game) | — | -1.593 |
-| residual SD σ (all training games; regular-season predictions) | 9.89 | 9.00 |
-| σ_playoff (playoff predictions; section 7) | 10.78 | 10.06 |
+| own defense (points allowed / game) | — | -1.584 |
+| residual SD σ (all training games; regular-season predictions) | 9.89 | 8.92 |
+| σ_playoff (playoff predictions; section 7) | 10.78 | 9.89 |
 
 **Own-team baseline at prediction time** (and the average playoff opponent used for curves):
 
@@ -282,9 +282,9 @@ Final models — QB EPA: performance + opponent offense + site + own controls + 
 | own defense (EPA allowed / game) | -1.39 | -0.00 |
 | own special teams (EPA / game) | +0.09 | -0.00 |
 | own run game (EPA / game) | +0.30 | -0.00 |
-| own defense (points allowed / game) | -1.23 | -0.00 |
+| own defense (points allowed / game) | -1.25 | +0.00 |
 | opp_off_epa_pg | +2.62 | -0.00 |
-| opp_off_pts_pg | +1.91 | -0.00 |
+| opp_off_pts_pg | +1.93 | -0.00 |
 
 Caveat: regular-season training rows use ratings that include that game (about 1/17 of the season, shrunk), a small in-sample leak for the control coefficients. Playoff games, the test set, have no leak.
 
@@ -294,15 +294,15 @@ Caveat: regular-season training rows use ratings that include that game (about 1
 
 | method (LOSO, 618 playoff team-games) | QB EPA | Net points |
 |---|---|---|
-| margin (own team = playoff average) | 0.1816 | 0.1675 |
-| margin (own team actual) | 0.1760 | 0.1604 |
-| logistic (own team = playoff average) | 0.1818 | 0.1675 |
-| buckets (dashboard: main QB, field win %) | 0.1962 | 0.1733 |
-| buckets (team-level performance) | 0.1961 | 0.1733 |
-| logistic, no playoff scale (information) | 0.1828 | 0.1680 |
+| margin (own team = playoff average) | 0.1816 | 0.1660 |
+| margin (own team actual) | 0.1760 | 0.1582 |
+| logistic (own team = playoff average) | 0.1818 | 0.1662 |
+| buckets (dashboard: main QB, field win %) | 0.1962 | 0.1725 |
+| buckets (team-level performance) | 0.1961 | 0.1725 |
+| logistic, no playoff scale (information) | 0.1828 | 0.1666 |
 
 **PASS**: QB EPA: margin model beats the bucket method on playoff Brier. 0.1816 vs 0.1962 (buckets).
-**PASS**: Net points: margin model beats the bucket method on playoff Brier. 0.1675 vs 0.1733 (buckets).
+**PASS**: Net points: margin model beats the bucket method on playoff Brier. 0.1660 vs 0.1725 (buckets).
 
 The production setting is *own team = average playoff team*; *own team actual* is shown for reference only (it uses information the QB-only outputs deliberately set aside).
 
@@ -314,15 +314,15 @@ The production setting is *own team = average playoff team*; *own team actual* i
 | metric | σ all games (fitted) | regular season, held-out RMS | (a) σ_playoff from margins | (b) σ_playoff from outcomes | (b) vs (a) | variance test: Δ mean sq. residual (p) | playoff Brier before → after | kept |
 |---|---|---|---|---|---|---|---|---|
 | QB EPA | 9.89 | 9.86 | **10.78** | 10.78 | 0.0% | +19.1 (0.0113) | 0.1823 → 0.1816 | yes |
-| Net points | 9.00 | 8.95 | **10.06** | 10.72 | 6.6% | +21.1 (0.00144) | 0.1679 → 0.1675 | yes |
+| Net points | 8.92 | 8.88 | **9.89** | 10.27 | 3.7% | +19.0 (0.0018) | 0.1664 → 0.1660 | yes |
 
 **PASS**: QB EPA: σ_playoff estimates (a) and (b) agree within 10%. 10.78 vs 10.78 (0.0%).
 
-**PASS**: Net points: σ_playoff estimates (a) and (b) agree within 10%. 10.06 vs 10.72 (6.6%).
+**PASS**: Net points: σ_playoff estimates (a) and (b) agree within 10%. 9.89 vs 10.27 (3.7%).
 
 **PASS**: σ_playoff decision is the same for both metrics. QB EPA: kept; net points: kept.
 
-Held-out σ_playoff by season ranges 10.61–10.88 (QB EPA) and 9.91–10.15 (net points). σ_playoff is used for every playoff prediction from here on, including simulated rounds.
+Held-out σ_playoff by season ranges 10.61–10.88 (QB EPA) and 9.75–9.97 (net points). σ_playoff is used for every playoff prediction from here on, including simulated rounds.
 
 **Before vs after** (leave-one-season-out, 618 playoff team-games, own team = playoff average). Calibration slope: logistic regression of actual results on the predicted log-odds (standard errors clustered by game); 1 = well calibrated, below 1 = over-confident:
 
@@ -330,8 +330,8 @@ Held-out σ_playoff by season ranges 10.61–10.88 (QB EPA) and 9.91–10.15 (ne
 |---|---|---|---|---|---|
 | QB EPA | all-games σ | 0.1823 | 0.891 [0.748, 1.034] | 13.9 (0.084) | 314.2 vs 309 (SD 10.3) |
 | QB EPA | σ_playoff (a) | 0.1816 | 0.979 [0.822, 1.136] | 11.8 (0.160) | 313.6 vs 309 (SD 10.5) |
-| Net points | all-games σ | 0.1679 | 0.795 [0.650, 0.941] | 17.3 (0.027) | 302.9 vs 309 (SD 9.7) |
-| Net points | σ_playoff (a) | 0.1675 | 0.905 [0.742, 1.069] | 5.6 (0.687) | 303.3 vs 309 (SD 10.0) |
+| Net points | all-games σ | 0.1664 | 0.818 [0.677, 0.959] | 16.2 (0.040) | 304.3 vs 309 (SD 9.7) |
+| Net points | σ_playoff (a) | 0.1660 | 0.921 [0.764, 1.077] | 6.2 (0.621) | 304.5 vs 309 (SD 10.0) |
 
 **Calibration, QB EPA, before (all-games σ)** (z = (wins − expected) / SD):
 
@@ -367,61 +367,61 @@ Held-out σ_playoff by season ranges 10.61–10.88 (QB EPA) and 9.91–10.15 (ne
 
 | band | games | predicted | actual | expected wins | wins | z |
 |---|---|---|---|---|---|---|
-| 0.0–0.1 | 95 | 0.040 | 0.053 | 3.8 | 5 | +0.65 |
-| 0.1–0.2 | 47 | 0.154 | 0.277 | 7.3 | 13 | +2.33 |
-| 0.2–0.3 | 56 | 0.249 | 0.232 | 14.0 | 13 | -0.30 |
-| 0.3–0.4 | 66 | 0.350 | 0.394 | 23.1 | 26 | +0.75 |
-| 0.4–0.5 | 55 | 0.442 | 0.418 | 24.3 | 23 | -0.36 |
-| 0.5–0.6 | 56 | 0.544 | 0.589 | 30.5 | 33 | +0.68 |
-| 0.6–0.7 | 54 | 0.649 | 0.722 | 35.0 | 39 | +1.13 |
-| 0.7–0.8 | 49 | 0.746 | 0.776 | 36.6 | 38 | +0.48 |
-| 0.8–0.9 | 51 | 0.848 | 0.725 | 43.2 | 37 | -2.44 |
-| 0.9–1.0 | 89 | 0.958 | 0.921 | 85.2 | 82 | -1.71 |
+| 0.0–0.1 | 94 | 0.039 | 0.053 | 3.7 | 5 | +0.72 |
+| 0.1–0.2 | 50 | 0.151 | 0.240 | 7.6 | 12 | +1.76 |
+| 0.2–0.3 | 55 | 0.252 | 0.255 | 13.9 | 14 | +0.04 |
+| 0.3–0.4 | 61 | 0.352 | 0.361 | 21.5 | 22 | +0.14 |
+| 0.4–0.5 | 58 | 0.443 | 0.483 | 25.7 | 28 | +0.61 |
+| 0.5–0.6 | 56 | 0.548 | 0.536 | 30.7 | 30 | -0.18 |
+| 0.6–0.7 | 55 | 0.653 | 0.727 | 35.9 | 40 | +1.16 |
+| 0.7–0.8 | 50 | 0.750 | 0.800 | 37.5 | 40 | +0.81 |
+| 0.8–0.9 | 49 | 0.850 | 0.735 | 41.7 | 36 | -2.27 |
+| 0.9–1.0 | 90 | 0.959 | 0.911 | 86.3 | 82 | -2.28 |
 
 **Calibration, Net points, after (σ_playoff)** (z = (wins − expected) / SD):
 
 | band | games | predicted | actual | expected wins | wins | z |
 |---|---|---|---|---|---|---|
-| 0.0–0.1 | 79 | 0.044 | 0.051 | 3.5 | 4 | +0.29 |
-| 0.1–0.2 | 46 | 0.145 | 0.152 | 6.7 | 7 | +0.14 |
-| 0.2–0.3 | 61 | 0.249 | 0.246 | 15.2 | 15 | -0.05 |
-| 0.3–0.4 | 74 | 0.354 | 0.392 | 26.2 | 29 | +0.68 |
-| 0.4–0.5 | 59 | 0.445 | 0.424 | 26.3 | 25 | -0.33 |
-| 0.5–0.6 | 65 | 0.547 | 0.615 | 35.6 | 40 | +1.11 |
-| 0.6–0.7 | 56 | 0.651 | 0.714 | 36.4 | 40 | +1.00 |
-| 0.7–0.8 | 59 | 0.753 | 0.729 | 44.4 | 43 | -0.43 |
-| 0.8–0.9 | 48 | 0.859 | 0.854 | 41.2 | 41 | -0.10 |
-| 0.9–1.0 | 71 | 0.955 | 0.915 | 67.8 | 65 | -1.61 |
+| 0.0–0.1 | 81 | 0.044 | 0.049 | 3.6 | 4 | +0.22 |
+| 0.1–0.2 | 47 | 0.145 | 0.170 | 6.8 | 8 | +0.49 |
+| 0.2–0.3 | 61 | 0.251 | 0.246 | 15.3 | 15 | -0.10 |
+| 0.3–0.4 | 67 | 0.355 | 0.373 | 23.8 | 25 | +0.31 |
+| 0.4–0.5 | 62 | 0.446 | 0.468 | 27.6 | 29 | +0.35 |
+| 0.5–0.6 | 57 | 0.544 | 0.544 | 31.0 | 31 | -0.00 |
+| 0.6–0.7 | 63 | 0.647 | 0.730 | 40.8 | 46 | +1.38 |
+| 0.7–0.8 | 53 | 0.749 | 0.774 | 39.7 | 41 | +0.41 |
+| 0.8–0.9 | 51 | 0.851 | 0.784 | 43.4 | 40 | -1.34 |
+| 0.9–1.0 | 76 | 0.954 | 0.921 | 72.5 | 70 | -1.38 |
 
 **PASS**: QB EPA: calibration slope, 95% CI includes 1. 0.979 [0.822, 1.136].
 
 **PASS**: QB EPA: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05). HL = 11.8, p = 0.160.
 
-**PASS**: Net points: calibration slope, 95% CI includes 1. 0.905 [0.742, 1.069].
+**PASS**: Net points: calibration slope, 95% CI includes 1. 0.921 [0.764, 1.077].
 
-**PASS**: Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05). HL = 5.6, p = 0.687.
+**PASS**: Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05). HL = 6.2, p = 0.621.
 
 **PASS**: QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 313.6 vs actual 309 wins (SD 10.5); logistic 306.5, own team actual 317.5, buckets 308.6.
 
-**PASS**: Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 303.3 vs actual 309 wins (SD 10.0); logistic 300.7, own team actual 306.4, buckets 309.3.
+**PASS**: Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 304.5 vs actual 309 wins (SD 10.0); logistic 301.7, own team actual 307.9, buckets 309.4.
 
 **Logistic cross-check.** The engines are compared in the configuration that is actually used (spec section 4). With σ_playoff kept, the logistic gets the equivalent playoff adjustment: a single playoff-only scale factor c on its log-odds, P(win) = 1 / (1 + e^(−c·η)), fitted by maximum likelihood on held-out playoff outcomes (own team actual), separately per metric and nested by season. c < 1 means the unscaled logistic is over-confident in playoff games.
 
 | metric | logistic playoff scale c (pooled; by season) | Brier: margin / logistic | Brier gap | mean |Δp| | largest |Δp| | calibration slope, logistic | calibration slope, margin |
 |---|---|---|---|---|---|---|---|
 | QB EPA | 0.876 (0.855–0.903) | 0.1816 / 0.1818 | +0.0002 | 1.3 pp | 6.8 pp | 0.976 [0.821, 1.130] | 0.979 [0.822, 1.136] |
-| Net points | 0.865 (0.843–0.885) | 0.1675 / 0.1675 | +0.0001 | 1.1 pp | 7.1 pp | 0.960 [0.806, 1.114] | 0.905 [0.742, 1.069] |
+| Net points | 0.884 (0.862–0.906) | 0.1660 / 0.1662 | +0.0002 | 1.2 pp | 7.0 pp | 0.952 [0.803, 1.101] | 0.921 [0.764, 1.077] |
 
 **PASS**: QB EPA: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0002, mean |Δp| 1.3 pp, largest 6.8 pp.
 
-**PASS**: Net points: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0001, mean |Δp| 1.1 pp, largest 7.1 pp.
+**PASS**: Net points: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0002, mean |Δp| 1.2 pp, largest 7.0 pp.
 
 *Information only (not pass/fail):* both engines with no playoff spread adjustment (margin model with the all-games σ vs the unscaled logistic), which isolates the choice of engine:
 
 | metric | Brier gap (logistic − margin) | mean |Δp| | largest |Δp| | calibration slope, unscaled logistic |
 |---|---|---|---|---|
 | QB EPA | +0.0006 | 1.4 pp | 7.5 pp | 0.858 [0.723, 0.993] |
-| Net points | +0.0001 | 1.2 pp | 7.7 pp | 0.834 [0.701, 0.967] |
+| Net points | +0.0002 | 1.2 pp | 7.6 pp | 0.844 [0.713, 0.975] |
 
 **Calibration by opponent defense, QB EPA** (quintiles of the opponent's regular-season defensive rating, EPA allowed / play; quintile 1 = strongest defenses):
 
@@ -444,18 +444,18 @@ Held-out σ_playoff by season ranges 10.61–10.88 (QB EPA) and 9.91–10.15 (ne
 
 | quintile | own team | games | mean opp rating | predicted | actual | z |
 |---|---|---|---|---|---|---|
-| 1 | playoff avg | 124 | -3.792 | 0.401 | 0.371 | -0.86 |
-| 1 | actual own | 124 | -3.792 | 0.412 | 0.371 | -1.15 |
-| 2 | playoff avg | 123 | -2.249 | 0.496 | 0.528 | +0.88 |
-| 2 | actual own | 123 | -2.249 | 0.497 | 0.528 | +0.86 |
-| 3 | playoff avg | 124 | -1.286 | 0.509 | 0.532 | +0.63 |
-| 3 | actual own | 124 | -1.286 | 0.514 | 0.532 | +0.51 |
-| 4 | playoff avg | 123 | -0.413 | 0.502 | 0.496 | -0.17 |
-| 4 | actual own | 123 | -0.413 | 0.505 | 0.496 | -0.24 |
-| 5 | playoff avg | 124 | 1.052 | 0.545 | 0.573 | +0.79 |
-| 5 | actual own | 124 | 1.052 | 0.551 | 0.573 | +0.61 |
+| 1 | playoff avg | 127 | -3.834 | 0.407 | 0.386 | -0.60 |
+| 1 | actual own | 127 | -3.834 | 0.412 | 0.386 | -0.76 |
+| 2 | playoff avg | 121 | -2.231 | 0.501 | 0.529 | +0.75 |
+| 2 | actual own | 121 | -2.231 | 0.511 | 0.529 | +0.49 |
+| 3 | playoff avg | 124 | -1.294 | 0.497 | 0.484 | -0.35 |
+| 3 | actual own | 124 | -1.294 | 0.505 | 0.484 | -0.57 |
+| 4 | playoff avg | 122 | -0.447 | 0.500 | 0.516 | +0.47 |
+| 4 | actual own | 122 | -0.447 | 0.504 | 0.516 | +0.35 |
+| 5 | playoff avg | 124 | 1.047 | 0.562 | 0.589 | +0.76 |
+| 5 | actual own | 124 | 1.047 | 0.562 | 0.589 | +0.77 |
 
-**PASS**: Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2). predicted 0.401, actual 0.371, z = -0.86. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty.
+**PASS**: Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2). predicted 0.407, actual 0.386, z = -0.60. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty.
 
 **PASS**: QB EPA: P(win) increases with performance over the plotted range (spline). checked -20 to 40.
 
@@ -463,7 +463,7 @@ Held-out σ_playoff by season ranges 10.61–10.88 (QB EPA) and 9.91–10.15 (ne
 
 ## 8. Quick tests reproduced (section 4)
 
-Threshold for 'materially': Brier ± 0.003, probabilities ± 3 pp, correlations ± 0.05, otherwise outside the quoted range. The quick tests' exact inputs were not recorded. The Brier rows are refitted as the quick test most likely was: playoff games only, era-adjusted main-QB performance plus own defense (a logistic on performance alone gives 0.194 EPA / 0.172 net points; adding own defense reproduces the quoted values). Full-design Brier scores are in section 7.
+Threshold for 'materially': Brier ± 0.003, probabilities ± 3 pp, correlations ± 0.05, otherwise outside the quoted range. The quick tests' exact inputs were not recorded. The Brier rows are refitted as the quick test most likely was: playoff games only, era-adjusted main-QB performance plus own defense (a logistic on performance alone gives 0.194 EPA / 0.171 net points; adding own defense reproduces the quoted values). Full-design Brier scores are in section 7.
 
 | quick test (spec §4) | quick | full design | changed materially? | note |
 |---|---|---|---|---|
@@ -472,27 +472,27 @@ Threshold for 'materially': Brier ± 0.003, probabilities ± 3 pp, correlations 
 | QB EPA LOSO Brier, logistic + spline | 0.187 | 0.187 | no | playoff-only; performance + own defense |
 | QB EPA LOSO Brier, probit | 0.188 | 0.187 | no | playoff-only; performance + own defense |
 | QB EPA LOSO Brier, margin | 0.187 | 0.187 | no | playoff-only; performance + own defense; full design 0.182 |
-| Net points LOSO Brier, buckets | 0.175 | 0.173 | no | playoff-only; field win % by bucket |
-| Net points LOSO Brier, logistic | 0.168 | 0.166 | no | playoff-only; performance + own defense |
-| Net points LOSO Brier, logistic + spline | 0.168 | 0.167 | no | playoff-only; performance + own defense |
-| Net points LOSO Brier, probit | 0.168 | 0.167 | no | playoff-only; performance + own defense |
-| Net points LOSO Brier, margin | 0.167 | 0.166 | no | playoff-only; performance + own defense; full design 0.167 |
-| Residual margin SD after net points + own defense (playoff games) | ≈ 10.4 | 10.5 | no | QB EPA version 11.7; full model σ (all games) 9.0 / 9.9 |
+| Net points LOSO Brier, buckets | 0.175 | 0.172 | no | playoff-only; field win % by bucket |
+| Net points LOSO Brier, logistic | 0.168 | 0.165 | **yes** | playoff-only; performance + own defense |
+| Net points LOSO Brier, logistic + spline | 0.168 | 0.165 | **yes** | playoff-only; performance + own defense |
+| Net points LOSO Brier, probit | 0.168 | 0.165 | **yes** | playoff-only; performance + own defense |
+| Net points LOSO Brier, margin | 0.167 | 0.164 | no | playoff-only; performance + own defense; full design 0.166 |
+| Residual margin SD after net points + own defense (playoff games) | ≈ 10.4 | 10.3 | no | QB EPA version 11.7; full model σ (all games) 8.9 / 9.9 |
 | P(win) at +10 EPA: playoff-average vs league-average own team | 71% vs 65% | 73.7% vs 65.8% | no | average playoff opponent, neutral site |
-| P(win) at +26 net points: playoff-average vs league-average own team | 68% vs 61% | 67.8% vs 60.2% | no | average playoff opponent, neutral site |
+| P(win) at +26 net points: playoff-average vs league-average own team | 68% vs 61% | 68.7% vs 60.9% | no | average playoff opponent, neutral site |
 | r(QB performance, own defense quality), QB EPA | 0.08 | -0.12 playoff / +0.02 all games | **yes** | defense quality = − points/EPA allowed rating; small either way |
-| r(QB performance, own defense quality), Net points | 0.03 | -0.05 playoff / +0.08 all games | **yes** | defense quality = − points/EPA allowed rating; small either way |
+| r(QB performance, own defense quality), Net points | 0.03 | -0.05 playoff / +0.09 all games | **yes** | defense quality = − points/EPA allowed rating; small either way |
 | Own-team controls change the performance coefficient, QB EPA | 3–6% | 3.0% | no |  |
-| Own-team controls change the performance coefficient, Net points | 3–6% | 4.4% | no |  |
+| Own-team controls change the performance coefficient, Net points | 3–6% | 4.2% | no |  |
 | Leave Brady out, QB EPA: curve shift / his expected wins | ~0.5 pp / 0.15–0.25 | 0.45 pp / +0.12 | no | 47 games; expected wins 28.52 (all QBs) → 28.65 (without him) |
-| Leave Brady out, Net points: curve shift / his expected wins | ~0.5 pp / 0.15–0.25 | 0.31 pp / +0.01 | **yes** | 47 games; expected wins 28.62 (all QBs) → 28.63 (without him) |
+| Leave Brady out, Net points: curve shift / his expected wins | ~0.5 pp / 0.15–0.25 | 0.28 pp / +0.02 | **yes** | 47 games; expected wins 28.84 (all QBs) → 28.85 (without him) |
 
 ## 9. Leave-one-QB-out fits
 
 Every QB's numbers use a margin model refitted without any game in which he was his team's main QB (both teams' rows removed). Coefficients for every QB: `data/winprob_coefficients.csv`.
 
 - QB EPA: across 618 playoff team-games, P(win) from the QB's own leave-one-out model differs from the all-QB model by 0.10 pp on average (largest 0.86 pp); total expected wins 313.7 (all-QB model, in-sample) vs 313.8 (each QB's own LOQO model).
-- Net points: across 618 playoff team-games, P(win) from the QB's own leave-one-out model differs from the all-QB model by 0.08 pp on average (largest 0.39 pp); total expected wins 303.3 (all-QB model, in-sample) vs 303.3 (each QB's own LOQO model).
+- Net points: across 618 playoff team-games, P(win) from the QB's own leave-one-out model differs from the all-QB model by 0.08 pp on average (largest 0.39 pp); total expected wins 304.6 (all-QB model, in-sample) vs 304.6 (each QB's own LOQO model).
 
 ## 10. Projections: season form
 
@@ -502,7 +502,7 @@ Normal–normal empirical Bayes on every QB-season's qualifying regular-season g
 | metric | league mean μ (per game) | within-season SD σ_w | between QB-seasons SD τ | weight at 8 games | weight at 16 games | weight at 17 games | QB-seasons (≥ 4 games) |
 |---|---|---|---|---|---|---|---|
 | QB EPA | 1.44 | 8.41 | 3.77 | 0.62 | 0.76 | 0.77 | 1141 |
-| Net points | 19.99 | 8.78 | 3.75 | 0.59 | 0.75 | 0.76 | 1141 |
+| Net points | 19.79 | 8.87 | 3.81 | 0.60 | 0.75 | 0.76 | 1141 |
 
 **Predictive power.** *(quick test: same-season regular-season form predicts playoff EPA per dropback with r = 0.33; career playoff history in other seasons r = 0.11.)* Quick-test style (main QB, raw EPA per dropback, per QB-season, non-partial games): same-season form **r = 0.28** (331 QB-seasons); career playoff history in other seasons **r = 0.09** (281). Full design (per playoff game, opponent-adjusted team values vs shrunk form): r = 0.27 (QB EPA), 0.24 (net points).
 
@@ -511,7 +511,7 @@ Normal–normal empirical Bayes on every QB-season's qualifying regular-season g
 | metric | MSE uniform | MSE late-weighted | r uniform | r late-weighted |
 |---|---|---|---|---|
 | QB EPA | 83.67 | 85.10 | 0.274 | 0.244 |
-| Net points | 95.91 | 96.09 | 0.241 | 0.238 |
+| Net points | 95.66 | 96.08 | 0.244 | 0.236 |
 
 ## 11. Projections: league-wide playoff shift
 
@@ -520,7 +520,7 @@ Re-measured against the **shrunk** season form (decision, phase 3): playoff game
 | metric | first games vs shrunk form | p | decision | used (per game) | all games vs shrunk | first games vs unshrunk (phase 1 basis) | runs |
 |---|---|---|---|---|---|---|---|
 | QB EPA | -0.36 ± 0.48 | 0.45 | **0** (p ≥ 0.05) | +0.00 | -0.27 | -1.06 | 335 |
-| Net points | +0.21 ± 0.54 | 0.69 | **0** (p ≥ 0.05) | +0.00 | -0.12 | -0.60 | 335 |
+| Net points | +0.22 ± 0.54 | 0.68 | **0** (p ≥ 0.05) | +0.00 | -0.07 | -0.60 | 335 |
 
 ## 12. Projections: residual pool and independence
 
@@ -529,11 +529,11 @@ Residual = playoff game (opponent-adjusted) − season form − shift, every non
 | metric | games | mean (removed by centring) | SD | skew | ≤ −20 below expectation: actual / normal | 95th percentile: actual / normal | 5th percentile: actual / normal |
 |---|---|---|---|---|---|---|---|
 | QB EPA | 608 | -0.27 | 9.15 | -0.16 | 2.1% / 1.4% | +15.1 / +15.1 | -15.0 / -15.1 |
-| Net points | 608 | -0.12 | 9.80 | +0.05 | 2.8% / 2.1% | +17.6 / +16.1 | -15.3 / -16.1 |
+| Net points | 608 | -0.07 | 9.79 | +0.02 | 3.1% / 2.1% | +17.1 / +16.1 | -15.6 / -16.1 |
 
 The full-design pool (team-level, opponent-adjusted, against the shrunk form) is narrower and much less skewed than the quick test's (which used simpler proxies); bad games 20+ below expectation are still a little more common than under a normal curve. Resampling real residuals keeps whatever shape there is.
 
-**Independence** *(quick test: consecutive-game residual r = −0.005, n = 273)*: r = +0.024 (QB EPA), -0.074 (net points), n = 273 consecutive pairs.
+**Independence** *(quick test: consecutive-game residual r = −0.005, n = 273)*: r = +0.024 (QB EPA), -0.076 (net points), n = 273 consecutive pairs.
 
 ## 13. Projections: playoff self
 
@@ -541,34 +541,34 @@ Season form + credibility × his career playoff gap; credibility = n / (n + 8), 
 
 | qb | playoff games (non-partial) | credibility | gap, QB EPA / game | gap, net pts / game |
 |---|---|---|---|---|
-| T.Brady | 47 | 0.85 | +1.23 | +2.12 |
-| P.Manning | 27 | 0.77 | -1.70 | -2.33 |
-| B.Roethlisberger | 23 | 0.74 | -0.67 | +2.12 |
-| A.Rodgers | 22 | 0.73 | +1.71 | +1.89 |
-| P.Mahomes | 21 | 0.72 | +3.01 | +4.85 |
-| D.Brees | 18 | 0.69 | +1.18 | +1.34 |
-| R.Wilson | 17 | 0.68 | +1.04 | -0.69 |
-| J.Flacco | 16 | 0.67 | +0.60 | +0.76 |
-| J.Allen | 15 | 0.65 | +2.52 | +2.77 |
-| D.McNabb | 15 | 0.65 | -0.75 | -0.95 |
-| M.Stafford | 13 | 0.62 | +3.75 | +0.63 |
-| K.Warner | 13 | 0.62 | +4.13 | +2.68 |
+| T.Brady | 47 | 0.85 | +1.23 | +2.37 |
+| P.Manning | 27 | 0.77 | -1.70 | -2.19 |
+| B.Roethlisberger | 23 | 0.74 | -0.67 | +1.59 |
+| A.Rodgers | 22 | 0.73 | +1.71 | +1.50 |
+| P.Mahomes | 21 | 0.72 | +3.01 | +4.95 |
+| D.Brees | 18 | 0.69 | +1.18 | +1.45 |
+| R.Wilson | 17 | 0.68 | +1.04 | -0.53 |
+| J.Flacco | 16 | 0.67 | +0.60 | +0.87 |
+| J.Allen | 15 | 0.65 | +2.52 | +2.38 |
+| D.McNabb | 15 | 0.65 | -0.75 | -0.74 |
+| M.Stafford | 13 | 0.62 | +3.75 | +0.71 |
+| K.Warner | 13 | 0.62 | +4.13 | +2.82 |
 
 **Does the gap repeat?** *(quick test: r = −0.01 across 273 QB-seasons; −0.02 for QBs with 3+ other seasons.)* Season-s gap vs his mean gap in his other playoff seasons; data-optimal credibility by grid search over k (mean squared error predicting season-s residuals) and as a multiplier on the k = 8 credibility (weighted least squares; 1 = k = 8 is right, 0 = no weight):
 
 | metric | r (season gap vs other seasons) | r, QBs with 3+ other seasons | data-optimal k (grid) | weight multiplier on k = 8 credibility | MSE k = 8 / k = ∞ |
 |---|---|---|---|---|---|
 | QB EPA | -0.013 (n = 281) | +0.036 (n = 203) | ∞ (weight 0) | -0.47 ± 0.22 | 50.57 / 47.00 |
-| Net points | -0.024 (n = 281) | +0.084 (n = 203) | ∞ (weight 0) | -0.12 ± 0.19 | 52.19 / 49.14 |
+| Net points | -0.051 (n = 281) | +0.073 (n = 203) | ∞ (weight 0) | -0.22 ± 0.20 | 52.50 / 49.02 |
 
-The playoff gap does not repeat. The grid optimum is no weight at all (k = ∞) for both metrics; the least-squares multiplier on the k = 8 credibility is -0.47 ± 0.22 (QB EPA) and -0.12 ± 0.19 (net points), i.e. if anything a slight reversal, not persistence. Playoff self **describes** how a QB played in the playoffs; season form **predicts**. k = 8 is kept as agreed and stated in outputs.
+The playoff gap does not repeat. The grid optimum is no weight at all (k = ∞) for both metrics; the least-squares multiplier on the k = 8 credibility is -0.47 ± 0.22 (QB EPA) and -0.22 ± 0.20 (net points), i.e. if anything a slight reversal, not persistence. Playoff self **describes** how a QB played in the playoffs; season form **predicts**. k = 8 is kept as agreed and stated in outputs.
 
 **Manning and Brady** *(quick test: Manning raw drop ≈ −0.14 per dropback across 15 runs vs a league norm ≈ −0.10, about −1.6 EPA per game extra; Brady ≈ −0.05)*:
 
 | QB | runs | raw drop / dropback (runs) | opponent-adjusted | playoff self gap (vs shrunk form), EPA / game | net points / game |
 |---|---|---|---|---|---|
-| P.Manning | 15 | -0.146 | -0.115 | -1.70 | -2.33 |
-| T.Brady | 20 | -0.077 | -0.053 | +1.23 | +2.12 |
+| P.Manning | 15 | -0.146 | -0.115 | -1.70 | -2.19 |
+| T.Brady | 20 | -0.077 | -0.053 | +1.23 | +2.37 |
 | league (QB-seasons) | 334 | -0.096 | -0.067 | — | — |
 
 ## 14. Projections: own playoff games (cross-check)
@@ -589,21 +589,21 @@ His own non-partial playoff games, weighted ½^(|season − S| / 3). Used agains
 
 | qb | games | seasons | self, EPA | own, EPA | Δ EPA | self, net | own, net | Δ net |
 |---|---|---|---|---|---|---|---|---|
-| C.Pennington | 6 | 4 | 0.488 | 0.397 | -0.092 | 0.410 | 0.312 | -0.098 |
-| T.Romo | 6 | 4 | 0.550 | 0.510 | -0.039 | 0.486 | 0.414 | -0.072 |
-| L.Jackson | 7 | 5 | 0.530 | 0.502 | -0.028 | 0.511 | 0.437 | -0.074 |
-| C.Stroud | 6 | 3 | 0.457 | 0.451 | -0.007 | 0.422 | 0.356 | -0.065 |
-| J.Hurts | 10 | 5 | 0.534 | 0.539 | +0.005 | 0.593 | 0.656 | +0.063 |
-| M.Stafford | 13 | 7 | 0.582 | 0.634 | +0.052 | 0.501 | 0.529 | +0.027 |
-| N.Foles | 6 | 3 | 0.586 | 0.654 | +0.069 | 0.541 | 0.558 | +0.017 |
-| C.Kaepernick | 6 | 2 | 0.609 | 0.706 | +0.097 | 0.554 | 0.643 | +0.089 |
-| M.Sanchez | 6 | 2 | 0.482 | 0.586 | +0.103 | 0.459 | 0.487 | +0.028 |
+| C.Pennington | 6 | 4 | 0.488 | 0.397 | -0.092 | 0.413 | 0.313 | -0.100 |
+| T.Romo | 6 | 4 | 0.550 | 0.510 | -0.039 | 0.491 | 0.421 | -0.070 |
+| L.Jackson | 7 | 5 | 0.530 | 0.502 | -0.028 | 0.515 | 0.443 | -0.072 |
+| C.Stroud | 6 | 3 | 0.457 | 0.451 | -0.007 | 0.426 | 0.362 | -0.064 |
+| J.Hurts | 10 | 5 | 0.534 | 0.539 | +0.005 | 0.588 | 0.643 | +0.055 |
+| M.Stafford | 13 | 7 | 0.582 | 0.634 | +0.052 | 0.505 | 0.535 | +0.029 |
+| N.Foles | 6 | 3 | 0.586 | 0.654 | +0.069 | 0.544 | 0.561 | +0.016 |
+| C.Kaepernick | 6 | 2 | 0.609 | 0.706 | +0.097 | 0.556 | 0.651 | +0.095 |
+| M.Sanchez | 6 | 2 | 0.482 | 0.586 | +0.103 | 0.447 | 0.452 | +0.005 |
 
 ## 15. Simulation: checks and totals
 
 **PASS**: Simulation values are possible: probabilities in [0, 1] and finite, title ≤ SB appearance ≤ Conference appearance, ring distributions sum to 1, expectations ≥ 0. 8,160 QB-season × metric × mode × projection × opponents rows; 2,856 QB summaries (both opponent versions).
 
-10,000 Monte Carlo draws per round (seed 20260214, common random numbers across QBs) average over opponents and residuals only; everything else is exact. Opponents are real team-seasons that played the round (any season), drawn two ways: **bracket-aware (default)**: in the Wild Card round the seed that pairs with his (seeds sum to 9); in the Divisional round a bye team meets a Wild Card winner and a Wild Card winner meets a bye team (always before 2020; from 2020 with the actual share 33%, otherwise another Wild Card winner); Conference and Super Bowl from every team that reached the round; **any team from that round (comparison)**. Pool sizes: Wild Card 240, Divisional 216, Conference 108, Super Bowl 54. Monte Carlo standard error of a drawn round's P(win): mean 0.0022, largest 0.0028.
+10,000 Monte Carlo draws per round (seed 20260214, common random numbers across QBs) average over opponents and residuals only; everything else is exact. Opponents are real team-seasons that played the round (any season), drawn two ways: **bracket-aware (default)**: in the Wild Card round the seed that pairs with his (seeds sum to 9); in the Divisional round a bye team meets a Wild Card winner and a Wild Card winner meets a bye team (always before 2020; from 2020 with the actual share 33%, otherwise another Wild Card winner); Conference and Super Bowl from every team that reached the round; **any team from that round (comparison)**. Pool sizes: Wild Card 240, Divisional 216, Conference 108, Super Bowl 54. Monte Carlo standard error of a drawn round's P(win): mean 0.0022, largest 0.0029.
 
 **Totals vs the number of seasons** (27 titles, 54 Super Bowl appearances). QBs are simulated independently, each against a typical bracket with his own team set to an average playoff team, not in one shared bracket, so the totals are reported, not forced to match:
 
@@ -621,20 +621,20 @@ His own non-partial playoff games, weighted ½^(|season − S| / 3). Used agains
 | QB EPA | B | season form | any team from round | 340 | 29.45 | 59.01 | — |
 | QB EPA | B | own playoff games | bracket (default) | 225 | 25.14 | 47.24 | — |
 | QB EPA | B | own playoff games | any team from round | 225 | 24.63 | 46.32 | — |
-| Net points | A | playoff self (headline) | bracket (default) | 340 | 26.25 | 56.80 | 25.32 |
-| Net points | A | playoff self (headline) | any team from round | 340 | 26.51 | 57.39 | 25.57 |
-| Net points | A | season form | bracket (default) | 340 | 25.57 | 56.23 | 24.66 |
-| Net points | A | season form | any team from round | 340 | 25.83 | 56.82 | 24.91 |
-| Net points | A | own playoff games | bracket (default) | 225 | 22.58 | 46.27 | 22.15 |
-| Net points | A | own playoff games | any team from round | 225 | 22.80 | 46.72 | 22.37 |
-| Net points | B | playoff self | bracket (default) | 340 | 27.14 | 55.07 | — |
-| Net points | B | playoff self | any team from round | 340 | 26.63 | 54.32 | — |
-| Net points | B | season form | bracket (default) | 340 | 25.54 | 53.36 | — |
-| Net points | B | season form | any team from round | 340 | 25.11 | 52.70 | — |
-| Net points | B | own playoff games | bracket (default) | 225 | 22.75 | 43.65 | — |
-| Net points | B | own playoff games | any team from round | 225 | 22.25 | 42.79 | — |
+| Net points | A | playoff self (headline) | bracket (default) | 340 | 26.51 | 57.59 | 25.57 |
+| Net points | A | playoff self (headline) | any team from round | 340 | 26.78 | 58.19 | 25.83 |
+| Net points | A | season form | bracket (default) | 340 | 25.80 | 57.00 | 24.89 |
+| Net points | A | season form | any team from round | 340 | 26.06 | 57.59 | 25.14 |
+| Net points | A | own playoff games | bracket (default) | 225 | 22.78 | 46.96 | 22.34 |
+| Net points | A | own playoff games | any team from round | 225 | 23.01 | 47.41 | 22.56 |
+| Net points | B | playoff self | bracket (default) | 340 | 27.47 | 55.49 | — |
+| Net points | B | playoff self | any team from round | 340 | 26.95 | 54.72 | — |
+| Net points | B | season form | bracket (default) | 340 | 25.75 | 53.63 | — |
+| Net points | B | season form | any team from round | 340 | 25.31 | 52.95 | — |
+| Net points | B | own playoff games | bracket (default) | 225 | 23.10 | 44.12 | — |
+| Net points | B | own playoff games | any team from round | 225 | 22.59 | 43.24 | — |
 
-Own playoff games covers only QBs with 6+ playoff games, so its totals are not comparable. Headline (Mode A, playoff self) totals minus the number of seasons: bracket (default): QB EPA +3.0, net points -0.7; any team from round: QB EPA +3.4, net points -0.5.
+Own playoff games covers only QBs with 6+ playoff games, so its totals are not comparable. Headline (Mode A, playoff self) totals minus the number of seasons: bracket (default): QB EPA +3.0, net points -0.5; any team from round: QB EPA +3.4, net points -0.2.
 
 **Round sources in the headline (Mode A, playoff self, QB EPA):** projected (after elimination): 633; actual: 608; before start: 104; projected (partial game): 10; projected (another QB started): 5.
 
@@ -655,32 +655,32 @@ Own playoff games covers only QBs with 6+ playoff games, so its totals are not c
 
 | qb | seasons | actual titles | expected (epa) | actual − expected (epa) | P(≥ actual) (epa) | exp. SB (epa) | actual SB | expected (net) | actual − expected (net) | P(≥ actual) (net) | exp. SB (net) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| T.Brady | 20 | 7 | 4.15 | 2.85 | 0.07 | 6.61 | 10 | 3.63 | 3.37 | 0.04 | 6.90 |
-| A.Rodgers | 12 | 1 | 1.78 | -0.78 | 0.87 | 3.05 | 1 | 1.33 | -0.33 | 0.76 | 2.44 |
-| P.Mahomes | 7 | 3 | 1.74 | 1.26 | 0.23 | 3.71 | 5 | 1.94 | 1.06 | 0.28 | 3.68 |
-| P.Manning | 15 | 2 | 1.68 | 0.32 | 0.52 | 3.76 | 4 | 0.92 | 1.08 | 0.23 | 2.79 |
-| D.Brees | 10 | 1 | 1.55 | -0.55 | 0.84 | 2.54 | 1 | 1.39 | -0.39 | 0.80 | 2.53 |
-| K.Warner | 5 | 1 | 1.31 | -0.31 | 0.84 | 1.70 | 3 | 0.68 | 0.32 | 0.53 | 1.66 |
-| B.Roethlisberger | 12 | 2 | 0.99 | 1.01 | 0.26 | 2.09 | 3 | 1.04 | 0.96 | 0.28 | 2.31 |
-| J.Allen | 7 | 0 | 0.89 | -0.89 | 1.00 | 1.58 | 0 | 0.92 | -0.92 | 1.00 | 1.65 |
-| M.Ryan | 6 | 0 | 0.68 | -0.68 | 1.00 | 1.46 | 1 | 0.62 | -0.62 | 1.00 | 1.53 |
-| P.Rivers | 7 | 0 | 0.67 | -0.67 | 1.00 | 1.20 | 0 | 0.52 | -0.52 | 1.00 | 1.00 |
-| N.Foles | 3 | 1 | 0.66 | 0.34 | 0.60 | 0.85 | 1 | 0.41 | 0.59 | 0.38 | 0.51 |
-| M.Stafford | 7 | 1 | 0.65 | 0.35 | 0.50 | 1.12 | 1 | 0.35 | 0.65 | 0.31 | 0.70 |
-| R.Wilson | 9 | 1 | 0.59 | 0.41 | 0.46 | 1.12 | 2 | 0.53 | 0.47 | 0.44 | 1.28 |
-| D.McNabb | 7 | 0 | 0.59 | -0.59 | 1.00 | 1.21 | 1 | 0.55 | -0.55 | 1.00 | 1.32 |
-| J.Hurts | 5 | 1 | 0.58 | 0.42 | 0.48 | 0.88 | 2 | 1.13 | -0.13 | 0.80 | 1.44 |
-| B.Purdy | 3 | 0 | 0.56 | -0.56 | 1.00 | 0.83 | 1 | 0.53 | -0.53 | 1.00 | 0.82 |
-| B.Favre | 6 | 0 | 0.53 | -0.53 | 1.00 | 1.11 | 0 | 0.61 | -0.61 | 1.00 | 1.30 |
-| C.Kaepernick | 2 | 0 | 0.52 | -0.52 | 1.00 | 0.69 | 1 | 0.50 | -0.50 | 1.00 | 0.66 |
-| D.Prescott | 5 | 0 | 0.50 | -0.50 | 1.00 | 0.95 | 0 | 0.42 | -0.42 | 1.00 | 0.85 |
-| M.Hasselbeck | 6 | 0 | 0.47 | -0.47 | 1.00 | 1.16 | 1 | 0.37 | -0.37 | 1.00 | 1.25 |
+| T.Brady | 20 | 7 | 4.15 | 2.85 | 0.07 | 6.61 | 10 | 3.72 | 3.28 | 0.04 | 7.02 |
+| A.Rodgers | 12 | 1 | 1.78 | -0.78 | 0.87 | 3.05 | 1 | 1.33 | -0.33 | 0.76 | 2.46 |
+| P.Mahomes | 7 | 3 | 1.74 | 1.26 | 0.23 | 3.71 | 5 | 1.99 | 1.01 | 0.30 | 3.73 |
+| P.Manning | 15 | 2 | 1.68 | 0.32 | 0.52 | 3.76 | 4 | 0.96 | 1.04 | 0.25 | 2.86 |
+| D.Brees | 10 | 1 | 1.55 | -0.55 | 0.84 | 2.54 | 1 | 1.46 | -0.46 | 0.81 | 2.60 |
+| K.Warner | 5 | 1 | 1.31 | -0.31 | 0.84 | 1.70 | 3 | 0.76 | 0.24 | 0.57 | 1.77 |
+| B.Roethlisberger | 12 | 2 | 0.99 | 1.01 | 0.26 | 2.09 | 3 | 0.98 | 1.02 | 0.26 | 2.20 |
+| J.Allen | 7 | 0 | 0.89 | -0.89 | 1.00 | 1.58 | 0 | 0.93 | -0.93 | 1.00 | 1.67 |
+| M.Ryan | 6 | 0 | 0.68 | -0.68 | 1.00 | 1.46 | 1 | 0.62 | -0.62 | 1.00 | 1.52 |
+| P.Rivers | 7 | 0 | 0.67 | -0.67 | 1.00 | 1.20 | 0 | 0.55 | -0.55 | 1.00 | 1.04 |
+| N.Foles | 3 | 1 | 0.66 | 0.34 | 0.60 | 0.85 | 1 | 0.43 | 0.57 | 0.40 | 0.53 |
+| M.Stafford | 7 | 1 | 0.65 | 0.35 | 0.50 | 1.12 | 1 | 0.37 | 0.63 | 0.33 | 0.73 |
+| R.Wilson | 9 | 1 | 0.59 | 0.41 | 0.46 | 1.12 | 2 | 0.54 | 0.46 | 0.44 | 1.31 |
+| D.McNabb | 7 | 0 | 0.59 | -0.59 | 1.00 | 1.21 | 1 | 0.57 | -0.57 | 1.00 | 1.35 |
+| J.Hurts | 5 | 1 | 0.58 | 0.42 | 0.48 | 0.88 | 2 | 0.96 | 0.04 | 0.71 | 1.45 |
+| B.Purdy | 3 | 0 | 0.56 | -0.56 | 1.00 | 0.83 | 1 | 0.54 | -0.54 | 1.00 | 0.84 |
+| B.Favre | 6 | 0 | 0.53 | -0.53 | 1.00 | 1.11 | 0 | 0.63 | -0.63 | 1.00 | 1.33 |
+| C.Kaepernick | 2 | 0 | 0.52 | -0.52 | 1.00 | 0.69 | 1 | 0.51 | -0.51 | 1.00 | 0.67 |
+| D.Prescott | 5 | 0 | 0.50 | -0.50 | 1.00 | 0.95 | 0 | 0.43 | -0.43 | 1.00 | 0.87 |
+| M.Hasselbeck | 6 | 0 | 0.47 | -0.47 | 1.00 | 1.16 | 1 | 0.38 | -0.38 | 1.00 | 1.27 |
 - T.Brady, QB EPA: expected 4.15 titles (actual 7); most likely 4; P(0) 0.4%, P(≥ actual) 7.1%; ring distribution 0: 0.4%, 1: 3.2%, 2: 10.8%, 3: 20.6%, 4: 25.1%, 5: 20.7%, 6: 12.1%, 7: 5.1%, 8: 1.6%.
-- T.Brady, Net points: expected 3.63 titles (actual 7); most likely 3; P(0) 1.0%, P(≥ actual) 3.7%; ring distribution 0: 1.0%, 1: 6.3%, 2: 16.5%, 3: 24.6%, 4: 23.9%, 5: 16.0%, 6: 7.8%, 7: 2.8%, 8: 0.8%.
+- T.Brady, Net points: expected 3.72 titles (actual 7); most likely 4; P(0) 0.9%, P(≥ actual) 4.3%; ring distribution 0: 0.9%, 1: 5.7%, 2: 15.5%, 3: 24.0%, 4: 24.2%, 5: 16.9%, 6: 8.5%, 7: 3.2%, 8: 0.9%.
 - P.Manning, QB EPA: expected 1.68 titles (actual 2); most likely 1; P(0) 15.4%, P(≥ actual) 52.1%; ring distribution 0: 15.4%, 1: 32.4%, 2: 29.6%, 3: 15.6%, 4: 5.4%, 5: 1.3%, 6: 0.2%.
-- P.Manning, Net points: expected 0.92 titles (actual 2); most likely 1; P(0) 37.5%, P(≥ actual) 23.4%; ring distribution 0: 37.5%, 1: 39.1%, 2: 17.8%, 3: 4.7%, 4: 0.8%, 5: 0.1%.
+- P.Manning, Net points: expected 0.96 titles (actual 2); most likely 1; P(0) 36.0%, P(≥ actual) 24.7%; ring distribution 0: 36.0%, 1: 39.2%, 2: 18.6%, 3: 5.1%, 4: 0.9%, 5: 0.1%.
 - P.Mahomes, QB EPA: expected 1.74 titles (actual 3); most likely 2; P(0) 11.4%, P(≥ actual) 22.6%; ring distribution 0: 11.4%, 1: 32.1%, 2: 33.9%, 3: 17.3%, 4: 4.6%, 5: 0.7%.
-- P.Mahomes, Net points: expected 1.94 titles (actual 3); most likely 2; P(0) 7.3%, P(≥ actual) 28.5%; ring distribution 0: 7.3%, 1: 27.8%, 2: 36.4%, 3: 21.6%, 4: 6.1%, 5: 0.7%.
+- P.Mahomes, Net points: expected 1.99 titles (actual 3); most likely 2; P(0) 6.6%, P(≥ actual) 30.1%; ring distribution 0: 6.6%, 1: 26.7%, 2: 36.6%, 3: 22.6%, 4: 6.6%, 5: 0.8%.
 - A.Rodgers, QB EPA: expected 1.78 titles (actual 1); most likely 1; P(0) 13.4%, P(≥ actual) 86.6%; ring distribution 0: 13.4%, 1: 30.8%, 2: 30.6%, 3: 17.3%, 4: 6.2%, 5: 1.5%, 6: 0.2%.
 - A.Rodgers, Net points: expected 1.33 titles (actual 1); most likely 1; P(0) 23.6%, P(≥ actual) 76.4%; ring distribution 0: 23.6%, 1: 37.3%, 2: 25.7%, 3: 10.2%, 4: 2.6%, 5: 0.5%, 6: 0.1%.
 
@@ -688,26 +688,26 @@ Own playoff games covers only QBs with 6+ playoff games, so its totals are not c
 
 | QB | actual | bracket (default): expected (epa) | bracket (default): P(≥ actual) (epa) | bracket (default): expected (net) | bracket (default): P(≥ actual) (net) | any team from round: expected (epa) | any team from round: P(≥ actual) (epa) | any team from round: expected (net) | any team from round: P(≥ actual) (net) |
 |---|---|---|---|---|---|---|---|---|---|
-| T.Brady | 7 | 4.15 | 7.1% | 3.63 | 3.7% | 4.16 | 7.2% | 3.64 | 3.8% |
-| P.Manning | 2 | 1.68 | 52.1% | 0.92 | 23.4% | 1.71 | 53.2% | 0.93 | 23.8% |
-| P.Mahomes | 3 | 1.74 | 22.6% | 1.94 | 28.5% | 1.74 | 22.6% | 1.94 | 28.5% |
+| T.Brady | 7 | 4.15 | 7.1% | 3.72 | 4.3% | 4.16 | 7.2% | 3.73 | 4.4% |
+| P.Manning | 2 | 1.68 | 52.1% | 0.96 | 24.7% | 1.71 | 53.2% | 0.97 | 25.2% |
+| P.Mahomes | 3 | 1.74 | 22.6% | 1.99 | 30.1% | 1.74 | 22.6% | 1.99 | 30.1% |
 | A.Rodgers | 1 | 1.78 | 86.6% | 1.33 | 76.4% | 1.81 | 87.1% | 1.35 | 77.0% |
 
 Expected-title totals vs the number of seasons:
 
 | opponents | total, QB EPA | total, net points | seasons |
 |---|---|---|---|
-| bracket (default) | 29.97 | 26.25 | 27 |
-| any team from round | 30.38 | 26.51 | 27 |
+| bracket (default) | 29.97 | 26.51 | 27 |
+| any team from round | 30.38 | 26.78 | 27 |
 
 **Secondary outputs** (Mode B and the other projections; light validation): expected titles
 
 | QB | A · playoff self · epa | A · playoff self · net | A · season form · epa | A · season form · net | A · own playoff games · epa | A · own playoff games · net | B · playoff self · epa | B · playoff self · net | B · season form · epa | B · season form · net | B · own playoff games · epa | B · own playoff games · net |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| T.Brady | 4.15 | 3.63 | 4.08 | 3.49 | 4.20 | 3.64 | 3.61 | 3.52 | 3.18 | 2.74 | 3.78 | 3.81 |
-| P.Manning | 1.68 | 0.92 | 1.83 | 1.07 | 1.64 | 0.90 | 1.96 | 1.40 | 2.34 | 1.86 | 1.74 | 1.15 |
-| P.Mahomes | 1.74 | 1.94 | 1.70 | 1.83 | 1.73 | 1.94 | 1.80 | 1.59 | 1.42 | 1.00 | 1.87 | 1.82 |
-| A.Rodgers | 1.78 | 1.33 | 1.64 | 1.19 | 1.83 | 1.35 | 1.86 | 1.50 | 1.58 | 1.20 | 1.98 | 1.56 |
+| T.Brady | 4.15 | 3.72 | 4.08 | 3.57 | 4.20 | 3.73 | 3.61 | 3.65 | 3.18 | 2.76 | 3.78 | 3.96 |
+| P.Manning | 1.68 | 0.96 | 1.83 | 1.10 | 1.64 | 0.93 | 1.96 | 1.45 | 2.34 | 1.89 | 1.74 | 1.18 |
+| P.Mahomes | 1.74 | 1.99 | 1.70 | 1.88 | 1.73 | 1.99 | 1.80 | 1.63 | 1.42 | 1.01 | 1.87 | 1.88 |
+| A.Rodgers | 1.78 | 1.33 | 1.64 | 1.22 | 1.83 | 1.38 | 1.86 | 1.46 | 1.58 | 1.22 | 1.98 | 1.58 |
 
 ## 17. Comparison with the rough method
 
@@ -752,41 +752,41 @@ Full model (Mode A, playoff self, QB EPA) vs the rough method: a logistic win cu
 
 ## 18. Diagnostic: expected-titles totals vs the number of seasons
 
-Headline setting (Mode A + playoff self). Expected titles: QB EPA 29.97, net points 26.25, against 27 seasons.
+Headline setting (Mode A + playoff self). Expected titles: QB EPA 29.97, net points 26.51, against 27 seasons.
 
 **Per-season sums of expected titles** (1.00 = consistent with one champion):
 
 | season | QB EPA | Net points |
 |---|---|---|
-| 1999.000 | 1.27 | 0.72 |
-| 2000.000 | 0.52 | 0.52 |
-| 2001.000 | 0.81 | 0.67 |
-| 2002.000 | 0.75 | 0.74 |
-| 2003.000 | 1.46 | 1.01 |
-| 2004.000 | 0.93 | 0.77 |
-| 2005.000 | 0.76 | 0.56 |
-| 2006.000 | 0.58 | 0.74 |
-| 2007.000 | 1.28 | 0.88 |
-| 2008.000 | 0.92 | 0.62 |
-| 2009.000 | 1.46 | 1.05 |
-| 2010.000 | 1.31 | 1.16 |
+| 1999.000 | 1.27 | 0.78 |
+| 2000.000 | 0.52 | 0.53 |
+| 2001.000 | 0.81 | 0.69 |
+| 2002.000 | 0.75 | 0.76 |
+| 2003.000 | 1.46 | 1.05 |
+| 2004.000 | 0.93 | 0.78 |
+| 2005.000 | 0.76 | 0.57 |
+| 2006.000 | 0.58 | 0.75 |
+| 2007.000 | 1.28 | 0.91 |
+| 2008.000 | 0.92 | 0.63 |
+| 2009.000 | 1.46 | 1.10 |
+| 2010.000 | 1.31 | 1.14 |
 | 2011.000 | 1.56 | 1.11 |
-| 2012.000 | 1.64 | 1.26 |
-| 2013.000 | 0.82 | 0.47 |
-| 2014.000 | 1.10 | 1.30 |
-| 2015.000 | 0.50 | 0.61 |
-| 2016.000 | 1.27 | 1.21 |
-| 2017.000 | 1.96 | 1.48 |
-| 2018.000 | 0.82 | 0.78 |
-| 2019.000 | 1.32 | 1.33 |
-| 2020.000 | 0.83 | 0.90 |
-| 2021.000 | 1.16 | 1.23 |
-| 2022.000 | 1.41 | 1.56 |
-| 2023.000 | 1.64 | 1.32 |
-| 2024.000 | 0.95 | 1.23 |
-| 2025.000 | 0.94 | 1.02 |
+| 2012.000 | 1.64 | 1.29 |
+| 2013.000 | 0.82 | 0.48 |
+| 2014.000 | 1.10 | 1.32 |
+| 2015.000 | 0.50 | 0.51 |
+| 2016.000 | 1.27 | 1.23 |
+| 2017.000 | 1.96 | 1.50 |
+| 2018.000 | 0.82 | 0.81 |
+| 2019.000 | 1.32 | 1.36 |
+| 2020.000 | 0.83 | 0.92 |
+| 2021.000 | 1.16 | 1.26 |
+| 2022.000 | 1.41 | 1.40 |
+| 2023.000 | 1.64 | 1.34 |
+| 2024.000 | 0.95 | 1.25 |
+| 2025.000 | 0.94 | 1.04 |
 
-Seasons above 1: QB EPA 14 of 27, net points 14; correlation between the two metrics' season sums 0.77.
+Seasons above 1: QB EPA 14 of 27, net points 14; correlation between the two metrics' season sums 0.80.
 
 **Per-round sums** (headline). In one real bracket, expected appearances and wins per round would equal the actual counts. Expected appearances in round r = sum of each QB-season's probability of reaching r; expected wins = appearances × P(win). Rounds after a QB's elimination still carry his remaining probability (that is what Mode A credits):
 
@@ -796,10 +796,10 @@ Seasons above 1: QB EPA 14 of 27, net points 14; correlation between the two met
 | QB EPA | DIV | 216 | 221.8 | 108 | 112.7 | 94.3 | 18.3 | 0.503 / 0.396 |
 | QB EPA | CON | 108 | 116.7 | 54 | 58.6 | 34.7 | 23.9 | 0.507 / 0.437 |
 | QB EPA | SB | 54 | 58.6 | 27 | 30.0 | 11.8 | 18.2 | 0.493 / 0.465 |
-| Net points | WC | 240 | 240.0 | 120 | 120.3 | 120.3 | 0.0 | 0.501 / — |
-| Net points | DIV | 216 | 216.3 | 108 | 109.4 | 93.6 | 15.8 | 0.498 / 0.388 |
-| Net points | CON | 108 | 113.4 | 54 | 56.8 | 36.2 | 20.6 | 0.505 / 0.419 |
-| Net points | SB | 54 | 56.8 | 27 | 26.3 | 10.1 | 16.2 | 0.425 / 0.438 |
+| Net points | WC | 240 | 240.0 | 120 | 120.8 | 120.8 | 0.0 | 0.503 / — |
+| Net points | DIV | 216 | 216.8 | 108 | 110.3 | 94.5 | 15.8 | 0.502 / 0.387 |
+| Net points | CON | 108 | 114.3 | 54 | 57.6 | 36.7 | 20.8 | 0.508 / 0.419 |
+| Net points | SB | 54 | 57.6 | 27 | 26.5 | 10.1 | 16.4 | 0.421 / 0.439 |
 
 **Playoff games actually played: as-played P(win) vs actual wins, by round** (each QB's leave-one-out model, actual opponent and site, own team = average playoff team). In a self-consistent model the two teams' P(win) in a game sum to 1:
 
@@ -809,12 +809,12 @@ Seasons above 1: QB EPA 14 of 27, net points 14; correlation between the two met
 | QB EPA | DIV | 108 | 108.2 | 108 | -0.03 | 0.97 | 1.002 |
 | QB EPA | CON | 54 | 53.4 | 54 | +0.12 | 0.90 | 0.990 |
 | QB EPA | SB | 27 | 26.9 | 27 | +0.03 | 0.97 | 0.996 |
-| Net points | WC | 120 | 119.8 | 120 | +0.04 | 0.97 | 0.998 |
-| Net points | DIV | 108 | 107.4 | 108 | +0.10 | 0.92 | 0.994 |
-| Net points | CON | 54 | 53.0 | 54 | +0.24 | 0.81 | 0.981 |
-| Net points | SB | 27 | 23.2 | 27 | +1.24 | 0.21 | 0.860 |
+| Net points | WC | 120 | 120.2 | 120 | -0.04 | 0.97 | 1.002 |
+| Net points | DIV | 108 | 108.1 | 108 | -0.01 | 0.99 | 1.001 |
+| Net points | CON | 54 | 53.3 | 54 | +0.17 | 0.86 | 0.986 |
+| Net points | SB | 27 | 23.0 | 27 | +1.32 | 0.19 | 0.853 |
 - QB EPA: Mode A playoff-game expected wins 313.8 vs actual 309. Diagnostic only (not adopted): rescaling each played game's two P(win) to sum to 1 changes expected titles from 29.97 to 29.20.
-- Net points: Mode A playoff-game expected wins 303.3 vs actual 309. Diagnostic only (not adopted): rescaling each played game's two P(win) to sum to 1 changes expected titles from 26.25 to 28.42.
+- Net points: Mode A playoff-game expected wins 304.6 vs actual 309. Diagnostic only (not adopted): rescaling each played game's two P(win) to sum to 1 changes expected titles from 26.51 to 28.45.
 
 **Projections on the games actually played** (playoff self against the actual opponent and site, non-partial games) vs actual wins, by round; this checks the projections that fill the unplayed rounds:
 
@@ -824,16 +824,16 @@ Seasons above 1: QB EPA 14 of 27, net points 14; correlation between the two met
 | QB EPA | DIV | 213 | 110.7 | 107 | -0.54 | 0.59 |
 | QB EPA | CON | 103 | 52.7 | 53 | +0.05 | 0.96 |
 | QB EPA | SB | 54 | 27.6 | 27 | -0.17 | 0.86 |
-| Net points | WC | 238 | 123.6 | 120 | -0.49 | 0.62 |
-| Net points | DIV | 213 | 107.3 | 107 | -0.04 | 0.97 |
-| Net points | CON | 103 | 51.3 | 53 | +0.35 | 0.73 |
-| Net points | SB | 54 | 27.1 | 27 | -0.04 | 0.97 |
+| Net points | WC | 238 | 124.1 | 120 | -0.55 | 0.58 |
+| Net points | DIV | 213 | 107.6 | 107 | -0.09 | 0.93 |
+| Net points | CON | 103 | 51.4 | 53 | +0.33 | 0.74 |
+| Net points | SB | 54 | 27.2 | 27 | -0.06 | 0.95 |
 - QB EPA: projected 319.6 wins vs actual 307.
-- Net points: projected 309.4 wins vs actual 307.
+- Net points: projected 310.3 wins vs actual 307.
 
 **Where the QB EPA excess comes from.**
-1. **Wild Card round of the QB EPA win model.** As played, the two teams' P(win) in a Wild Card game sum to more than 1 on average, and the playoff-self projection over-predicts Wild Card wins on the same games by a similar margin; Divisional through Super Bowl are close to actual for QB EPA. None of the per-round gaps is statistically significant on its own (p-values above), and a round term was tested in phase 2 and dropped (Wald p = 0.73 QB EPA, 0.50 net points). Extra Wild Card probability raises every QB-season's chance of reaching later rounds and compounds through the title product.
-2. **Independent simulation.** Even with each played game's pair rescaled to sum to 1, QB EPA would be 29.20 and net points 28.42 titles: eliminated QBs keep their remaining probability into later rounds against drawn opponents rather than displacing a real team, so the totals are not constrained to one champion per season (expected by design; spec section 10).
+1. **Wild Card round of the QB EPA win model.** As played, the two teams' P(win) in a Wild Card game sum to more than 1 on average, and the playoff-self projection over-predicts Wild Card wins on the same games by a similar margin; Divisional through Super Bowl are close to actual for QB EPA. None of the per-round gaps is statistically significant on its own (p-values above), and a round term was tested in phase 2 and dropped (Wald p = 0.73 QB EPA, 0.38 net points). Extra Wild Card probability raises every QB-season's chance of reaching later rounds and compounds through the title product.
+2. **Independent simulation.** Even with each played game's pair rescaled to sum to 1, QB EPA would be 29.20 and net points 28.45 titles: eliminated QBs keep their remaining probability into later rounds against drawn opponents rather than displacing a real team, so the totals are not constrained to one champion per season (expected by design; spec section 10).
 3. **Net points is close to 27 partly by offsetting errors:** its Super Bowl games are under-predicted (pair sums well below 1), which cancels most of the structural excess.
 
 **Hypothesis test: the average-playoff-team baseline** (diagnostic only; no model change). Mode A sets both teams' own defense, special teams and (QB EPA) run game to the average playoff team. Wild Card teams are below that average and Super Bowl teams above it, so the baseline upgrades both Wild Card sides and downgrades both Super Bowl sides. Each team's actual own-team ratings relative to the baseline, by round:
@@ -844,10 +844,10 @@ Seasons above 1: QB EPA 14 of 27, net points 14; correlation between the two met
 | QB EPA | DIV | -0.174 | +0.024 | +0.068 | +0.40 |  |
 | QB EPA | CON | -0.631 | +0.064 | +0.087 | +1.09 |  |
 | QB EPA | SB | -0.722 | +0.035 | +0.147 | +1.21 |  |
-| Net points | WC |  | -0.035 |  | -0.47 | +0.272 |
-| Net points | DIV |  | +0.024 |  | +0.34 | -0.200 |
-| Net points | CON |  | +0.064 |  | +0.85 | -0.496 |
-| Net points | SB |  | +0.035 |  | +1.03 | -0.625 |
+| Net points | WC |  | -0.035 |  | -0.47 | +0.276 |
+| Net points | DIV |  | +0.024 |  | +0.36 | -0.209 |
+| Net points | CON |  | +0.064 |  | +0.88 | -0.517 |
+| Net points | SB |  | +0.035 |  | +1.03 | -0.629 |
 
 Per-game pair sums recomputed with each team's **actual** own-team ratings instead of the baseline:
 
@@ -857,16 +857,16 @@ Per-game pair sums recomputed with each team's **actual** own-team ratings inste
 | QB EPA | DIV | 1.002 | 1.024 | 108.2 / 110.6 / 108 |
 | QB EPA | CON | 0.990 | 1.054 | 53.4 / 56.9 / 54 |
 | QB EPA | SB | 0.996 | 1.057 | 26.9 / 28.5 / 27 |
-| Net points | WC | 0.998 | 0.972 | 119.8 / 116.6 / 120 |
-| Net points | DIV | 0.994 | 1.009 | 107.4 / 109.0 / 108 |
-| Net points | CON | 0.981 | 1.029 | 53.0 / 55.6 / 54 |
-| Net points | SB | 0.860 | 0.932 | 23.2 / 25.2 / 27 |
+| Net points | WC | 1.002 | 0.976 | 120.2 / 117.2 / 120 |
+| Net points | DIV | 1.001 | 1.017 | 108.1 / 109.8 / 108 |
+| Net points | CON | 0.986 | 1.038 | 53.3 / 56.1 / 54 |
+| Net points | SB | 0.853 | 0.924 | 23.0 / 24.9 / 27 |
 
-**Result: the hypothesis holds for the two flagged rounds but is not the whole story.** Wild Card teams are below the baseline and Super Bowl teams above it in both metrics. With actual ratings, the QB EPA Wild Card pair sum moves toward 1 (1.044 → 1.014) and the net-points Super Bowl pair sum moves toward 1 (0.860 → 0.932). But other rounds move away from 1 (QB EPA Conference and Super Bowl, net-points Wild Card), so with actual ratings the model is not pair-consistent either; the remaining deviations are within sampling noise (p-values above).
+**Result: the hypothesis holds for the two flagged rounds but is not the whole story.** Wild Card teams are below the baseline and Super Bowl teams above it in both metrics. With actual ratings, the QB EPA Wild Card pair sum moves toward 1 (1.044 → 1.014) and the net-points Super Bowl pair sum moves toward 1 (0.853 → 0.924). But other rounds move away from 1 (QB EPA Conference and Super Bowl, net-points Wild Card), so with actual ratings the model is not pair-consistent either; the remaining deviations are within sampling noise (p-values above).
 
 **Reconciling the earlier check.** The phase 2 figure 'own team actual: 317.5 expected wins' (section 7) is the leave-one-season-out total over all 618 playoff team-games and all rounds. It does not separate rounds: actual ratings lower Wild Card expected wins (125.2 → 121.7) but raise Divisional (108.2 → 110.6), Conference (53.4 → 56.9) and Super Bowl (26.9 → 28.5), because later-round teams are better than the average playoff team; the later rounds outweigh the Wild Card in the total (here 313.8 → 317.7 with the full-data leave-one-QB-out models).
 
-**Bracket structure of the opponent draw** (question raised in review: does Mode A inflate a losing Wild Card team's hypothetical later rounds?). The pooled draw ('any team from that round') mixes bye teams (96 of 216 Divisional teams) with other Wild Card winners, while a Wild Card winner actually met a bye team 100% of the time before 2020 (Divisional games were always bye team vs Wild Card winner) and 33% from 2020 (one bye team per conference, three Wild Card winners; 80% across all seasons). Bye teams are stronger (offense +4.15 vs +2.56 EPA/g). The **bracket-aware draw (now the default)** follows that structure. Projected Divisional P(win) for QBs who lost in the Wild Card round, playoff self: pooled **43.9%** vs bracket-aware **39.6%** (QB EPA); 42.4% vs 38.8% (net points). The per-round sums above use the default (bracket-aware) run.
+**Bracket structure of the opponent draw** (question raised in review: does Mode A inflate a losing Wild Card team's hypothetical later rounds?). The pooled draw ('any team from that round') mixes bye teams (96 of 216 Divisional teams) with other Wild Card winners, while a Wild Card winner actually met a bye team 100% of the time before 2020 (Divisional games were always bye team vs Wild Card winner) and 33% from 2020 (one bye team per conference, three Wild Card winners; 80% across all seasons). Bye teams are stronger (offense +4.15 vs +2.56 EPA/g). The **bracket-aware draw (now the default)** follows that structure. Projected Divisional P(win) for QBs who lost in the Wild Card round, playoff self: pooled **43.9%** vs bracket-aware **39.6%** (QB EPA); 42.5% vs 38.7% (net points). The per-round sums above use the default (bracket-aware) run.
 
 **Interpretation (recorded in the spec):** under the average-playoff-team baseline the two teams' win chances in a game are not expected to sum exactly to 1; the deviation by round is largely a property of that baseline, which is intended (Mode A judges each QB as if on an average playoff team), not an error. The pair sum is reported, not enforced.
 
@@ -880,7 +880,7 @@ Each non-partial playoff game a QB played, restated against an **average playoff
 | metric | games | mean performance adjustment / game | mean P(win) adjustment (adjusted − as played) | r(adjusted, as-played expected win %), QBs ≥ 8 games |
 |---|---|---|---|---|
 | QB EPA | 608 | +0.06 | +1.5 pp | 0.880 (n = 22) |
-| Net points | 608 | +0.08 | +1.5 pp | 0.965 (n = 22) |
+| Net points | 608 | +0.08 | +1.6 pp | 0.964 (n = 22) |
 
 **Leaderboard, QB EPA** (QBs with ≥ 8 non-partial playoff games, sorted by schedule-adjusted expected win %):
 
@@ -913,37 +913,37 @@ Each non-partial playoff game a QB played, restated against an **average playoff
 
 | QB | games | schedule-adjusted expected win % | expected win % as played | actual win % | wins over expected | schedule-adjusted expected titles | expected titles (Mode A, playoff self) | actual titles | chance of ≥ actual titles |
 |---|---|---|---|---|---|---|---|---|---|
-| P.Mahomes | 21 | 67.9% | 66.5% | 81.0% | +3.03 | 2.09 | 1.94 | 3 | 28.5% |
-| J.Hurts | 10 | 65.2% | 66.1% | 60.0% | -0.61 | 1.14 | 1.13 | 1 | 80.1% |
-| J.Allen | 15 | 65.1% | 66.5% | 53.3% | -1.97 | 1.14 | 0.92 | 0 | 100.0% |
-| D.Brees | 18 | 62.7% | 62.7% | 50.0% | -2.29 | 1.80 | 1.39 | 1 | 79.6% |
-| T.Brady | 47 | 62.3% | 60.9% | 72.3% | +5.37 | 4.05 | 3.63 | 7 | 3.7% |
-| K.Warner | 13 | 61.8% | 62.3% | 69.2% | +0.90 | 0.68 | 0.68 | 1 | 52.8% |
-| A.Rodgers | 22 | 59.1% | 56.9% | 50.0% | -1.52 | 1.79 | 1.33 | 1 | 76.4% |
-| M.Hasselbeck | 11 | 57.3% | 59.4% | 45.5% | -1.54 | 0.50 | 0.37 | 0 | 100.0% |
-| J.Delhomme | 8 | 56.6% | 55.5% | 62.5% | +0.56 | 0.23 | 0.20 | 0 | 100.0% |
-| B.Roethlisberger | 23 | 55.7% | 54.7% | 56.5% | +0.43 | 1.40 | 1.04 | 2 | 28.0% |
-| P.Rivers | 12 | 54.4% | 47.7% | 41.7% | -0.72 | 0.78 | 0.52 | 0 | 100.0% |
-| M.Stafford | 13 | 54.1% | 48.3% | 53.8% | +0.72 | 0.53 | 0.35 | 1 | 31.0% |
-| M.Ryan | 10 | 53.1% | 48.9% | 40.0% | -0.89 | 0.83 | 0.62 | 0 | 100.0% |
-| B.Favre | 10 | 52.3% | 53.0% | 40.0% | -1.30 | 0.75 | 0.61 | 0 | 100.0% |
-| J.Flacco | 16 | 52.3% | 47.1% | 62.5% | +2.46 | 0.57 | 0.33 | 1 | 29.0% |
-| J.Goff | 10 | 51.7% | 49.8% | 50.0% | +0.02 | 0.51 | 0.42 | 0 | 100.0% |
-| D.McNabb | 15 | 50.2% | 47.9% | 60.0% | +1.82 | 0.68 | 0.55 | 0 | 100.0% |
-| P.Manning | 27 | 48.8% | 48.0% | 51.9% | +1.04 | 1.22 | 0.92 | 2 | 23.4% |
-| R.Wilson | 17 | 47.9% | 45.7% | 52.9% | +1.22 | 0.72 | 0.53 | 1 | 43.6% |
-| E.Manning | 12 | 45.8% | 36.5% | 66.7% | +3.62 | 0.31 | 0.12 | 2 | 0.5% |
-| S.McNair | 10 | 42.8% | 36.6% | 50.0% | +1.34 | 0.34 | 0.21 | 0 | 100.0% |
-| A.Luck | 8 | 41.1% | 38.5% | 50.0% | +0.92 | 0.10 | 0.05 | 0 | 100.0% |
+| P.Mahomes | 21 | 68.6% | 67.0% | 81.0% | +2.93 | 2.16 | 1.99 | 3 | 30.1% |
+| J.Allen | 15 | 64.4% | 66.2% | 53.3% | -1.93 | 1.15 | 0.93 | 0 | 100.0% |
+| J.Hurts | 10 | 63.9% | 64.2% | 60.0% | -0.42 | 1.02 | 0.96 | 1 | 71.1% |
+| D.Brees | 18 | 63.1% | 63.5% | 50.0% | -2.42 | 1.86 | 1.46 | 1 | 81.4% |
+| T.Brady | 47 | 63.1% | 61.4% | 72.3% | +5.15 | 4.24 | 3.72 | 7 | 4.3% |
+| K.Warner | 13 | 62.3% | 63.6% | 69.2% | +0.73 | 0.71 | 0.76 | 1 | 56.8% |
+| A.Rodgers | 22 | 59.5% | 57.2% | 50.0% | -1.59 | 1.79 | 1.33 | 1 | 76.4% |
+| M.Hasselbeck | 11 | 57.9% | 59.7% | 45.5% | -1.56 | 0.52 | 0.38 | 0 | 100.0% |
+| J.Delhomme | 8 | 57.1% | 55.9% | 62.5% | +0.53 | 0.24 | 0.21 | 0 | 100.0% |
+| P.Rivers | 12 | 55.3% | 48.3% | 41.7% | -0.80 | 0.83 | 0.55 | 0 | 100.0% |
+| B.Roethlisberger | 23 | 55.0% | 54.1% | 56.5% | +0.56 | 1.34 | 0.98 | 2 | 25.6% |
+| M.Stafford | 13 | 54.8% | 49.1% | 53.8% | +0.62 | 0.55 | 0.37 | 1 | 32.6% |
+| B.Favre | 10 | 53.0% | 53.4% | 40.0% | -1.34 | 0.78 | 0.63 | 0 | 100.0% |
+| J.Flacco | 16 | 52.8% | 47.5% | 62.5% | +2.40 | 0.60 | 0.34 | 1 | 29.9% |
+| J.Goff | 10 | 52.3% | 50.2% | 50.0% | -0.02 | 0.52 | 0.44 | 0 | 100.0% |
+| M.Ryan | 10 | 51.0% | 47.0% | 40.0% | -0.70 | 0.81 | 0.62 | 0 | 100.0% |
+| D.McNabb | 15 | 50.8% | 48.4% | 60.0% | +1.73 | 0.71 | 0.57 | 0 | 100.0% |
+| P.Manning | 27 | 49.3% | 48.4% | 51.9% | +0.94 | 1.28 | 0.96 | 2 | 24.7% |
+| R.Wilson | 17 | 48.5% | 46.1% | 52.9% | +1.17 | 0.75 | 0.54 | 1 | 44.4% |
+| E.Manning | 12 | 46.3% | 36.9% | 66.7% | +3.57 | 0.33 | 0.12 | 2 | 0.5% |
+| S.McNair | 10 | 43.0% | 37.1% | 50.0% | +1.29 | 0.35 | 0.22 | 0 | 100.0% |
+| A.Luck | 8 | 41.4% | 38.7% | 50.0% | +0.90 | 0.10 | 0.05 | 0 | 100.0% |
 
 **Headline QBs: adjustment** (adjusted minus as played; a positive performance adjustment means his opponents' defenses were tougher than the average playoff defense):
 
 | QB | as played (EPA) | adjusted (EPA) | adjustment (EPA) | perf. adjustment / game (EPA) | as played (net) | adjusted (net) | adjustment (net) | perf. adjustment / game (net) |
 |---|---|---|---|---|---|---|---|---|
-| T.Brady | 60.9% | 61.6% | +0.7 pp | +0.07 | 60.9% | 62.3% | +1.4 pp | -0.21 |
-| P.Manning | 55.0% | 54.4% | -0.7 pp | +0.58 | 48.0% | 48.8% | +0.8 pp | +0.65 |
-| P.Mahomes | 67.6% | 67.4% | -0.3 pp | +0.23 | 66.5% | 67.9% | +1.3 pp | -0.28 |
-| A.Rodgers | 60.7% | 63.2% | +2.6 pp | +0.49 | 56.9% | 59.1% | +2.2 pp | +0.29 |
+| T.Brady | 60.9% | 61.6% | +0.7 pp | +0.07 | 61.4% | 63.1% | +1.7 pp | -0.15 |
+| P.Manning | 55.0% | 54.4% | -0.7 pp | +0.58 | 48.4% | 49.3% | +0.9 pp | +0.66 |
+| P.Mahomes | 67.6% | 67.4% | -0.3 pp | +0.23 | 67.0% | 68.6% | +1.6 pp | -0.27 |
+| A.Rodgers | 60.7% | 63.2% | +2.6 pp | +0.49 | 57.2% | 59.5% | +2.2 pp | +0.33 |
 
 **Toughest playoff schedules** (QB EPA; ≥ 8 games; largest upward adjustment):
 

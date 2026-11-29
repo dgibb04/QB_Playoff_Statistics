@@ -34,6 +34,7 @@ import pyarrow.parquet as pq
 import requests
 
 PBP_URL = "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{}.parquet"
+PLAYERS_URL = "https://github.com/nflverse/nflverse-data/releases/download/players/players.csv"
 SCHED_URL = "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
 STANDINGS_URL = "https://github.com/nflverse/nfldata/raw/master/data/standings.csv"  # official seeds, 2002+
 
@@ -104,6 +105,11 @@ def pbp_season(season: int, columns=None, refresh: bool = False) -> pd.DataFrame
 def schedules(refresh: bool = False) -> pd.DataFrame:
     """nflverse games.csv, cached; re-downloaded when stale or on refresh."""
     return _small_csv(SCHED_URL, "games.csv", refresh)
+
+
+def players(refresh: bool = False) -> pd.DataFrame:
+    """nflverse player bios and headshot URLs, cached like schedules."""
+    return _small_csv(PLAYERS_URL, "players.csv", refresh)
 
 
 def standings(refresh: bool = False) -> pd.DataFrame:

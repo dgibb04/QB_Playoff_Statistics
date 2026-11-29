@@ -15,6 +15,7 @@ const errors = [];
 window.addEventListener('error', (e) => errors.push(e.message));
 window.d3 = require('d3');
 const json = fs.readFileSync(path.join(SITE, 'data/playoff_qb_games.json'), 'utf8');
+const profiles = fs.readFileSync(path.join(SITE, 'data/qb_profiles.json'), 'utf8');
 const simJson = { bracket: fs.readFileSync(path.join(SITE, 'data/simulation_bracket.json'), 'utf8'),
   pool: fs.readFileSync(path.join(SITE, 'data/simulation_pool.json'), 'utf8') };
 const fetched = [];
@@ -23,7 +24,7 @@ window.fetch = async (url) => {
   const u = String(url);
   const v = u.includes('simulation_bracket') ? 'bracket' : u.includes('simulation_pool') ? 'pool' : null;
   if (u.includes('simulation') && !v) return { ok: false, status: 404, json: async () => ({}) };
-  return { ok: true, json: async () => JSON.parse(v ? simJson[v] : json) };
+  return { ok: true, json: async () => JSON.parse(v ? simJson[v] : u.includes('qb_profiles') ? profiles : json) };
 };
 Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get() { return 900; } });
 window.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
@@ -38,6 +39,24 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   await sleep(200);
   const fails = [];
   const expect = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(`${label}: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); };
+
+  const cards = () => [...window.document.querySelectorAll('#qb-profiles .pq-bio')];
+  expect('comparison shows both full names', cards().map((card) => card.querySelector('h2').textContent),
+    ['Peyton Manning', 'Tom Brady']);
+  expect('Manning college', cards()[0].querySelector('dd').textContent, 'Tennessee');
+  const portrait = cards()[0].querySelector('img');
+  expect('headshot uses the NFL image host', new URL(portrait.src).hostname, 'static.www.nfl.com');
+  portrait.dispatchEvent(new window.Event('error'));
+  expect('unavailable image falls back to initials', cards()[0].querySelector('.pq-portrait').textContent, 'PM');
+  $('#view-one').click();
+  expect('profile shows a single bio', cards().length, 1);
+  $('#view-compare').click();
+
+  const gameRows = JSON.parse(json).rows;
+  expect('net points charges both types of turnover touchdowns',
+    gameRows.every((r) => r.net_points === r.offensive_points - 7 * (r.pick6 + r.qb_fumble6)), true);
+  const allenMiami = gameRows.find((r) => r.qb === 'J.Allen' && r.season === 2022 && r.opponent === 'MIA');
+  expect('Allen 2022 Wild Card fumble TD and net points', [allenMiami.qb_fumble6, allenMiami.net_points], [1, 27]);
 
   // Original tables (net points; top bucket 36+)
   expect('Manning buckets', bucketRows('A'), [
@@ -70,6 +89,7 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
       change('result', '');
     }
     change('round', '');
+    $('[data-tab="tab-rankings"]').click();
     counts[metric] = window.document.querySelectorAll('#leader tbody tr').length;
     window.document.querySelector('[data-tab="tab-xwins"]').click();
     await sleep(10);
@@ -91,10 +111,16 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   // ---------- Expected titles tab (spec section 11) ----------
   if (fetched.some((u) => u.includes('simulation'))) fails.push('a simulation file was fetched before the Expected titles tab opened');
   change('from', '1999'); change('to', '2025'); change('qbA', 'P.Manning'); change('qbB', 'T.Brady');
+  $('#view-compare').click();
   window.document.querySelector('[data-tab="tab-titles"]').click();
   await sleep(200);
+  $('#titles-board-section .js-min').value = '3';
+  $('#titles-board-section .js-min').dispatchEvent(new window.Event('change'));
   if (!fetched.some((u) => u.includes('simulation_bracket'))) fails.push('bracket simulation not fetched when the tab opened');
   if (fetched.some((u) => u.includes('simulation_pool'))) fails.push('pool simulation fetched before it was selected');
+  expect('simulation metric choices', [...$('#title-metric').options].map((o) => o.value), ['net', 'epa']);
+  expect('raw metric hidden in simulation', $('#metric-filter').hidden, true);
+  expect('year dropdown hidden for all seasons', $('#from-filter').hidden, true);
   expect('default opponents', $('#opp').value, 'bracket');
   const stat = (side, label) => {
     const st = [...window.document.querySelectorAll(`.pq-card[data-tside="${side}"] .js-tstats .pq-stat`)]
@@ -112,8 +138,8 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   change('opp', opp);
   await sleep(200);
   if (opp === 'pool' && !fetched.some((u) => u.includes('simulation_pool'))) fails.push('pool simulation not fetched when selected');
-  for (const metric of ['net', 'epa', 'net_era', 'epa_era']) {
-    change('metric', metric);
+  for (const metric of ['net', 'epa']) {
+    change('title-metric', metric);
     for (const mode of ['A', 'B']) {
       change('mode', mode);
       for (const proj of ['playoff_self', 'season_form', 'own_games']) {
@@ -139,6 +165,37 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
     const sim = JSON.parse(simJson[v]);
     for (const [k, t] of Object.entries(sim.meta.totals)) if (!(Number.isFinite(t) && t >= 0)) fails.push(`${v} total ${k} not finite/non-negative`);
   }
+  $('#nav-titles').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  expect('keyboard wraps to buckets', $('#tab-buckets').hidden, false);
+  expect('all performance metrics restored', $('#metric').options.length, 4);
+  $('#view-range').click(); change('from', '2003'); change('to', '2004');
+  expect('year range available', $('#to-filter').hidden, false);
+  expect('two QB seasons across two years', $('#season-table tbody').rows.length, 4);
+  expect('multi-season workspace selected', $('#view-range').getAttribute('aria-selected'), 'true');
+  change('qbs', 'one');
+  expect('one QB hides comparison card', $('.pq-card[data-side="B"]').hidden, true);
+  expect('one QB across two years', $('#season-table tbody').rows.length, 2);
+  $('#view-single').click(); change('from', '2004');
+  expect('one season hides end year', $('#to-filter').hidden, true);
+  change('qbs', 'all');
+  expect('all QBs shows field buckets', $('.pq-card[data-side="A"] .js-name').textContent, 'All QBs (field)');
+  $('#nav-titles').click();
+  expect('single-season title table visible', $('#titles-season-section').hidden, false);
+  expect('single-season title rows', [...new Set([...$('#titles-season-table tbody').rows].map((r) => r.cells[0].textContent))], ['2004']);
+  change('qbs', 'compare');
+  expect('single-season QB title cards visible', $('#titles-h2h').hidden, false);
+  expect('single-season Manning title row', $('.pq-card[data-tside="A"] .js-tseasons tbody tr').cells[0].textContent, '2004');
+  change('qbs', 'all');
+  $('#nav-log').click();
+  expect('game log visible', $('#tab-log').hidden, false);
+  expect('game log has rows', $('#log tbody tr').cells.length > 1, true);
+  expect('all QB log spans more than two QBs', new Set([...$('#log tbody').rows].map((r) => r.cells[0].textContent)).size > 2, true);
+  expect('game log shows both metrics', $('#metric-filter').hidden, true);
+  $('#view-single').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+  expect('keyboard selects QB profile workspace', $('#view-one').getAttribute('aria-selected'), 'true');
+  expect('profile shows one QB selector', $('#qbB-filter').hidden, true);
+  $('#view-all').click();
+  expect('all-QB workspace hides player selectors', $('#qbA-filter').hidden, true);
   console.log('titles leaderboard rows (min games 3):', Object.keys(combos).length, 'combinations,', JSON.stringify([...new Set(Object.values(combos))]), 'rows each');
   console.log('hash:', window.location.hash);
   console.log('leaderboard rows by metric:', JSON.stringify(counts));

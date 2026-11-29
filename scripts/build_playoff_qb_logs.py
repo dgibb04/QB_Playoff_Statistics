@@ -7,7 +7,8 @@ For every playoff game and each team's primary QB (most dropbacks), computes:
   - offensive_points     TDs scored by the offense on pass/run plays + their PAT/2pt + made FGs
   - non_offensive_points defensive/ST TDs (+ conversions) and safeties
   - pick6                pick-sixes thrown by the QB
-  - net_points           offensive_points - 7 * pick6       <- the bucketing metric
+  - qb_fumble6           the QB’s lost fumbles returned for opposing TDs
+  - net_points           offensive_points - 7 * (pick6 + qb_fumble6)       <- the bucketing metric
   - league_ppg           that season's regular-season league average points per team-game
   - net_points_era       net_points x (average league_ppg over the seasons built / league_ppg),
                          i.e. net points restated at a common scoring level so eras compare fairly
@@ -63,7 +64,7 @@ TEAM_GAME_COLS = [
     "result", "team_points", "opp_points", "margin", "offensive_points", "non_offensive_points",
     "qb_id", "qb", "dropbacks", "team_dropbacks", "dropback_share", "partial_game",
     "qb_plays", "qb_epa", "qb_epa_era", "team_qb_plays", "team_qb_epa", "team_qb_epa_era",
-    "pick6", "team_pick6", "net_points", "net_points_era", "team_net_points", "team_net_points_era",
+    "pick6", "qb_fumble6", "team_pick6", "team_qb_fumble6", "net_points", "net_points_era", "team_net_points", "team_net_points_era",
     "league_ppg", "league_epa_per_db",
 ]
 
