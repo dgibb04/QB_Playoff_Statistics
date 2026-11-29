@@ -3,12 +3,13 @@ Local cache for nflverse downloads.
 
 Full-season play-by-play parquet files (all columns, regular season + playoffs, as
 released by nflverse) are saved once under data/cache/ and reused on later runs.
-The schedules file is cached too, but refreshed when older than SCHED_MAX_AGE
+The schedules and standings files are cached too, but refreshed when older than SCHED_MAX_AGE
 (it changes every week in season and is small).
 
     data/cache/play_by_play_2015.parquet
     data/cache/play_by_play_2015.json     sidecar: source URL, bytes, download time
     data/cache/games.csv
+    data/cache/standings.csv              official playoff seeds (2002+), from nflverse/nfldata
 
 Rules
 - A cached season is reused as-is unless refresh=True (CLI: --refresh-cache).
@@ -34,6 +35,7 @@ import requests
 
 PBP_URL = "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{}.parquet"
 SCHED_URL = "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
+STANDINGS_URL = "https://github.com/nflverse/nfldata/raw/master/data/standings.csv"  # official seeds, 2002+
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_DIR = os.environ.get("NFLVERSE_CACHE_DIR", os.path.join(REPO_ROOT, "data", "cache"))
@@ -101,16 +103,25 @@ def pbp_season(season: int, columns=None, refresh: bool = False) -> pd.DataFrame
 
 def schedules(refresh: bool = False) -> pd.DataFrame:
     """nflverse games.csv, cached; re-downloaded when stale or on refresh."""
-    path = os.path.join(CACHE_DIR, "games.csv")
+    return _small_csv(SCHED_URL, "games.csv", refresh)
+
+
+def standings(refresh: bool = False) -> pd.DataFrame:
+    """nflverse/nfldata standings.csv (has playoff seeds from 2002), cached like schedules."""
+    return _small_csv(STANDINGS_URL, "standings.csv", refresh)
+
+
+def _small_csv(url, name, refresh):
+    path = os.path.join(CACHE_DIR, name)
     stale = (not os.path.exists(path)
              or dt.datetime.now() - dt.datetime.fromtimestamp(os.path.getmtime(path)) > SCHED_MAX_AGE)
     if refresh or stale:
         try:
-            _download(SCHED_URL, path, validate=lambda p: pd.read_csv(p, nrows=5))
+            _download(url, path, validate=lambda p: pd.read_csv(p, nrows=5))
         except requests.RequestException:
             if not os.path.exists(path):
                 raise
-            _log("  schedules download failed; using cached copy")
+            _log(f"  {name} download failed; using cached copy")
     return pd.read_csv(path)
 
 
@@ -123,6 +134,7 @@ def main():
     ap.add_argument("--refresh-cache", action="store_true")
     a = ap.parse_args()
     sched = schedules(refresh=a.refresh_cache)
+    standings(refresh=a.refresh_cache)
     if a.end is None:
         a.end = int(sched[(sched.game_type == "SB") & sched.home_score.notna()].season.max())
     total = 0

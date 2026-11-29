@@ -1,5 +1,6 @@
 """
-Playoff QB game logs from nflverse play-by-play (1999 -> latest completed season).
+Playoff QB game logs, team-games and regular-season team ratings from nflverse
+play-by-play (1999 -> latest completed season).
 
 For every playoff game and each team's primary QB (most dropbacks), computes:
   - team_points          final score
@@ -14,7 +15,16 @@ For every playoff game and each team's primary QB (most dropbacks), computes:
   - qb_epa_era           qb_epa - qb_plays x (league_epa_per_db - its average over the seasons built),
                          i.e. QB EPA restated at a common league efficiency level
   - qb_epa               sum of qb_epa on the QB's dropbacks + his runs (sacks/scrambles included)
+  - team_dropbacks, dropback_share, partial_game (main QB < 75% of team dropbacks)
+  - seed, opp_seed, site (home/away/neutral), entry_round (1 = Wild Card, 2 = bye)
   - result, round, opponent, etc.
+
+Also writes (simulation inputs, see docs/simulation_spec.md):
+  data/team_games.csv      every regular-season and playoff team-game, with team-level
+                           QB EPA (all QBs) and team net points, era-adjusted
+  data/team_ratings.csv    regular-season ridge ratings per team-season (scripts/sim/ratings.py)
+  data/build_report.json   reconciliation, seed check and rating cross-validation details,
+                           read by scripts/run_simulation.py for docs/validation.md
 
 Usage (from the repo root):
     pip install -r requirements.txt
@@ -26,108 +36,57 @@ Usage (from the repo root):
         --json  site/data/playoff_qb_games.json   same rows for the dashboard
 
 The script exits with an error if any team's offensive + non-offensive points
-don't add up to its final score, so a bad build never reaches the site.
+don't add up to its final score (regular season or playoffs), so a bad build never
+reaches the site.
 """
 import argparse
 import json
 import os
 import sys
 
-import pandas as pd
+from nflverse_cache import schedules, standings
+from sim.data import load_pbp, regular_season_qb_shares, team_games
+from sim.ratings import build_ratings
+from sim.seeds import seeds_with_check
 
-from nflverse_cache import pbp_season, schedules
-
-COLS = [
-    "game_id", "season", "season_type", "week", "play_id", "posteam", "defteam",
-    "home_team", "away_team", "play_type", "special_teams_play",
-    "touchdown", "td_team", "return_touchdown", "interception", "fumble_lost",
-    "safety", "defensive_two_point_conv", "field_goal_result", "extra_point_result", "two_point_conv_result",
-    "qb_dropback", "rush", "pass", "qb_epa", "epa",
-    "passer_player_id", "passer_player_name", "rusher_player_id", "rusher_player_name",
-    "fumbled_1_player_id",
+PLAYOFF_COLS = [
+    "season", "gameday", "round", "round_num", "game_id", "qb", "qb_id", "team", "opponent",
+    "result", "team_points", "opp_points", "offensive_points", "non_offensive_points",
+    "pick6", "qb_fumble6", "net_points", "league_ppg", "net_points_era", "qb_epa", "league_epa_per_db",
+    "qb_epa_era", "qb_epa_per_play", "qb_plays", "dropbacks",
+    # simulation additions (spec section 7)
+    "team_dropbacks", "dropback_share", "partial_game", "seed", "opp_seed", "site", "entry_round",
 ]
 
-ROUND_ORDER = {"WC": 1, "DIV": 2, "CON": 3, "SB": 4}
-ROUND_NAME = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
+TEAM_GAME_COLS = [
+    "season", "season_type", "week", "game_type", "gameday", "game_id", "team", "opponent", "site",
+    "result", "team_points", "opp_points", "margin", "offensive_points", "non_offensive_points",
+    "qb_id", "qb", "dropbacks", "team_dropbacks", "dropback_share", "partial_game",
+    "qb_plays", "qb_epa", "qb_epa_era", "team_qb_plays", "team_qb_epa", "team_qb_epa_era",
+    "pick6", "team_pick6", "net_points", "net_points_era", "team_net_points", "team_net_points_era",
+    "league_ppg", "league_epa_per_db",
+]
 
 
-def load_season(season: int, refresh: bool = False):
-    """Return (playoff plays, regular-season league QB EPA per dropback) for one season."""
-    df = pbp_season(season, columns=COLS, refresh=refresh)
-    reg = df[(df["season_type"] == "REG") & (df["qb_dropback"] == 1)]
-    league_epa = float(reg["qb_epa"].mean())
-    df = df[df["season_type"] == "POST"]
-    return df[[c for c in COLS if c in df.columns]].copy(), league_epa
+def log(msg):
+    print(msg, file=sys.stderr)
 
 
-def scoring_by_team(pbp: pd.DataFrame) -> pd.DataFrame:
-    """Split each team's points into offensive vs non-offensive, play by play."""
-    rows = []
-    for gid, g in pbp.sort_values(["game_id", "play_id"]).groupby("game_id", sort=False):
-        last_td_offensive = {}  # team -> was its most recent TD offensive?
-        for p in g.itertuples(index=False):
-            # Touchdowns
-            if p.touchdown == 1 and isinstance(p.td_team, str):
-                offensive = (
-                    p.td_team == p.posteam
-                    and p.play_type in ("pass", "run")
-                    and p.return_touchdown != 1
-                )
-                last_td_offensive[p.td_team] = offensive
-                rows.append((gid, p.td_team, 6, offensive))
-            # Field goals (always offense)
-            if p.field_goal_result == "made":
-                rows.append((gid, p.posteam, 3, True))
-            # PAT / 2pt inherit the type of the TD they follow
-            if p.extra_point_result == "good":
-                rows.append((gid, p.posteam, 1, last_td_offensive.get(p.posteam, True)))
-            if p.two_point_conv_result == "success":
-                rows.append((gid, p.posteam, 2, last_td_offensive.get(p.posteam, True)))
-            # Blocked PAT / failed 2pt returned by the defense
-            if getattr(p, "defensive_two_point_conv", 0) == 1:
-                rows.append((gid, p.defteam, 2, False))
-            # Safeties go to the defense
-            if p.safety == 1:
-                rows.append((gid, p.defteam, 2, False))
-    s = pd.DataFrame(rows, columns=["game_id", "team", "pts", "offensive"])
-    out = (
-        s.assign(off=lambda d: d.pts.where(d.offensive, 0),
-                 nonoff=lambda d: d.pts.where(~d.offensive, 0))
-        .groupby(["game_id", "team"], as_index=False)[["off", "nonoff"]].sum()
-        .rename(columns={"off": "offensive_points", "nonoff": "non_offensive_points"})
-    )
-    return out
-
-
-def qb_games(pbp: pd.DataFrame) -> pd.DataFrame:
-    db = pbp[pbp["qb_dropback"] == 1].copy()
-    # dropback QB = passer on pass plays/sacks, rusher on scrambles
-    db["qb_id"] = db["passer_player_id"].fillna(db["rusher_player_id"])
-    db["qb_name"] = db["passer_player_name"].fillna(db["rusher_player_name"])
-    counts = (db.groupby(["game_id", "posteam", "qb_id", "qb_name"]).size()
-                .reset_index(name="dropbacks")
-                .sort_values("dropbacks", ascending=False)
-                .drop_duplicates(["game_id", "posteam"]))
-
-    out = []
-    for r in counts.itertuples(index=False):
-        g = pbp[(pbp.game_id == r.game_id) & (pbp.posteam == r.posteam)]
-        is_qb_play = (
-            ((g.qb_dropback == 1) & ((g.passer_player_id == r.qb_id) | (g.rusher_player_id == r.qb_id)))
-            | ((g.rush == 1) & (g.qb_dropback != 1) & (g.rusher_player_id == r.qb_id))
-        )
-        plays = g[is_qb_play & g.qb_epa.notna()]
-        pick6 = int(((g.interception == 1) & (g.return_touchdown == 1)
-                     & (g.passer_player_id == r.qb_id)).sum())
-        fumble6 = int(((g.fumble_lost == 1) & (g.return_touchdown == 1)
-                       & (g.fumbled_1_player_id == r.qb_id)).sum())
-        out.append(dict(
-            game_id=r.game_id, team=r.posteam, qb_id=r.qb_id, qb=r.qb_name,
-            dropbacks=r.dropbacks, qb_plays=len(plays),
-            qb_epa=plays.qb_epa.sum(), qb_epa_per_play=plays.qb_epa.mean(),
-            pick6=pick6, qb_fumble6=fumble6,
-        ))
-    return pd.DataFrame(out)
+def seed_table(sched_all, stand, tg, seasons):
+    """Seeds per playoff team-season, mapped to play-by-play team codes."""
+    seeds, check = seeds_with_check(sched_all, stand, seasons)
+    # schedule code -> pbp code, per season, from the playoff games themselves
+    post = tg[tg.season_type == "POST"][["game_id", "team", "home_team"]]
+    sg = sched_all[["game_id", "season", "home_team", "away_team"]].rename(
+        columns={"home_team": "s_home", "away_team": "s_away"})
+    m = post.merge(sg, on="game_id")
+    m["sched_team"] = m.s_home.where(m.team == m.home_team, m.s_away)
+    code = m.drop_duplicates(["season", "sched_team"]).set_index(["season", "sched_team"]).team
+    seeds["pbp_team"] = seeds.set_index(["season", "team"]).index.map(code).values
+    if seeds.pbp_team.isna().any():
+        sys.exit("could not map seeds to play-by-play team codes: "
+                 + seeds[seeds.pbp_team.isna()][["season", "team"]].to_string())
+    return seeds, check
 
 
 def main():
@@ -136,6 +95,9 @@ def main():
     ap.add_argument("--end", type=int, default=None)
     ap.add_argument("--out", default="data/playoff_qb_games.csv")
     ap.add_argument("--json", default="site/data/playoff_qb_games.json")
+    ap.add_argument("--team-games", default="data/team_games.csv")
+    ap.add_argument("--ratings", default="data/team_ratings.csv")
+    ap.add_argument("--report", default="data/build_report.json")
     ap.add_argument("--refresh-cache", action="store_true",
                     help="re-download play-by-play even if cached in data/cache/")
     a = ap.parse_args()
@@ -144,63 +106,47 @@ def main():
     if a.end is None:
         done = sched_all[(sched_all.game_type == "SB") & sched_all.home_score.notna()]
         a.end = int(done.season.max())
-    print(f"building seasons {a.start}-{a.end}", file=sys.stderr)
+    seasons = list(range(a.start, a.end + 1))
+    log(f"building seasons {a.start}-{a.end}")
 
-    frames, league_epa = [], {}
-    for yr in range(a.start, a.end + 1):
-        print(f"loading {yr}...", file=sys.stderr)
-        plays, league_epa[yr] = load_season(yr, refresh=a.refresh_cache)
-        frames.append(plays)
-    pbp = pd.concat(frames, ignore_index=True)
+    pbp, league_epa = load_pbp(seasons, refresh=a.refresh_cache, log=log)
+    tg, ppg, report = team_games(pbp, sched_all, league_epa, seasons)  # exits if anything fails to reconcile
+    saf = pbp[pbp.safety == 1]
+    report["safeties"] = int(len(saf))
+    report["safeties_credited_to_posteam"] = int(((saf.posteam_score_post - saf.posteam_score) == 2).sum())
+    report["team_games_by_type"] = tg.groupby("season_type").size().to_dict()
 
-    sched = sched_all[sched_all.game_type.isin(ROUND_ORDER)][
-        ["game_id", "season", "game_type", "gameday", "home_score", "away_score"]]
-    # use pbp team codes (schedule keeps old codes like STL/OAK/SD for relocated teams)
-    teams = pbp.groupby("game_id", as_index=False)[["home_team", "away_team"]].first()
-    sched = sched.merge(teams, on="game_id", how="inner")
+    # ---- seeds, site, entry round ----
+    seeds, report["seed_check"] = seed_table(sched_all, standings(refresh=a.refresh_cache), tg, seasons)
+    sd = seeds.set_index(["season", "pbp_team"]).seed
+    post = tg[tg.season_type == "POST"].copy()
+    post["seed"] = post.set_index(["season", "team"]).index.map(sd).values
+    post["opp_seed"] = post.set_index(["season", "opponent"]).index.map(sd).values
+    post["entry_round"] = post.groupby(["season", "team"]).round_num.transform("min")
+    if post.seed.isna().any() or post.opp_seed.isna().any():
+        sys.exit("playoff team without a seed:\n" + post[post.seed.isna()][["season", "team"]].to_string())
+    for c in ("seed", "opp_seed", "round_num", "entry_round"):
+        post[c] = post[c].astype(int)
 
-    qb = qb_games(pbp)
-    sc = scoring_by_team(pbp)
-    df = qb.merge(sched, on="game_id", how="left").merge(sc, on=["game_id", "team"], how="left")
-    df[["offensive_points", "non_offensive_points"]] = df[["offensive_points", "non_offensive_points"]].fillna(0)
+    pq = post.drop_duplicates(["season", "team", "qb_id"])[["season", "team", "qb_id", "qb"]]
+    report["regular_season_qb_shares"] = regular_season_qb_shares(pbp, pq).to_dict("records")
 
-    home = df.team == df.home_team
-    df["opponent"] = df.away_team.where(home, df.home_team)
-    df["team_points"] = df.home_score.where(home, df.away_score)
-    df["opp_points"] = df.away_score.where(home, df.home_score)
-    df["result"] = (df.team_points > df.opp_points).map({True: "W", False: "L"})
-    df["round"] = df.game_type.map(ROUND_NAME)
-    df["round_num"] = df.game_type.map(ROUND_ORDER)
-    df["net_points"] = df.offensive_points - 7 * df.pick6
-    reg = sched_all[(sched_all.game_type == "REG") & sched_all.home_score.notna()
-                    & sched_all.season.between(a.start, a.end)]
-    ppg = (reg.groupby("season").home_score.sum() + reg.groupby("season").away_score.sum()) / (2 * reg.groupby("season").size())
-    df["league_ppg"] = df.season.map(ppg).round(2)
-    df["net_points_era"] = (df.net_points * ppg.mean() / df.season.map(ppg)).round(1)
-    lepa = pd.Series(league_epa)
-    df["league_epa_per_db"] = df.season.map(lepa).round(4)
-    df["qb_epa_era"] = (df.qb_epa - df.qb_plays * (df.season.map(lepa) - lepa.mean())).round(2)
-    df["score_check"] = df.offensive_points + df.non_offensive_points - df.team_points  # should be 0
+    # ---- ratings (regular season only) ----
+    log("fitting regular-season team ratings...")
+    ratings, report["ratings"] = build_ratings(pbp, tg, ppg, log=log)
+    ratings = ratings.merge(seeds[["season", "pbp_team", "seed"]].rename(columns={"pbp_team": "team"}),
+                            on=["season", "team"], how="left")
+    ratings["playoff"] = ratings.seed.notna()
+    ratings["seed"] = ratings.seed.astype("Int64")
 
-    cols = ["season", "gameday", "round", "round_num", "game_id", "qb", "qb_id", "team", "opponent",
-            "result", "team_points", "opp_points", "offensive_points", "non_offensive_points",
-            "pick6", "qb_fumble6", "net_points", "league_ppg", "net_points_era", "qb_epa", "league_epa_per_db", "qb_epa_era", "qb_epa_per_play", "qb_plays",
-            "dropbacks", "score_check"]
-    # one display name per player id (nflverse spells some older names "P. Manning" vs "P.Manning")
-    df["qb"] = df.qb.str.replace(r"\.\s+", ".", regex=True)
-    df["qb"] = df.groupby("qb_id").qb.transform(lambda s: s.mode().iat[0])
-    df = df[cols].sort_values(["season", "round_num", "game_id", "team"])
-    bad = df[df.score_check != 0]
-    if len(bad):
-        print(bad[["game_id", "team", "team_points", "offensive_points", "non_offensive_points"]].to_string(), file=sys.stderr)
-        sys.exit(f"{len(bad)} team-games don't reconcile to the final score; not writing output")
-    df = df.drop(columns=["score_check"])
-
-    for path in (a.out, a.json):
+    for path in (a.out, a.json, a.team_games, a.ratings, a.report):
         if path and os.path.dirname(path):
             os.makedirs(os.path.dirname(path), exist_ok=True)
-    df.to_csv(a.out, index=False)
 
+    # ---- playoff QB game log (dashboard) ----
+    df = post[PLAYOFF_COLS].sort_values(["season", "round_num", "game_id", "team"]).copy()
+    df["dropback_share"] = df.dropback_share.round(3)
+    df.to_csv(a.out, index=False)
     if a.json:
         out = df.copy()
         out["qb_epa"] = out.qb_epa.round(2)
@@ -212,7 +158,25 @@ def main():
         with open(a.json, "w") as f:
             json.dump(payload, f, allow_nan=False, separators=(",", ":"))
 
-    print(f"wrote {len(df)} QB-games ({a.start}-{a.end}) to {a.out}" + (f" and {a.json}" if a.json else ""), file=sys.stderr)
+    # ---- team-games (win-model training data) ----
+    t = tg[TEAM_GAME_COLS].sort_values(["season", "season_type", "week", "game_id", "team"],
+                                       ascending=[True, False, True, True, True]).copy()
+    for c in ["team_points", "opp_points", "margin", "offensive_points", "non_offensive_points",
+              "net_points", "team_net_points"]:
+        t[c] = t[c].astype(int)
+    for c in ["qb_epa", "team_qb_epa", "dropback_share"]:
+        t[c] = t[c].round(3)
+    t.to_csv(a.team_games, index=False)
+
+    ratings.to_csv(a.ratings, index=False)
+    report["seasons"] = [a.start, a.end]
+    report["league_ppg"] = {str(k): round(v, 3) for k, v in ppg.items()}
+    report["league_epa_per_db"] = {str(k): round(v, 5) for k, v in league_epa.items()}
+    with open(a.report, "w") as f:
+        json.dump(report, f, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
+
+    log(f"wrote {len(df)} QB-games ({a.start}-{a.end}) to {a.out}" + (f" and {a.json}" if a.json else ""))
+    log(f"wrote {len(t)} team-games to {a.team_games}, {len(ratings)} team-seasons to {a.ratings}")
 
 
 if __name__ == "__main__":

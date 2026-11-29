@@ -51,7 +51,7 @@ The adjustments use regular-season league averages (hundreds of games per season
 
 1. **Data:** [nflverse](https://github.com/nflverse/nflverse-data) play-by-play (1999 onward) and schedules.
 2. **Which QB:** for each team in each playoff game, the player with the most dropbacks. This automatically drops Brady's 2001 AFC Championship, where Bledsoe had more.
-3. **Scoring split:** every scoring play is attributed as offensive (TDs on run/pass plays by the offense, their extra points / two-point tries, made field goals) or non-offensive (defensive and special-teams TDs and their conversions, safeties, defensive two-point returns). **Every team's offensive + non-offensive points reconcile exactly to its final score;** the build fails otherwise.
+3. **Scoring split:** every scoring play is attributed as offensive (TDs on run/pass plays by the offense, their extra points / two-point tries, made field goals) or non-offensive (defensive and special-teams TDs and their conversions, safeties, defensive two-point returns). Safeties go to whichever team's score went up (usually the defense; occasionally the listed offense, when possession changed on the play, e.g. a muffed punt downed in the end zone). **Every team's offensive + non-offensive points reconcile exactly to its final score, in every regular-season and playoff game;** the build fails otherwise.
 4. **Buckets:**
    - Net points: `36+`, `31–35`, `26–30`, `21–25`, `16–20`, `11–15`, `6–10`, `5 or fewer` (can be negative after a pick-six).
    - EPA: 5-point bands from `below −10` to `+20 or more`.
@@ -98,7 +98,18 @@ Filters (all shareable via the URL): two quarterbacks (or *All QBs (field)*), ro
 
 ```
 scripts/build_playoff_qb_logs.py   builds the data from nflverse (Python)
+scripts/nflverse_cache.py          downloads nflverse files once into data/cache/ (gitignored)
+scripts/sim/                       expected-titles simulation modules (data, seeds, ratings, validation)
+scripts/run_simulation.py          simulation entry point; writes docs/validation.md
 data/playoff_qb_games.csv          one row per team's primary QB per playoff game
+data/team_games.csv                every regular-season and playoff team-game (win-model training data)
+data/team_ratings.csv              regular-season team ratings per team-season (opponent-adjusted)
+data/build_report.json             reconciliation, seed and rating checks, read by the validation report
+data/winprob_model.json            win-probability model: terms, coefficients, σ, own-team baselines
+data/winprob_coefficients.csv      margin-model coefficients, full fit + every leave-one-QB-out fit
+data/winprob_playoff_predictions.csv  held-out P(win) for every playoff team-game, both metrics
+docs/simulation_spec.md            agreed design for the expected-titles simulation
+docs/validation.md                 generated validation report
 site/                              the static dashboard deployed to GitHub Pages
   index.html, style.css, app.js
   data/playoff_qb_games.json       same rows the dashboard reads
@@ -109,10 +120,15 @@ tests/smoke.js                     headless check of the dashboard (Node + jsdom
 ## Running it locally
 
 ```bash
-# rebuild the data (downloads ~600 MB of play-by-play; takes a few minutes)
+# rebuild the data. The first run downloads ~530 MB of play-by-play into data/cache/
+# (about a minute); later runs reuse it and take ~25 s. --refresh-cache re-downloads.
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/build_playoff_qb_logs.py            # defaults to 1999 → latest completed season
+
+# expected-titles simulation (in progress; phase 2 of 5 = win-probability model):
+# writes docs/validation.md and data/winprob_*, exits non-zero if a validation check fails
+python scripts/run_simulation.py
 
 # view the dashboard (it fetches its JSON, so it needs a local server)
 python -m http.server -d site 8000                  # then open http://localhost:8000
@@ -139,6 +155,10 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 | `net_points`, `net_points_era`, `league_ppg` | Net points, era-adjusted net points, league regular-season points per team-game |
 | `qb_epa`, `qb_epa_era`, `league_epa_per_db` | QB EPA, era-adjusted QB EPA, league regular-season QB EPA per dropback |
 | `qb_epa_per_play`, `qb_plays`, `dropbacks` | Efficiency and volume |
+| `team_dropbacks`, `dropback_share`, `partial_game` | Team dropbacks (all QBs), the main QB's share, and whether it was under 75% (he left or entered mid-game) |
+| `seed`, `opp_seed`, `site`, `entry_round` | Playoff seeds (official from 2002; derived from the bracket for 1999–2001), home / away / neutral, and the round the team entered (1 Wild Card, 2 bye) |
+
+`data/team_games.csv` has the same metrics for every regular-season and playoff team-game, plus team-level versions: `team_qb_epa` / `team_qb_epa_era` (every QB who dropped back) and `team_net_points` / `team_net_points_era` (offensive points − 7 × all pick-sixes thrown). `data/team_ratings.csv` holds per-team-season regular-season ratings (ridge regression, opponent-adjusted; see `scripts/sim/ratings.py` for definitions and `docs/validation.md` for checks).
 
 ---
 

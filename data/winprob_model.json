@@ -1,0 +1,172 @@
+{
+ "baselines": {
+  "playoff_avg": {
+   "own_def_epa_pg": -1.3949761904761904,
+   "own_st_epa_pg": 0.0887559523809524,
+   "own_run_epa_pg": 0.30235416666666665,
+   "own_def_pts_pg": -1.2319553571428572,
+   "opp_off_epa_pg": 2.619363095238095,
+   "opp_off_pts_pg": 1.906607142857143
+  },
+  "league_avg": {
+   "own_def_epa_pg": -1.0452961672468074e-05,
+   "own_st_epa_pg": -6.968641114979748e-06,
+   "own_run_epa_pg": -5.807200929160278e-06,
+   "own_def_pts_pg": -1.1614401858291671e-05,
+   "opp_off_epa_pg": -1.2775842044160656e-05,
+   "opp_off_pts_pg": -1.1614401858315397e-05
+  }
+ },
+ "n_train": 14546,
+ "metrics": {
+  "epa": {
+   "terms": [
+    "const",
+    "perf",
+    "opp_off",
+    "site",
+    "perf_nl1",
+    "perf_nl2",
+    "own_def_epa_pg",
+    "own_st_epa_pg",
+    "own_run_epa_pg"
+   ],
+   "spec": "performance + opponent offense + site + own controls + spline in performance",
+   "knots": [
+    -14.87,
+    -1.99,
+    5.36,
+    16.95
+   ],
+   "margin_coef": {
+    "const": 0.3210683452469325,
+    "perf": 1.0626919558964283,
+    "opp_off": -1.1846297183503907,
+    "site": 2.264752637358889,
+    "perf_nl1": -0.28551223582880114,
+    "perf_nl2": 0.5285585022301826,
+    "own_def_epa_pg": -1.173521264719854,
+    "own_st_epa_pg": 3.1857096293092484,
+    "own_run_epa_pg": 1.706850942774622
+   },
+   "sigma": 9.894627324095051,
+   "logit_coef": {
+    "const": 0.35597801085178354,
+    "perf": 0.23807671290477167,
+    "opp_off": -0.21209833811633574,
+    "site": 0.3977047757896972,
+    "perf_nl1": -0.13789552465198027,
+    "perf_nl2": 0.3633113193635573,
+    "own_def_epa_pg": -0.20565153966311367,
+    "own_st_epa_pg": 0.626367385589451,
+    "own_run_epa_pg": 0.2664069357380048
+   },
+   "selection": [
+    {
+     "step": "base",
+     "spec": "performance + opponent offense + site + own controls",
+     "brier": 0.18311875597662616,
+     "p": null,
+     "kept": true
+    },
+    {
+     "step": "playoff indicator",
+     "spec": "performance + opponent offense + site + own controls + playoff indicator (+ \u00d7 performance)",
+     "brier": 0.1836709418906815,
+     "brier_without": 0.18311875597662616,
+     "p": 0.5222984202215921,
+     "kept": false
+    },
+    {
+     "step": "round",
+     "spec": "performance + opponent offense + site + own controls + round",
+     "brier": 0.18395560223730434,
+     "brier_without": 0.18311875597662616,
+     "p": 0.7269166862240151,
+     "kept": false
+    },
+    {
+     "step": "spline",
+     "spec": "performance + opponent offense + site + own controls + spline in performance",
+     "brier": 0.18225915391432418,
+     "brier_without": 0.18311875597662616,
+     "p": 1.538650389231896e-17,
+     "kept": true
+    }
+   ]
+  },
+  "net": {
+   "terms": [
+    "const",
+    "perf",
+    "opp_off",
+    "site",
+    "perf_nl1",
+    "perf_nl2",
+    "own_def_pts_pg",
+    "own_st_epa_pg"
+   ],
+   "spec": "performance + opponent offense + site + own controls + spline in performance",
+   "knots": [
+    3.1,
+    16.1,
+    23.6,
+    37.1
+   ],
+   "margin_coef": {
+    "const": -20.34285640322677,
+    "perf": 1.1080435763471157,
+    "opp_off": -1.6347670763043143,
+    "site": 1.237262632857499,
+    "perf_nl1": -0.34614483495423354,
+    "perf_nl2": 1.0221292915262874,
+    "own_def_pts_pg": -1.5929756904596046,
+    "own_st_epa_pg": 0.9639891649315492
+   },
+   "sigma": 8.99981927151122,
+   "logit_coef": {
+    "const": -4.316197883644172,
+    "perf": 0.24484698436209,
+    "opp_off": -0.32150139240788544,
+    "site": 0.24967868431031273,
+    "perf_nl1": -0.11021343555139493,
+    "perf_nl2": 0.21936522758005278,
+    "own_def_pts_pg": -0.31924981192661883,
+    "own_st_epa_pg": 0.24013225823452133
+   },
+   "selection": [
+    {
+     "step": "base",
+     "spec": "performance + opponent offense + site + own controls",
+     "brier": 0.1682345650675488,
+     "p": null,
+     "kept": true
+    },
+    {
+     "step": "playoff indicator",
+     "spec": "performance + opponent offense + site + own controls + playoff indicator (+ \u00d7 performance)",
+     "brier": 0.16826434721320827,
+     "brier_without": 0.1682345650675488,
+     "p": 0.9520269361833829,
+     "kept": false
+    },
+    {
+     "step": "round",
+     "spec": "performance + opponent offense + site + own controls + round",
+     "brier": 0.16863957268433674,
+     "brier_without": 0.1682345650675488,
+     "p": 0.5030713840027912,
+     "kept": false
+    },
+    {
+     "step": "spline",
+     "spec": "performance + opponent offense + site + own controls + spline in performance",
+     "brier": 0.16791084600400236,
+     "brier_without": 0.1682345650675488,
+     "p": 1.6782340406856345e-11,
+     "kept": true
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,3823 @@
+{
+ "schedule_games_without_pbp": [
+  "1999_01_BAL_STL",
+  "2000_03_SD_KC",
+  "2000_06_BUF_MIA"
+ ],
+ "pbp_games_without_schedule": [],
+ "games_missing_a_team": [],
+ "reconciled_team_games": 14546,
+ "safeties": 451,
+ "safeties_credited_to_posteam": 11,
+ "team_games_by_type": {
+  "POST": 618,
+  "REG": 13928
+ },
+ "seed_check": {
+  "official_seasons": [
+   2002,
+   2025
+  ],
+  "teams_checked": 300,
+  "teams_determined_and_matching": 292,
+  "contradictions": [],
+  "ties_resolved_by_official": [
+   {
+    "season": 2004,
+    "team": "DEN",
+    "seed_options": "5/6",
+    "official_seed": 6.0
+   },
+   {
+    "season": 2004,
+    "team": "IND",
+    "seed_options": "3/4",
+    "official_seed": 3.0
+   },
+   {
+    "season": 2004,
+    "team": "NYJ",
+    "seed_options": "5/6",
+    "official_seed": 5.0
+   },
+   {
+    "season": 2004,
+    "team": "SD",
+    "seed_options": "3/4",
+    "official_seed": 4.0
+   },
+   {
+    "season": 2017,
+    "team": "BUF",
+    "seed_options": "5/6",
+    "official_seed": 6.0
+   },
+   {
+    "season": 2017,
+    "team": "JAX",
+    "seed_options": "3/4",
+    "official_seed": 3.0
+   },
+   {
+    "season": 2017,
+    "team": "KC",
+    "seed_options": "3/4",
+    "official_seed": 4.0
+   },
+   {
+    "season": 2017,
+    "team": "TEN",
+    "seed_options": "5/6",
+    "official_seed": 5.0
+   }
+  ],
+  "undetermined_without_official": [],
+  "derived_seeds": [
+   {
+    "season": 1999,
+    "conf": "AFC",
+    "derived_seed": 1.0,
+    "team": "JAX",
+    "wins": 14,
+    "losses": 2,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 1999,
+    "conf": "AFC",
+    "derived_seed": 2.0,
+    "team": "IND",
+    "wins": 13,
+    "losses": 3,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 1999,
+    "conf": "AFC",
+    "derived_seed": 3.0,
+    "team": "SEA",
+    "wins": 9,
+    "losses": 7,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 1999,
+    "conf": "AFC",
+    "derived_seed": 4.0,
+    "team": "TEN",
+    "wins": 13,
+    "losses": 3,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 1999,
+    "conf": "AFC",
+    "derived_seed": 5.0,
+    "team": "BUF",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 1999,
+    "conf": "AFC",
+    "derived_seed": 6.0,
+    "team": "MIA",
+    "wins": 9,
+    "losses": 7,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 1999,
+    "conf": "NFC",
+    "derived_seed": 1.0,
+    "team": "STL",
+    "wins": 13,
+    "losses": 3,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 1999,
+    "conf": "NFC",
+    "derived_seed": 2.0,
+    "team": "TB",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 1999,
+    "conf": "NFC",
+    "derived_seed": 3.0,
+    "team": "WAS",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 1999,
+    "conf": "NFC",
+    "derived_seed": 4.0,
+    "team": "MIN",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 1999,
+    "conf": "NFC",
+    "derived_seed": 5.0,
+    "team": "DAL",
+    "wins": 8,
+    "losses": 8,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 1999,
+    "conf": "NFC",
+    "derived_seed": 6.0,
+    "team": "DET",
+    "wins": 8,
+    "losses": 8,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2000,
+    "conf": "AFC",
+    "derived_seed": 1.0,
+    "team": "TEN",
+    "wins": 13,
+    "losses": 3,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 2000,
+    "conf": "AFC",
+    "derived_seed": 2.0,
+    "team": "OAK",
+    "wins": 12,
+    "losses": 4,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 2000,
+    "conf": "AFC",
+    "derived_seed": 3.0,
+    "team": "MIA",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2000,
+    "conf": "AFC",
+    "derived_seed": 4.0,
+    "team": "BAL",
+    "wins": 12,
+    "losses": 4,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2000,
+    "conf": "AFC",
+    "derived_seed": 5.0,
+    "team": "DEN",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2000,
+    "conf": "AFC",
+    "derived_seed": 6.0,
+    "team": "IND",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2000,
+    "conf": "NFC",
+    "derived_seed": 1.0,
+    "team": "NYG",
+    "wins": 12,
+    "losses": 4,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 2000,
+    "conf": "NFC",
+    "derived_seed": 2.0,
+    "team": "MIN",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 2000,
+    "conf": "NFC",
+    "derived_seed": 3.0,
+    "team": "NO",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2000,
+    "conf": "NFC",
+    "derived_seed": 4.0,
+    "team": "PHI",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2000,
+    "conf": "NFC",
+    "derived_seed": 5.0,
+    "team": "TB",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2000,
+    "conf": "NFC",
+    "derived_seed": 6.0,
+    "team": "STL",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2001,
+    "conf": "AFC",
+    "derived_seed": 1.0,
+    "team": "PIT",
+    "wins": 13,
+    "losses": 3,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 2001,
+    "conf": "AFC",
+    "derived_seed": 2.0,
+    "team": "NE",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 2001,
+    "conf": "AFC",
+    "derived_seed": 3.0,
+    "team": "OAK",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2001,
+    "conf": "AFC",
+    "derived_seed": 4.0,
+    "team": "MIA",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2001,
+    "conf": "AFC",
+    "derived_seed": 5.0,
+    "team": "BAL",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2001,
+    "conf": "AFC",
+    "derived_seed": 6.0,
+    "team": "NYJ",
+    "wins": 10,
+    "losses": 6,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2001,
+    "conf": "NFC",
+    "derived_seed": 1.0,
+    "team": "STL",
+    "wins": 14,
+    "losses": 2,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 2001,
+    "conf": "NFC",
+    "derived_seed": 2.0,
+    "team": "CHI",
+    "wins": 13,
+    "losses": 3,
+    "ties": 0,
+    "entry": "bye"
+   },
+   {
+    "season": 2001,
+    "conf": "NFC",
+    "derived_seed": 3.0,
+    "team": "PHI",
+    "wins": 11,
+    "losses": 5,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2001,
+    "conf": "NFC",
+    "derived_seed": 4.0,
+    "team": "GB",
+    "wins": 12,
+    "losses": 4,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2001,
+    "conf": "NFC",
+    "derived_seed": 5.0,
+    "team": "SF",
+    "wins": 12,
+    "losses": 4,
+    "ties": 0,
+    "entry": "Wild Card"
+   },
+   {
+    "season": 2001,
+    "conf": "NFC",
+    "derived_seed": 6.0,
+    "team": "TB",
+    "wins": 9,
+    "losses": 7,
+    "ties": 0,
+    "entry": "Wild Card"
+   }
+  ]
+ },
+ "regular_season_qb_shares": [
+  {
+   "season": 2020,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2019,
+   "team": "BAL",
+   "qb_id": "00-0034796",
+   "qb": "L.Jackson",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2022,
+   "team": "TB",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2023,
+   "team": "DAL",
+   "qb_id": "00-0033077",
+   "qb": "D.Prescott",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 12,
+   "games_lt50": 0,
+   "games_none": 4
+  },
+  {
+   "season": 2011,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2015,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2011,
+   "team": "NYG",
+   "qb_id": "00-0022803",
+   "qb": "E.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2012,
+   "team": "IND",
+   "qb_id": "00-0029668",
+   "qb": "A.Luck",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2019,
+   "team": "HOU",
+   "qb_id": "00-0033537",
+   "qb": "D.Watson",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2020,
+   "team": "BUF",
+   "qb_id": "00-0034857",
+   "qb": "J.Allen",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2021,
+   "team": "TB",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2021,
+   "team": "LV",
+   "qb_id": "00-0031280",
+   "qb": "D.Carr",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2018,
+   "team": "HOU",
+   "qb_id": "00-0033537",
+   "qb": "D.Watson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2024,
+   "team": "WAS",
+   "qb_id": "00-0039910",
+   "qb": "J.Daniels",
+   "games_ge50": 15,
+   "games_lt50": 2,
+   "games_none": 0
+  },
+  {
+   "season": 2015,
+   "team": "KC",
+   "qb_id": "00-0023436",
+   "qb": "A.Smith",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2020,
+   "team": "KC",
+   "qb_id": "00-0033873",
+   "qb": "P.Mahomes",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 1999,
+   "team": "MIN",
+   "qb_id": "00-0005885",
+   "qb": "J.George",
+   "games_ge50": 10,
+   "games_lt50": 2,
+   "games_none": 4
+  },
+  {
+   "season": 2004,
+   "team": "PHI",
+   "qb_id": "00-0011022",
+   "qb": "D.McNabb",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2018,
+   "team": "LAC",
+   "qb_id": "00-0022942",
+   "qb": "P.Rivers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2011,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2013,
+   "team": "CIN",
+   "qb_id": "00-0027973",
+   "qb": "A.Dalton",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2023,
+   "team": "KC",
+   "qb_id": "00-0033873",
+   "qb": "P.Mahomes",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2000,
+   "team": "NO",
+   "qb_id": "00-0001823",
+   "qb": "A.Brooks",
+   "games_ge50": 6,
+   "games_lt50": 0,
+   "games_none": 10
+  },
+  {
+   "season": 2007,
+   "team": "WAS",
+   "qb_id": "00-0003315",
+   "qb": "T.Collins",
+   "games_ge50": 4,
+   "games_lt50": 0,
+   "games_none": 12
+  },
+  {
+   "season": 2002,
+   "team": "LV",
+   "qb_id": "00-0005741",
+   "qb": "R.Gannon",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2002,
+   "team": "PHI",
+   "qb_id": "00-0011022",
+   "qb": "D.McNabb",
+   "games_ge50": 10,
+   "games_lt50": 0,
+   "games_none": 6
+  },
+  {
+   "season": 2006,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2012,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2012,
+   "team": "HOU",
+   "qb_id": "00-0022787",
+   "qb": "M.Schaub",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2020,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2015,
+   "team": "SEA",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "NE",
+   "qb_id": "00-0039851",
+   "qb": "D.Maye",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2007,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2014,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2006,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2020,
+   "team": "WAS",
+   "qb_id": "00-0031800",
+   "qb": "T.Heinicke",
+   "games_ge50": 0,
+   "games_lt50": 1,
+   "games_none": 15
+  },
+  {
+   "season": 2021,
+   "team": "KC",
+   "qb_id": "00-0033873",
+   "qb": "P.Mahomes",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "CHI",
+   "qb_id": "00-0039918",
+   "qb": "C.Williams",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2002,
+   "team": "NYJ",
+   "qb_id": "00-0019559",
+   "qb": "C.Pennington",
+   "games_ge50": 13,
+   "games_lt50": 2,
+   "games_none": 1
+  },
+  {
+   "season": 2014,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2013,
+   "team": "KC",
+   "qb_id": "00-0023436",
+   "qb": "A.Smith",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2023,
+   "team": "CLE",
+   "qb_id": "00-0026158",
+   "qb": "J.Flacco",
+   "games_ge50": 5,
+   "games_lt50": 0,
+   "games_none": 12
+  },
+  {
+   "season": 2015,
+   "team": "WAS",
+   "qb_id": "00-0029604",
+   "qb": "K.Cousins",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "MIA",
+   "qb_id": "00-0037327",
+   "qb": "S.Thompson",
+   "games_ge50": 3,
+   "games_lt50": 4,
+   "games_none": 10
+  },
+  {
+   "season": 2025,
+   "team": "HOU",
+   "qb_id": "00-0039163",
+   "qb": "C.Stroud",
+   "games_ge50": 13,
+   "games_lt50": 1,
+   "games_none": 3
+  },
+  {
+   "season": 2005,
+   "team": "SEA",
+   "qb_id": "00-0007091",
+   "qb": "M.Hasselbeck",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2002,
+   "team": "PIT",
+   "qb_id": "00-0010261",
+   "qb": "T.Maddox",
+   "games_ge50": 11,
+   "games_lt50": 1,
+   "games_none": 4
+  },
+  {
+   "season": 2003,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2006,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2013,
+   "team": "DEN",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2008,
+   "team": "PHI",
+   "qb_id": "00-0011022",
+   "qb": "D.McNabb",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2007,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2024,
+   "team": "MIN",
+   "qb_id": "00-0034869",
+   "qb": "S.Darnold",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "JAX",
+   "qb_id": "00-0036971",
+   "qb": "T.Lawrence",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2000,
+   "team": "PHI",
+   "qb_id": "00-0011022",
+   "qb": "D.McNabb",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2024,
+   "team": "LA",
+   "qb_id": "00-0026498",
+   "qb": "M.Stafford",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2015,
+   "team": "CAR",
+   "qb_id": "00-0027939",
+   "qb": "C.Newton",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "MIN",
+   "qb_id": "00-0028986",
+   "qb": "C.Keenum",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2021,
+   "team": "DAL",
+   "qb_id": "00-0033077",
+   "qb": "D.Prescott",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2019,
+   "team": "KC",
+   "qb_id": "00-0033873",
+   "qb": "P.Mahomes",
+   "games_ge50": 13,
+   "games_lt50": 1,
+   "games_none": 2
+  },
+  {
+   "season": 2004,
+   "team": "MIN",
+   "qb_id": "00-0003739",
+   "qb": "D.Culpepper",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 1999,
+   "team": "DET",
+   "qb_id": "00-0005589",
+   "qb": "G.Frerotte",
+   "games_ge50": 7,
+   "games_lt50": 2,
+   "games_none": 7
+  },
+  {
+   "season": 2003,
+   "team": "LA",
+   "qb_id": "00-0019599",
+   "qb": "M.Bulger",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2013,
+   "team": "IND",
+   "qb_id": "00-0029668",
+   "qb": "A.Luck",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "TEN",
+   "qb_id": "00-0032268",
+   "qb": "M.Mariota",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2022,
+   "team": "KC",
+   "qb_id": "00-0033873",
+   "qb": "P.Mahomes",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2019,
+   "team": "BUF",
+   "qb_id": "00-0034857",
+   "qb": "J.Allen",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "CIN",
+   "qb_id": "00-0036442",
+   "qb": "J.Burrow",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "DEN",
+   "qb_id": "00-0039732",
+   "qb": "B.Nix",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "SEA",
+   "qb_id": "00-0007091",
+   "qb": "M.Hasselbeck",
+   "games_ge50": 12,
+   "games_lt50": 2,
+   "games_none": 2
+  },
+  {
+   "season": 2007,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2003,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 14,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2009,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2021,
+   "team": "LA",
+   "qb_id": "00-0026498",
+   "qb": "M.Stafford",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "LV",
+   "qb_id": "00-0032893",
+   "qb": "C.Cook",
+   "games_ge50": 1,
+   "games_lt50": 0,
+   "games_none": 15
+  },
+  {
+   "season": 2017,
+   "team": "LA",
+   "qb_id": "00-0033106",
+   "qb": "J.Goff",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2023,
+   "team": "TB",
+   "qb_id": "00-0034855",
+   "qb": "B.Mayfield",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "BUF",
+   "qb_id": "00-0034857",
+   "qb": "J.Allen",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "GB",
+   "qb_id": "00-0036264",
+   "qb": "J.Love",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 2
+  },
+  {
+   "season": 2001,
+   "team": "GB",
+   "qb_id": "00-0005106",
+   "qb": "B.Favre",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2002,
+   "team": "SF",
+   "qb_id": "00-0005755",
+   "qb": "J.Garcia",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2003,
+   "team": "SEA",
+   "qb_id": "00-0007091",
+   "qb": "M.Hasselbeck",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2014,
+   "team": "DEN",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2000,
+   "team": "TEN",
+   "qb_id": "00-0011024",
+   "qb": "S.McNair",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2002,
+   "team": "TEN",
+   "qb_id": "00-0011024",
+   "qb": "S.McNair",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "PIT",
+   "qb_id": "00-0015700",
+   "qb": "K.Stewart",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "LA",
+   "qb_id": "00-0017200",
+   "qb": "K.Warner",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "NYG",
+   "qb_id": "00-0022803",
+   "qb": "E.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2011,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2020,
+   "team": "IND",
+   "qb_id": "00-0022942",
+   "qb": "P.Rivers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2015,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2011,
+   "team": "CIN",
+   "qb_id": "00-0027973",
+   "qb": "A.Dalton",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2015,
+   "team": "CIN",
+   "qb_id": "00-0031288",
+   "qb": "A.McCarron",
+   "games_ge50": 4,
+   "games_lt50": 2,
+   "games_none": 10
+  },
+  {
+   "season": 2018,
+   "team": "CHI",
+   "qb_id": "00-0033869",
+   "qb": "M.Trubisky",
+   "games_ge50": 14,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2018,
+   "team": "KC",
+   "qb_id": "00-0033873",
+   "qb": "P.Mahomes",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "LAC",
+   "qb_id": "00-0036355",
+   "qb": "J.Herbert",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2021,
+   "team": "PHI",
+   "qb_id": "00-0036389",
+   "qb": "J.Hurts",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2000,
+   "team": "NYG",
+   "qb_id": "00-0003292",
+   "qb": "K.Collins",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2009,
+   "team": "MIN",
+   "qb_id": "00-0005106",
+   "qb": "B.Favre",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2009,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2012,
+   "team": "DEN",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2003,
+   "team": "PHI",
+   "qb_id": "00-0011022",
+   "qb": "D.McNabb",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 1999,
+   "team": "LA",
+   "qb_id": "00-0017200",
+   "qb": "K.Warner",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2018,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2021,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2014,
+   "team": "DET",
+   "qb_id": "00-0026498",
+   "qb": "M.Stafford",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "LA",
+   "qb_id": "00-0026498",
+   "qb": "M.Stafford",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "CAR",
+   "qb_id": "00-0027939",
+   "qb": "C.Newton",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2014,
+   "team": "IND",
+   "qb_id": "00-0029668",
+   "qb": "A.Luck",
+   "games_ge50": 14,
+   "games_lt50": 2,
+   "games_none": 0
+  },
+  {
+   "season": 2023,
+   "team": "DET",
+   "qb_id": "00-0033106",
+   "qb": "J.Goff",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2023,
+   "team": "BAL",
+   "qb_id": "00-0034796",
+   "qb": "L.Jackson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2023,
+   "team": "BUF",
+   "qb_id": "00-0034857",
+   "qb": "J.Allen",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "BUF",
+   "qb_id": "00-0034857",
+   "qb": "J.Allen",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2021,
+   "team": "CIN",
+   "qb_id": "00-0036442",
+   "qb": "J.Burrow",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2002,
+   "team": "NYG",
+   "qb_id": "00-0003292",
+   "qb": "K.Collins",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2002,
+   "team": "CLE",
+   "qb_id": "00-0007576",
+   "qb": "K.Holcomb",
+   "games_ge50": 3,
+   "games_lt50": 1,
+   "games_none": 12
+  },
+  {
+   "season": 2008,
+   "team": "ARI",
+   "qb_id": "00-0017200",
+   "qb": "K.Warner",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2009,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 12,
+   "games_lt50": 0,
+   "games_none": 4
+  },
+  {
+   "season": 2011,
+   "team": "SF",
+   "qb_id": "00-0023436",
+   "qb": "A.Smith",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2008,
+   "team": "ATL",
+   "qb_id": "00-0026143",
+   "qb": "M.Ryan",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2014,
+   "team": "BAL",
+   "qb_id": "00-0026158",
+   "qb": "J.Flacco",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "PHI",
+   "qb_id": "00-0029567",
+   "qb": "N.Foles",
+   "games_ge50": 2,
+   "games_lt50": 4,
+   "games_none": 10
+  },
+  {
+   "season": 2024,
+   "team": "KC",
+   "qb_id": "00-0033873",
+   "qb": "P.Mahomes",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2002,
+   "team": "GB",
+   "qb_id": "00-0005106",
+   "qb": "B.Favre",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2004,
+   "team": "SEA",
+   "qb_id": "00-0007091",
+   "qb": "M.Hasselbeck",
+   "games_ge50": 14,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2005,
+   "team": "CIN",
+   "qb_id": "00-0009311",
+   "qb": "J.Kitna",
+   "games_ge50": 1,
+   "games_lt50": 2,
+   "games_none": 13
+  },
+  {
+   "season": 2005,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 14,
+   "games_lt50": 2,
+   "games_none": 0
+  },
+  {
+   "season": 2006,
+   "team": "NYJ",
+   "qb_id": "00-0019559",
+   "qb": "C.Pennington",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2002,
+   "team": "ATL",
+   "qb_id": "00-0020245",
+   "qb": "M.Vick",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2004,
+   "team": "LAC",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2015,
+   "team": "ARI",
+   "qb_id": "00-0021429",
+   "qb": "C.Palmer",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2011,
+   "team": "ATL",
+   "qb_id": "00-0026143",
+   "qb": "M.Ryan",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2012,
+   "team": "ATL",
+   "qb_id": "00-0026143",
+   "qb": "M.Ryan",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2012,
+   "team": "SEA",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "HOU",
+   "qb_id": "00-0029682",
+   "qb": "B.Osweiler",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2022,
+   "team": "NYG",
+   "qb_id": "00-0035710",
+   "qb": "D.Jones",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2023,
+   "team": "MIA",
+   "qb_id": "00-0036212",
+   "qb": "T.Tagovailoa",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "LAC",
+   "qb_id": "00-0036355",
+   "qb": "J.Herbert",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2025,
+   "team": "CAR",
+   "qb_id": "00-0039150",
+   "qb": "B.Young",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2008,
+   "team": "TEN",
+   "qb_id": "00-0003292",
+   "qb": "K.Collins",
+   "games_ge50": 14,
+   "games_lt50": 2,
+   "games_none": 0
+  },
+  {
+   "season": 2004,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2008,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2000,
+   "team": "LA",
+   "qb_id": "00-0017200",
+   "qb": "K.Warner",
+   "games_ge50": 11,
+   "games_lt50": 0,
+   "games_none": 5
+  },
+  {
+   "season": 2020,
+   "team": "TB",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "PHI",
+   "qb_id": "00-0020245",
+   "qb": "M.Vick",
+   "games_ge50": 11,
+   "games_lt50": 1,
+   "games_none": 4
+  },
+  {
+   "season": 2013,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2019,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "MIA",
+   "qb_id": "00-0025708",
+   "qb": "M.Moore",
+   "games_ge50": 3,
+   "games_lt50": 1,
+   "games_none": 12
+  },
+  {
+   "season": 2011,
+   "team": "BAL",
+   "qb_id": "00-0026158",
+   "qb": "J.Flacco",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2011,
+   "team": "DET",
+   "qb_id": "00-0026498",
+   "qb": "M.Stafford",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "BUF",
+   "qb_id": "00-0028118",
+   "qb": "T.Taylor",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2019,
+   "team": "SEA",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2018,
+   "team": "LA",
+   "qb_id": "00-0033106",
+   "qb": "J.Goff",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2009,
+   "team": "PHI",
+   "qb_id": "00-0011022",
+   "qb": "D.McNabb",
+   "games_ge50": 14,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2001,
+   "team": "NYJ",
+   "qb_id": "00-0016193",
+   "qb": "V.Testaverde",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2011,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2018,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2005,
+   "team": "CHI",
+   "qb_id": "00-0022121",
+   "qb": "R.Grossman",
+   "games_ge50": 2,
+   "games_lt50": 0,
+   "games_none": 14
+  },
+  {
+   "season": 2007,
+   "team": "NYG",
+   "qb_id": "00-0022803",
+   "qb": "E.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2009,
+   "team": "LAC",
+   "qb_id": "00-0022942",
+   "qb": "P.Rivers",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2012,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "BAL",
+   "qb_id": "00-0026158",
+   "qb": "J.Flacco",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "SEA",
+   "qb_id": "00-0030565",
+   "qb": "G.Smith",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "PHI",
+   "qb_id": "00-0036389",
+   "qb": "J.Hurts",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2021,
+   "team": "NE",
+   "qb_id": "00-0036972",
+   "qb": "M.Jones",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 1999,
+   "team": "JAX",
+   "qb_id": "00-0002110",
+   "qb": "M.Brunell",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2000,
+   "team": "MIA",
+   "qb_id": "00-0005180",
+   "qb": "J.Fiedler",
+   "games_ge50": 13,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 1999,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "PHI",
+   "qb_id": "00-0011022",
+   "qb": "D.McNabb",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2008,
+   "team": "MIA",
+   "qb_id": "00-0019559",
+   "qb": "C.Pennington",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2013,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2009,
+   "team": "DAL",
+   "qb_id": "00-0021678",
+   "qb": "T.Romo",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2005,
+   "team": "TB",
+   "qb_id": "00-0022005",
+   "qb": "C.Simms",
+   "games_ge50": 10,
+   "games_lt50": 1,
+   "games_none": 5
+  },
+  {
+   "season": 2006,
+   "team": "CHI",
+   "qb_id": "00-0022121",
+   "qb": "R.Grossman",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2014,
+   "team": "CIN",
+   "qb_id": "00-0027973",
+   "qb": "A.Dalton",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2018,
+   "team": "PHI",
+   "qb_id": "00-0029567",
+   "qb": "N.Foles",
+   "games_ge50": 5,
+   "games_lt50": 0,
+   "games_none": 11
+  },
+  {
+   "season": 2018,
+   "team": "IND",
+   "qb_id": "00-0029668",
+   "qb": "A.Luck",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "DAL",
+   "qb_id": "00-0033077",
+   "qb": "D.Prescott",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2023,
+   "team": "PIT",
+   "qb_id": "00-0034771",
+   "qb": "M.Rudolph",
+   "games_ge50": 3,
+   "games_lt50": 1,
+   "games_none": 13
+  },
+  {
+   "season": 2021,
+   "team": "BUF",
+   "qb_id": "00-0034857",
+   "qb": "J.Allen",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2023,
+   "team": "SF",
+   "qb_id": "00-0037834",
+   "qb": "B.Purdy",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2024,
+   "team": "HOU",
+   "qb_id": "00-0039163",
+   "qb": "C.Stroud",
+   "games_ge50": 16,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2007,
+   "team": "TB",
+   "qb_id": "00-0005755",
+   "qb": "J.Garcia",
+   "games_ge50": 11,
+   "games_lt50": 2,
+   "games_none": 3
+  },
+  {
+   "season": 2001,
+   "team": "BAL",
+   "qb_id": "00-0006300",
+   "qb": "E.Grbac",
+   "games_ge50": 13,
+   "games_lt50": 1,
+   "games_none": 2
+  },
+  {
+   "season": 2009,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2009,
+   "team": "CIN",
+   "qb_id": "00-0021429",
+   "qb": "C.Palmer",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2007,
+   "team": "DAL",
+   "qb_id": "00-0021678",
+   "qb": "T.Romo",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2008,
+   "team": "LAC",
+   "qb_id": "00-0022942",
+   "qb": "P.Rivers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "ATL",
+   "qb_id": "00-0026143",
+   "qb": "M.Ryan",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "DAL",
+   "qb_id": "00-0033077",
+   "qb": "D.Prescott",
+   "games_ge50": 12,
+   "games_lt50": 0,
+   "games_none": 5
+  },
+  {
+   "season": 2024,
+   "team": "DET",
+   "qb_id": "00-0033106",
+   "qb": "J.Goff",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "SEA",
+   "qb_id": "00-0034869",
+   "qb": "S.Darnold",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2005,
+   "team": "WAS",
+   "qb_id": "00-0002110",
+   "qb": "M.Brunell",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2003,
+   "team": "CAR",
+   "qb_id": "00-0004161",
+   "qb": "J.Delhomme",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2015,
+   "team": "DEN",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 8,
+   "games_lt50": 2,
+   "games_none": 6
+  },
+  {
+   "season": 2003,
+   "team": "DAL",
+   "qb_id": "00-0020404",
+   "qb": "Q.Carter",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2020,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 11,
+   "games_lt50": 1,
+   "games_none": 4
+  },
+  {
+   "season": 2015,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 12,
+   "games_lt50": 0,
+   "games_none": 4
+  },
+  {
+   "season": 2017,
+   "team": "KC",
+   "qb_id": "00-0023436",
+   "qb": "A.Smith",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2017,
+   "team": "ATL",
+   "qb_id": "00-0026143",
+   "qb": "M.Ryan",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2012,
+   "team": "BAL",
+   "qb_id": "00-0026158",
+   "qb": "J.Flacco",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2014,
+   "team": "CAR",
+   "qb_id": "00-0027939",
+   "qb": "C.Newton",
+   "games_ge50": 14,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2016,
+   "team": "SEA",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "MIN",
+   "qb_id": "00-0029604",
+   "qb": "K.Cousins",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2017,
+   "team": "JAX",
+   "qb_id": "00-0031407",
+   "qb": "B.Bortles",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2023,
+   "team": "PHI",
+   "qb_id": "00-0036389",
+   "qb": "J.Hurts",
+   "games_ge50": 16,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2006,
+   "team": "SEA",
+   "qb_id": "00-0007091",
+   "qb": "M.Hasselbeck",
+   "games_ge50": 11,
+   "games_lt50": 1,
+   "games_none": 4
+  },
+  {
+   "season": 2003,
+   "team": "BAL",
+   "qb_id": "00-0018272",
+   "qb": "A.Wright",
+   "games_ge50": 7,
+   "games_lt50": 0,
+   "games_none": 9
+  },
+  {
+   "season": 2004,
+   "team": "LA",
+   "qb_id": "00-0019599",
+   "qb": "M.Bulger",
+   "games_ge50": 13,
+   "games_lt50": 1,
+   "games_none": 2
+  },
+  {
+   "season": 2007,
+   "team": "LAC",
+   "qb_id": "00-0022942",
+   "qb": "P.Rivers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "KC",
+   "qb_id": "00-0023436",
+   "qb": "A.Smith",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2014,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2016,
+   "team": "DET",
+   "qb_id": "00-0026498",
+   "qb": "M.Stafford",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2023,
+   "team": "LA",
+   "qb_id": "00-0026498",
+   "qb": "M.Stafford",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2014,
+   "team": "SEA",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2018,
+   "team": "BAL",
+   "qb_id": "00-0034796",
+   "qb": "L.Jackson",
+   "games_ge50": 7,
+   "games_lt50": 5,
+   "games_none": 4
+  },
+  {
+   "season": 2020,
+   "team": "CLE",
+   "qb_id": "00-0034855",
+   "qb": "B.Mayfield",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2024,
+   "team": "BUF",
+   "qb_id": "00-0034857",
+   "qb": "J.Allen",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2021,
+   "team": "ARI",
+   "qb_id": "00-0035228",
+   "qb": "K.Murray",
+   "games_ge50": 14,
+   "games_lt50": 0,
+   "games_none": 3
+  },
+  {
+   "season": 1999,
+   "team": "DAL",
+   "qb_id": "00-0000104",
+   "qb": "T.Aikman",
+   "games_ge50": 14,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2005,
+   "team": "CAR",
+   "qb_id": "00-0004161",
+   "qb": "J.Delhomme",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2008,
+   "team": "CAR",
+   "qb_id": "00-0004161",
+   "qb": "J.Delhomme",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2003,
+   "team": "GB",
+   "qb_id": "00-0005106",
+   "qb": "B.Favre",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "TB",
+   "qb_id": "00-0008442",
+   "qb": "B.Johnson",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 1999,
+   "team": "TEN",
+   "qb_id": "00-0011024",
+   "qb": "S.McNair",
+   "games_ge50": 10,
+   "games_lt50": 1,
+   "games_none": 5
+  },
+  {
+   "season": 2004,
+   "team": "DEN",
+   "qb_id": "00-0013042",
+   "qb": "J.Plummer",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2019,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2019,
+   "team": "NO",
+   "qb_id": "00-0020531",
+   "qb": "D.Brees",
+   "games_ge50": 10,
+   "games_lt50": 1,
+   "games_none": 5
+  },
+  {
+   "season": 2014,
+   "team": "DAL",
+   "qb_id": "00-0021678",
+   "qb": "T.Romo",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2008,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "PIT",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2008,
+   "team": "MIN",
+   "qb_id": "00-0024279",
+   "qb": "T.Jackson",
+   "games_ge50": 6,
+   "games_lt50": 1,
+   "games_none": 9
+  },
+  {
+   "season": 2015,
+   "team": "HOU",
+   "qb_id": "00-0026625",
+   "qb": "B.Hoyer",
+   "games_ge50": 11,
+   "games_lt50": 0,
+   "games_none": 5
+  },
+  {
+   "season": 2012,
+   "team": "SF",
+   "qb_id": "00-0027974",
+   "qb": "C.Kaepernick",
+   "games_ge50": 8,
+   "games_lt50": 3,
+   "games_none": 5
+  },
+  {
+   "season": 2025,
+   "team": "DEN",
+   "qb_id": "00-0035264",
+   "qb": "J.Stidham",
+   "games_ge50": 0,
+   "games_lt50": 0,
+   "games_none": 17
+  },
+  {
+   "season": 2025,
+   "team": "PHI",
+   "qb_id": "00-0036389",
+   "qb": "J.Hurts",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2006,
+   "team": "PHI",
+   "qb_id": "00-0005755",
+   "qb": "J.Garcia",
+   "games_ge50": 6,
+   "games_lt50": 2,
+   "games_none": 8
+  },
+  {
+   "season": 2004,
+   "team": "NYJ",
+   "qb_id": "00-0019559",
+   "qb": "C.Pennington",
+   "games_ge50": 13,
+   "games_lt50": 0,
+   "games_none": 3
+  },
+  {
+   "season": 2005,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2007,
+   "team": "JAX",
+   "qb_id": "00-0021231",
+   "qb": "D.Garrard",
+   "games_ge50": 11,
+   "games_lt50": 1,
+   "games_none": 4
+  },
+  {
+   "season": 2009,
+   "team": "BAL",
+   "qb_id": "00-0026158",
+   "qb": "J.Flacco",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "NYJ",
+   "qb_id": "00-0026898",
+   "qb": "M.Sanchez",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2020,
+   "team": "SEA",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2019,
+   "team": "TEN",
+   "qb_id": "00-0029701",
+   "qb": "R.Tannehill",
+   "games_ge50": 10,
+   "games_lt50": 1,
+   "games_none": 5
+  },
+  {
+   "season": 2023,
+   "team": "GB",
+   "qb_id": "00-0036264",
+   "qb": "J.Love",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2024,
+   "team": "GB",
+   "qb_id": "00-0036264",
+   "qb": "J.Love",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 2
+  },
+  {
+   "season": 2024,
+   "team": "LAC",
+   "qb_id": "00-0036355",
+   "qb": "J.Herbert",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2004,
+   "team": "GB",
+   "qb_id": "00-0005106",
+   "qb": "B.Favre",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2007,
+   "team": "GB",
+   "qb_id": "00-0005106",
+   "qb": "B.Favre",
+   "games_ge50": 14,
+   "games_lt50": 2,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "SF",
+   "qb_id": "00-0005755",
+   "qb": "J.Garcia",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2007,
+   "team": "SEA",
+   "qb_id": "00-0007091",
+   "qb": "M.Hasselbeck",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2002,
+   "team": "TB",
+   "qb_id": "00-0008442",
+   "qb": "B.Johnson",
+   "games_ge50": 13,
+   "games_lt50": 0,
+   "games_none": 3
+  },
+  {
+   "season": 1999,
+   "team": "SEA",
+   "qb_id": "00-0009311",
+   "qb": "J.Kitna",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2004,
+   "team": "NE",
+   "qb_id": "00-0019596",
+   "qb": "T.Brady",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2005,
+   "team": "JAX",
+   "qb_id": "00-0022177",
+   "qb": "B.Leftwich",
+   "games_ge50": 10,
+   "games_lt50": 1,
+   "games_none": 5
+  },
+  {
+   "season": 2012,
+   "team": "MIN",
+   "qb_id": "00-0027796",
+   "qb": "J.Webb",
+   "games_ge50": 0,
+   "games_lt50": 0,
+   "games_none": 16
+  },
+  {
+   "season": 2012,
+   "team": "CIN",
+   "qb_id": "00-0027973",
+   "qb": "A.Dalton",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2011,
+   "team": "HOU",
+   "qb_id": "00-0028090",
+   "qb": "T.Yates",
+   "games_ge50": 5,
+   "games_lt50": 1,
+   "games_none": 10
+  },
+  {
+   "season": 2024,
+   "team": "PIT",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 11,
+   "games_lt50": 0,
+   "games_none": 6
+  },
+  {
+   "season": 2013,
+   "team": "PHI",
+   "qb_id": "00-0029567",
+   "qb": "N.Foles",
+   "games_ge50": 11,
+   "games_lt50": 2,
+   "games_none": 3
+  },
+  {
+   "season": 2019,
+   "team": "MIN",
+   "qb_id": "00-0029604",
+   "qb": "K.Cousins",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2018,
+   "team": "DAL",
+   "qb_id": "00-0033077",
+   "qb": "D.Prescott",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2025,
+   "team": "SF",
+   "qb_id": "00-0037834",
+   "qb": "B.Purdy",
+   "games_ge50": 9,
+   "games_lt50": 0,
+   "games_none": 8
+  },
+  {
+   "season": 2023,
+   "team": "HOU",
+   "qb_id": "00-0039163",
+   "qb": "C.Stroud",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2000,
+   "team": "MIN",
+   "qb_id": "00-0003739",
+   "qb": "D.Culpepper",
+   "games_ge50": 15,
+   "games_lt50": 1,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "LV",
+   "qb_id": "00-0005741",
+   "qb": "R.Gannon",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 1999,
+   "team": "WAS",
+   "qb_id": "00-0008442",
+   "qb": "B.Johnson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 1999,
+   "team": "TB",
+   "qb_id": "00-0009266",
+   "qb": "S.King",
+   "games_ge50": 5,
+   "games_lt50": 1,
+   "games_none": 10
+  },
+  {
+   "season": 2000,
+   "team": "TB",
+   "qb_id": "00-0009266",
+   "qb": "S.King",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2009,
+   "team": "ARI",
+   "qb_id": "00-0017200",
+   "qb": "K.Warner",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2010,
+   "team": "ATL",
+   "qb_id": "00-0026143",
+   "qb": "M.Ryan",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "MIA",
+   "qb_id": "00-0005180",
+   "qb": "J.Fiedler",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2000,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2005,
+   "team": "DEN",
+   "qb_id": "00-0013042",
+   "qb": "J.Plummer",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2006,
+   "team": "LAC",
+   "qb_id": "00-0022942",
+   "qb": "P.Rivers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2013,
+   "team": "LAC",
+   "qb_id": "00-0022942",
+   "qb": "P.Rivers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2021,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2007,
+   "team": "TEN",
+   "qb_id": "00-0024218",
+   "qb": "V.Young",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2010,
+   "team": "CHI",
+   "qb_id": "00-0024226",
+   "qb": "J.Cutler",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2008,
+   "team": "BAL",
+   "qb_id": "00-0026158",
+   "qb": "J.Flacco",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2013,
+   "team": "CAR",
+   "qb_id": "00-0027939",
+   "qb": "C.Newton",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2013,
+   "team": "SF",
+   "qb_id": "00-0027974",
+   "qb": "C.Kaepernick",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2019,
+   "team": "SF",
+   "qb_id": "00-0031345",
+   "qb": "J.Garoppolo",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2020,
+   "team": "LA",
+   "qb_id": "00-0033106",
+   "qb": "J.Goff",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2020,
+   "team": "CHI",
+   "qb_id": "00-0033869",
+   "qb": "M.Trubisky",
+   "games_ge50": 8,
+   "games_lt50": 1,
+   "games_none": 7
+  },
+  {
+   "season": 2024,
+   "team": "BAL",
+   "qb_id": "00-0034796",
+   "qb": "L.Jackson",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "BAL",
+   "qb_id": "00-0035993",
+   "qb": "T.Huntley",
+   "games_ge50": 5,
+   "games_lt50": 0,
+   "games_none": 12
+  },
+  {
+   "season": 2025,
+   "team": "JAX",
+   "qb_id": "00-0036971",
+   "qb": "T.Lawrence",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2022,
+   "team": "SF",
+   "qb_id": "00-0037834",
+   "qb": "B.Purdy",
+   "games_ge50": 6,
+   "games_lt50": 1,
+   "games_none": 10
+  },
+  {
+   "season": 2000,
+   "team": "DEN",
+   "qb_id": "00-0005589",
+   "qb": "G.Frerotte",
+   "games_ge50": 7,
+   "games_lt50": 2,
+   "games_none": 7
+  },
+  {
+   "season": 2002,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2006,
+   "team": "BAL",
+   "qb_id": "00-0011024",
+   "qb": "S.McNair",
+   "games_ge50": 14,
+   "games_lt50": 2,
+   "games_none": 0
+  },
+  {
+   "season": 2003,
+   "team": "DEN",
+   "qb_id": "00-0013042",
+   "qb": "J.Plummer",
+   "games_ge50": 10,
+   "games_lt50": 1,
+   "games_none": 5
+  },
+  {
+   "season": 2019,
+   "team": "PHI",
+   "qb_id": "00-0021206",
+   "qb": "J.McCown",
+   "games_ge50": 0,
+   "games_lt50": 1,
+   "games_none": 15
+  },
+  {
+   "season": 2011,
+   "team": "DEN",
+   "qb_id": "00-0027876",
+   "qb": "T.Tebow",
+   "games_ge50": 11,
+   "games_lt50": 1,
+   "games_none": 4
+  },
+  {
+   "season": 2014,
+   "team": "ARI",
+   "qb_id": "00-0029531",
+   "qb": "R.Lindley",
+   "games_ge50": 2,
+   "games_lt50": 1,
+   "games_none": 13
+  },
+  {
+   "season": 1999,
+   "team": "MIA",
+   "qb_id": "00-0010379",
+   "qb": "D.Marino",
+   "games_ge50": 9,
+   "games_lt50": 2,
+   "games_none": 5
+  },
+  {
+   "season": 2006,
+   "team": "DAL",
+   "qb_id": "00-0021678",
+   "qb": "T.Romo",
+   "games_ge50": 11,
+   "games_lt50": 1,
+   "games_none": 4
+  },
+  {
+   "season": 2004,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 14,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2005,
+   "team": "PIT",
+   "qb_id": "00-0022924",
+   "qb": "B.Roethlisberger",
+   "games_ge50": 12,
+   "games_lt50": 0,
+   "games_none": 4
+  },
+  {
+   "season": 2024,
+   "team": "PHI",
+   "qb_id": "00-0036389",
+   "qb": "J.Hurts",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 2
+  },
+  {
+   "season": 2003,
+   "team": "KC",
+   "qb_id": "00-0006355",
+   "qb": "T.Green",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2006,
+   "team": "NYG",
+   "qb_id": "00-0022803",
+   "qb": "E.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2013,
+   "team": "GB",
+   "qb_id": "00-0023459",
+   "qb": "A.Rodgers",
+   "games_ge50": 8,
+   "games_lt50": 1,
+   "games_none": 7
+  },
+  {
+   "season": 2013,
+   "team": "SEA",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2021,
+   "team": "SF",
+   "qb_id": "00-0031345",
+   "qb": "J.Garoppolo",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 2
+  },
+  {
+   "season": 2020,
+   "team": "BAL",
+   "qb_id": "00-0034796",
+   "qb": "L.Jackson",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2006,
+   "team": "KC",
+   "qb_id": "00-0006355",
+   "qb": "T.Green",
+   "games_ge50": 7,
+   "games_lt50": 1,
+   "games_none": 8
+  },
+  {
+   "season": 1999,
+   "team": "BUF",
+   "qb_id": "00-0008612",
+   "qb": "R.Johnson",
+   "games_ge50": 1,
+   "games_lt50": 1,
+   "games_none": 14
+  },
+  {
+   "season": 2003,
+   "team": "TEN",
+   "qb_id": "00-0011024",
+   "qb": "S.McNair",
+   "games_ge50": 13,
+   "games_lt50": 1,
+   "games_none": 2
+  },
+  {
+   "season": 2008,
+   "team": "NYG",
+   "qb_id": "00-0022803",
+   "qb": "E.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2009,
+   "team": "NYJ",
+   "qb_id": "00-0026898",
+   "qb": "M.Sanchez",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2018,
+   "team": "SEA",
+   "qb_id": "00-0029263",
+   "qb": "R.Wilson",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2000,
+   "team": "BAL",
+   "qb_id": "00-0004293",
+   "qb": "T.Dilfer",
+   "games_ge50": 8,
+   "games_lt50": 1,
+   "games_none": 7
+  },
+  {
+   "season": 2004,
+   "team": "ATL",
+   "qb_id": "00-0020245",
+   "qb": "M.Vick",
+   "games_ge50": 14,
+   "games_lt50": 1,
+   "games_none": 1
+  },
+  {
+   "season": 2020,
+   "team": "TEN",
+   "qb_id": "00-0029701",
+   "qb": "R.Tannehill",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2010,
+   "team": "IND",
+   "qb_id": "00-0010346",
+   "qb": "P.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2021,
+   "team": "TEN",
+   "qb_id": "00-0029701",
+   "qb": "R.Tannehill",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2015,
+   "team": "MIN",
+   "qb_id": "00-0031237",
+   "qb": "T.Bridgewater",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2024,
+   "team": "DEN",
+   "qb_id": "00-0039732",
+   "qb": "B.Nix",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2000,
+   "team": "LV",
+   "qb_id": "00-0005741",
+   "qb": "R.Gannon",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2001,
+   "team": "NE",
+   "qb_id": "00-0001361",
+   "qb": "D.Bledsoe",
+   "games_ge50": 2,
+   "games_lt50": 0,
+   "games_none": 14
+  },
+  {
+   "season": 2010,
+   "team": "KC",
+   "qb_id": "00-0023662",
+   "qb": "M.Cassel",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2024,
+   "team": "TB",
+   "qb_id": "00-0034855",
+   "qb": "B.Mayfield",
+   "games_ge50": 17,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2005,
+   "team": "NYG",
+   "qb_id": "00-0022803",
+   "qb": "E.Manning",
+   "games_ge50": 16,
+   "games_lt50": 0,
+   "games_none": 0
+  },
+  {
+   "season": 2012,
+   "team": "WAS",
+   "qb_id": "00-0029665",
+   "qb": "R.Griffin",
+   "games_ge50": 15,
+   "games_lt50": 0,
+   "games_none": 1
+  },
+  {
+   "season": 2010,
+   "team": "CHI",
+   "qb_id": "00-0025970",
+   "qb": "C.Hanie",
+   "games_ge50": 0,
+   "games_lt50": 2,
+   "games_none": 14
+  },
+  {
+   "season": 2001,
+   "team": "CHI",
+   "qb_id": "00-0010560",
+   "qb": "S.Matthews",
+   "games_ge50": 3,
+   "games_lt50": 1,
+   "games_none": 12
+  },
+  {
+   "season": 2022,
+   "team": "SF",
+   "qb_id": "00-0026300",
+   "qb": "J.Johnson",
+   "games_ge50": 0,
+   "games_lt50": 1,
+   "games_none": 16
+  }
+ ],
+ "ratings": {
+  "n_folds": 5,
+  "cv_seed": 20260101,
+  "models": {
+   "epa": {
+    "lambda": 300.0,
+    "at_grid_edge": false,
+    "cv": [
+     {
+      "lambda": 10,
+      "cv_mse": 1.4324845129572774
+     },
+     {
+      "lambda": 30,
+      "cv_mse": 1.4322443939282532
+     },
+     {
+      "lambda": 100,
+      "cv_mse": 1.431648586355302
+     },
+     {
+      "lambda": 300,
+      "cv_mse": 1.4310261635570665
+     },
+     {
+      "lambda": 1000,
+      "cv_mse": 1.4315295557413812
+     },
+     {
+      "lambda": 3000,
+      "cv_mse": 1.433144135726951
+     },
+     {
+      "lambda": 10000,
+      "cv_mse": 1.4345432670038802
+     },
+     {
+      "lambda": 30000,
+      "cv_mse": 1.435118189478287
+     }
+    ],
+    "cv_baseline_mse": 1.4354469478157852,
+    "n_obs": 869750,
+    "home_mean": -0.0010900776659510337
+   },
+   "run": {
+    "lambda": 300.0,
+    "at_grid_edge": false,
+    "cv": [
+     {
+      "lambda": 10,
+      "cv_mse": 0.6710916820320023
+     },
+     {
+      "lambda": 30,
+      "cv_mse": 0.6704595495384186
+     },
+     {
+      "lambda": 100,
+      "cv_mse": 0.669284758016168
+     },
+     {
+      "lambda": 300,
+      "cv_mse": 0.6685463741236003
+     },
+     {
+      "lambda": 1000,
+      "cv_mse": 0.6688487496822291
+     },
+     {
+      "lambda": 3000,
+      "cv_mse": 0.6694016180351926
+     },
+     {
+      "lambda": 10000,
+      "cv_mse": 0.6697339486688166
+     },
+     {
+      "lambda": 30000,
+      "cv_mse": 0.6698488972017651
+     }
+    ],
+    "cv_baseline_mse": 0.6699102889878127,
+    "n_obs": 329048,
+    "home_mean": -0.0015863374400271032
+   },
+   "st": {
+    "lambda": 1000.0,
+    "at_grid_edge": false,
+    "cv": [
+     {
+      "lambda": 10,
+      "cv_mse": 0.6502168897624637
+     },
+     {
+      "lambda": 30,
+      "cv_mse": 0.649774805657101
+     },
+     {
+      "lambda": 100,
+      "cv_mse": 0.648847597527125
+     },
+     {
+      "lambda": 300,
+      "cv_mse": 0.6480145306522946
+     },
+     {
+      "lambda": 1000,
+      "cv_mse": 0.6478976627193052
+     },
+     {
+      "lambda": 3000,
+      "cv_mse": 0.6481925240676899
+     },
+     {
+      "lambda": 10000,
+      "cv_mse": 0.648413542057076
+     },
+     {
+      "lambda": 30000,
+      "cv_mse": 0.6484948216892061
+     }
+    ],
+    "cv_baseline_mse": 0.648539101523906,
+    "n_obs": 189248,
+    "home_mean": null
+   },
+   "points": {
+    "lambda": 10.0,
+    "at_grid_edge": false,
+    "cv": [
+     {
+      "lambda": 0.3,
+      "cv_mse": 95.17617019559589
+     },
+     {
+      "lambda": 1.0,
+      "cv_mse": 93.58610027051081
+     },
+     {
+      "lambda": 2.0,
+      "cv_mse": 92.0086549004471
+     },
+     {
+      "lambda": 3.0,
+      "cv_mse": 90.97203858406569
+     },
+     {
+      "lambda": 5.0,
+      "cv_mse": 89.85464596348825
+     },
+     {
+      "lambda": 10.0,
+      "cv_mse": 89.43789721940328
+     },
+     {
+      "lambda": 30.0,
+      "cv_mse": 92.29273390678213
+     },
+     {
+      "lambda": 100.0,
+      "cv_mse": 96.71422943421528
+     }
+    ],
+    "cv_baseline_mse": 100.39597849314437,
+    "n_obs": 13928,
+    "home_mean": 1.0717240534150738
+   }
+  },
+  "raw_epa_home": -0.0031547535875917254,
+  "raw_epa_away": -0.0005701207722435454,
+  "plays_per_team_game": {
+   "epa": {
+    "1999": 62.29,
+    "2000": 62.21,
+    "2001": 62.35,
+    "2002": 63.15,
+    "2003": 62.05,
+    "2004": 61.73,
+    "2005": 61.78,
+    "2006": 61.61,
+    "2007": 61.94,
+    "2008": 61.07,
+    "2009": 62.13,
+    "2010": 62.35,
+    "2011": 62.82,
+    "2012": 63.41,
+    "2013": 64.26,
+    "2014": 63.21,
+    "2015": 63.66,
+    "2016": 63.27,
+    "2017": 62.64,
+    "2018": 62.27,
+    "2019": 62.81,
+    "2020": 63.62,
+    "2021": 62.76,
+    "2022": 62.3,
+    "2023": 62.43,
+    "2024": 61.53,
+    "2025": 60.55
+   },
+   "run": {
+    "1999": 23.87,
+    "2000": 23.49,
+    "2001": 23.83,
+    "2002": 24.07,
+    "2003": 25.28,
+    "2004": 24.98,
+    "2005": 24.9,
+    "2006": 25.07,
+    "2007": 24.36,
+    "2008": 24.75,
+    "2009": 24.49,
+    "2010": 24.13,
+    "2011": 24.11,
+    "2012": 24.12,
+    "2013": 23.54,
+    "2014": 23.44,
+    "2015": 23.12,
+    "2016": 22.9,
+    "2017": 23.63,
+    "2018": 22.17,
+    "2019": 22.45,
+    "2020": 22.82,
+    "2021": 22.5,
+    "2022": 22.73,
+    "2023": 22.39,
+    "2024": 22.56,
+    "2025": 22.53
+   },
+   "st_per_game": {
+    "1999": 28.06,
+    "2000": 27.26,
+    "2001": 27.48,
+    "2002": 27.84,
+    "2003": 22.53,
+    "2004": 22.06,
+    "2005": 27.61,
+    "2006": 27.41,
+    "2007": 27.45,
+    "2008": 27.66,
+    "2009": 27.6,
+    "2010": 28.14,
+    "2011": 28.47,
+    "2012": 28.75,
+    "2013": 29.25,
+    "2014": 28.27,
+    "2015": 28.46,
+    "2016": 28.08,
+    "2017": 28.02,
+    "2018": 27.52,
+    "2019": 27.22,
+    "2020": 27.21,
+    "2021": 26.26,
+    "2022": 26.41,
+    "2023": 26.45,
+    "2024": 26.53,
+    "2025": 26.04
+   }
+  }
+ },
+ "seasons": [
+  1999,
+  2025
+ ],
+ "league_ppg": {
+  "1999": 20.815,
+  "2000": 20.673,
+  "2001": 20.21,
+  "2002": 21.674,
+  "2003": 20.832,
+  "2004": 21.484,
+  "2005": 20.617,
+  "2006": 20.658,
+  "2007": 21.688,
+  "2008": 22.029,
+  "2009": 21.467,
+  "2010": 22.037,
+  "2011": 22.18,
+  "2012": 22.756,
+  "2013": 23.408,
+  "2014": 22.588,
+  "2015": 22.812,
+  "2016": 22.775,
+  "2017": 21.719,
+  "2018": 23.344,
+  "2019": 22.812,
+  "2020": 24.789,
+  "2021": 22.982,
+  "2022": 21.882,
+  "2023": 21.768,
+  "2024": 22.912,
+  "2025": 23.013
+ },
+ "league_epa_per_db": {
+  "1999": -0.00523,
+  "2000": 0.02068,
+  "2001": 0.02273,
+  "2002": 0.04519,
+  "2003": 0.00512,
+  "2004": 0.05255,
+  "2005": 0.03459,
+  "2006": 0.0159,
+  "2007": 0.0366,
+  "2008": 0.04255,
+  "2009": 0.04055,
+  "2010": 0.05384,
+  "2011": 0.05107,
+  "2012": 0.06129,
+  "2013": 0.06131,
+  "2014": 0.05909,
+  "2015": 0.0646,
+  "2016": 0.06932,
+  "2017": 0.02613,
+  "2018": 0.06473,
+  "2019": 0.05061,
+  "2020": 0.08248,
+  "2021": 0.04977,
+  "2022": 0.0272,
+  "2023": 0.01495,
+  "2024": 0.05789,
+  "2025": 0.0487
+ }
+}
