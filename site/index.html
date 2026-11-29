@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NFL Playoff QB Performance</title>
 <meta name="description" content="NFL playoff quarterback performances bucketed by net points and EPA, with win rates, field comparisons and expected wins. 1999 to present, built from nflverse play-by-play.">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
-<script src="app.js?v=13" defer></script>
+<script src="app.js?v=15" defer></script>
 </head>
 <body>
 <main class="pq">
@@ -23,6 +23,7 @@
     <button type="button" class="pq-tabbtn" id="view-range" role="tab" data-view="range" aria-controls="workspace-panel" aria-selected="false" tabindex="-1">Multi-season</button>
     <button type="button" class="pq-tabbtn" id="view-all" role="tab" data-view="all" aria-controls="workspace-panel" aria-selected="false" tabindex="-1">All QBs</button>
     <button type="button" class="pq-tabbtn" id="nav-glossary" role="tab" data-view="glossary" aria-controls="tab-glossary" aria-selected="false" tabindex="-1">Glossary</button>
+    <button type="button" class="pq-tabbtn" id="nav-future-work" role="tab" data-view="future-work" aria-controls="tab-future-work" aria-selected="false" tabindex="-1">Future work</button>
   </nav>
 
   <div id="workspace-panel" role="tabpanel" aria-labelledby="view-compare">
@@ -106,8 +107,15 @@
 
       <details id="season-breakdown">
         <summary>Season by season</summary>
-        <p class="pq-note">For each season in the selected range, compare game counts, records, and average performance.</p>
-        <div class="pq-scroll"><table id="season-table"></table></div>
+        <p class="pq-note">Playoff stats by year for the selected games. Box-score counts are totals. Passing rates use each year’s combined attempts and sacks.</p>
+        <p class="pq-note" id="season-box-status" role="status"></p>
+        <div class="pq-scroll"><table id="season-table" aria-label="Playoff season stats"></table></div>
+        <section id="season-baselines" hidden>
+          <h3>Regular-season baseline</h3>
+          <p class="pq-note">The simulation uses era- and opponent-adjusted team performance in regular-season games where the QB took at least half the dropbacks. The weight shows how much of that average the model keeps before pulling it toward the league average. With zero qualifying games it uses the league average. Round and result filters apply to the playoff stats above.</p>
+          <p class="pq-note" id="baseline-status" role="status"></p>
+          <div class="pq-scroll"><table id="baseline-table" aria-label="Regular-season model inputs"></table></div>
+        </section>
       </details>
 
       <section id="league">
@@ -299,9 +307,26 @@
     </section>
     <section>
       <h2>Data and interpretation</h2>
-      <p>The dashboard uses nflverse play-by-play from the 1999 season onward. The player with the most dropbacks represents each team in a game. Both performance metrics still reflect the QB’s receivers, offensive line, and scheme.</p>
+      <p>The dashboard uses nflverse play-by-play from the 1999 season onward. The player with the most dropbacks represents each team in a game. Net points and QB EPA still depend on the quarterback’s receivers, offensive line, and scheme. Both metrics capture the results of plays those people help create. Stronger supporting casts can make a QB’s individual play look better than it was, while weaker supporting casts can make it look worse.</p>
       <p>After each completed postseason, the refresh rebuilds the game logs and era baselines, refits the win models, and reruns the title simulations.</p>
       <p><a href="https://github.com/nflverse/nflverse-data">nflverse data</a> · <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/simulation_spec.md">Simulation design</a> · <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/validation.md">Validation report</a></p>
+    </section>
+  </div>
+
+  <div id="tab-future-work" class="pq-tab pq-glossary" role="tabpanel" aria-labelledby="nav-future-work" tabindex="0" hidden>
+    <section>
+      <h2>Adjust for the supporting cast</h2>
+      <p>Explore how to separate quarterback play from receiver quality, pass protection, and scheme. An adjustment should reduce the credit a QB gets from strong support and account for the cost of weak support.</p>
+      <p>Possible inputs include how receivers performed with other quarterbacks, charted drops and pressure, and changes in a quarterback’s supporting cast across teams or seasons.</p>
+    </section>
+    <section>
+      <h2>Simulate a shared playoff bracket</h2>
+      <p>Run each season as one bracket so teams advance against one another and each simulation produces one champion. This would let us evaluate the actual playoff field and use complementary win probabilities for the two teams in each matchup.</p>
+    </section>
+    <section>
+      <h2>Show uncertainty in the estimates</h2>
+      <p>Estimate how much expected wins and titles can move when the model is refit on different samples. This would help show how much weight to put on small differences between quarterbacks.</p>
+      <p><a href="https://github.com/dgibb04/QB_Playoff_Statistics#future-work">More ideas in the project README</a></p>
     </section>
   </div>
 

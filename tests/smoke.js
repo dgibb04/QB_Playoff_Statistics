@@ -18,6 +18,7 @@ const errors = [];
 window.addEventListener('error', (e) => errors.push(e.message));
 window.d3 = require('d3');
 const json = fs.readFileSync(path.join(SITE, 'data/playoff_qb_games.json'), 'utf8');
+const seasonBaselines = fs.readFileSync(path.join(SITE, 'data/qb_season_baselines.json'), 'utf8');
 const boxScores = fs.readFileSync(path.join(SITE, 'data/qb_boxscores.json'), 'utf8');
 const profiles = fs.readFileSync(path.join(SITE, 'data/qb_profiles.json'), 'utf8');
 const simJson = { bracket: fs.readFileSync(path.join(SITE, 'data/simulation_bracket.json'), 'utf8'),
@@ -28,7 +29,7 @@ window.fetch = async (url) => {
   const u = String(url);
   const v = u.includes('simulation_bracket') ? 'bracket' : u.includes('simulation_pool') ? 'pool' : null;
   if (u.includes('simulation') && !v) return { ok: false, status: 404, json: async () => ({}) };
-  return { ok: true, json: async () => JSON.parse(v ? simJson[v] : u.includes('qb_profiles') ? profiles : u.includes('qb_boxscores') ? boxScores : json) };
+  return { ok: true, json: async () => JSON.parse(v ? simJson[v] : u.includes('qb_profiles') ? profiles : u.includes('qb_boxscores') ? boxScores : u.includes('qb_season_baselines') ? seasonBaselines : json) };
 };
 Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get() { return 900; } });
 window.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
@@ -197,11 +198,17 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   $('#nav-titles').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   expect('analysis keyboard wraps directly to buckets', $('#tab-buckets').hidden, false);
   $('#view-compare').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+  expect('top-level keyboard opens Future work', $('#tab-future-work').hidden, false);
+  expect('Future work hides analysis filters and results', isHidden('#workspace-panel'), true);
+  expect('Future work describes supporting-cast research', $('#tab-future-work').textContent.includes('pass protection'), true);
+  $('#nav-future-work').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  expect('moving to Glossary hides Future work', $('#tab-future-work').hidden, true);
   expect('top-level keyboard opens glossary', $('#tab-glossary').hidden, false);
   expect('glossary hides the analysis workspace', isHidden('#workspace-panel'), true);
   expect('glossary contains metric definitions', $('#tab-glossary').textContent.includes('Net points'), true);
   $('#view-compare').click();
   expect('returning from glossary restores the analysis workspace', isHidden('#workspace-panel'), false);
+  expect('season data is loaded on demand', fetched.some((u) => u.includes('qb_boxscores') || u.includes('qb_season_baselines')), false);
   $('#view-range').click(); change('from', '2003'); change('to', '2004');
   expect('year range available', $('#to-filter').hidden, false);
   expect('two QB seasons across two years', $('#season-table tbody').rows.length, 4);
@@ -216,6 +223,14 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   change('qbs', 'one');
   expect('one QB hides comparison card', $('.pq-card[data-side="B"]').hidden, true);
   expect('one QB across two years', $('#season-table tbody').rows.length, 2);
+  await sleep(10);
+  const manningSeason = [...$('#season-table tbody').rows].find((r) => r.cells[0].textContent === '2004');
+  const seasonColumn = (name) => [...$('#season-table thead tr').cells].findIndex((th) => th.textContent === name);
+  expect('Manning 2004 playoff box-score totals and rates', ['Cmp', 'Att', 'Pass yds', 'Pass TD', 'Pass yds/G', 'Cmp %']
+    .map((label) => manningSeason.cells[seasonColumn(label)].textContent), ['54', '75', '695', '4', '347.5', '72.0%']);
+  change('metric', 'epa_era');
+  expect('Manning 2004 regular-season EPA baseline',
+    [...$('#baseline-table tbody tr').cells].map((td) => td.textContent), ['2004', 'P.Manning', 'IND', '15', '12.87', '75.1%', '10.02']);
   $('#view-single').click(); change('from', '2004');
   expect('one season hides end year', $('#to-filter').hidden, true);
   change('qbs', 'all');
@@ -234,7 +249,7 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   expect('game log shows both metrics', $('#metric-filter').hidden, true);
   expect('standard stats start collapsed', $('#boxscores').open, false);
   expect('performance log precedes standard stats', $('#gamelog').nextElementSibling.id, 'boxscores');
-  expect('box scores are loaded on demand', fetched.some((u) => u.includes('qb_boxscores')), false);
+  expect('season log shares the box-score download', fetched.filter((u) => u.includes('qb_boxscores')).length, 1);
   $('#boxscores').open = true;
   await sleep(10);
   expect('box score and game log cover the same single-season games', $('#boxscore-log tbody').rows.length, $('#log tbody').rows.length);

@@ -85,7 +85,7 @@ The URL captures the selected view, quarterbacks, and filters. Open QB profile, 
 
 **Game buckets tab**
 - **Head to head:** per-bucket games, record, win % and the field's win % in that exact bucket, plus ↑ *at this level or better* and ↓ *at this level or worse*: share of games, W-L and win %, each beside the same figure for the whole field.
-- **Season by season:** compare games, records, and average performance for each season in the range where the quarterback played in the playoffs.
+- **Season by season:** compare playoff records, average performance, and standard box-score totals and rates by year. The regular-season baseline table shows the inputs and per-game estimate used by the title model for each selected quarterback.
 - **Win rate by bucket:** all QBs as bars, the two selected QBs as dots.
 
 **Consistency tab**
@@ -106,7 +106,7 @@ The URL captures the selected view, quarterbacks, and filters. Open QB profile, 
 - The career leaderboard is sorted by **schedule-adjusted expected win %** (each game restated against an average playoff defense, neutral site), with as-played and actual win %, wins over expected, expected and actual titles, and the chance of at least his actual titles.
 - The “How to interpret the simulation” section covers limitations: not separated from receivers / line / scheme; the playoff gap doesn't repeat (playoff self describes, season form predicts); opponents drawn from a pool rather than that season's bracket; own team set to an average playoff team; independent simulations can yield expected-title totals that differ from the number of seasons.
 
-The top-level **Glossary** tab explains the stats, era adjustments, win model, and simulation settings.
+The top-level **Glossary** tab explains the stats, era adjustments, win model, and simulation settings. **Future work** summarizes proposed supporting-cast adjustments, bracket simulation, and uncertainty estimates.
 
 ---
 

@@ -50,7 +50,8 @@
   const MODES = ['A', 'B'];
   const PROJS = ['playoff_self', 'season_form', 'own_games'];
   const OPPS = ['bracket', 'pool'];
-  const TABS = ['tab-buckets', 'tab-rankings', 'tab-log', 'tab-xwins', 'tab-titles', 'tab-glossary'];
+  const INFO_TABS = ['tab-glossary', 'tab-future-work'];
+  const TABS = ['tab-buckets', 'tab-rankings', 'tab-log', 'tab-xwins', 'tab-titles', ...INFO_TABS];
 
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
@@ -338,21 +339,41 @@
     $('#season-breakdown').hidden = p.from === p.to;
     if (p.from === p.to) return;
     const qbs = [...new Set([p.qbA, p.qbB].filter(Boolean))];
+    const expanded = $('#season-breakdown').open;
+    if (expanded) loadBoxScores();
+    $('#season-box-status').textContent = expanded && !boxScores
+      ? (boxError ? 'Season box scores are unavailable.' : 'Loading season box scores…') : '';
     const scoped = ROWS.filter((r) => inScope(r, p));
     const rows = qbs.flatMap((qb) => {
       const bySeason = d3.group(scoped.filter((r) => isQb(r, qb)), (r) => r.season);
       return [...bySeason].map(([season, played]) => {
         const games = played.filter((r) => inResult(r, p.result));
         const wins = games.filter((r) => r.result === 'W').length;
-        return { season, qb, games: games.length, wins, performance: avg(games.map((r) => val(r, p.metric))) };
+        const boxes = boxScores ? games.map((game) => boxScores.get(boxKey(game))).filter(Boolean) : [];
+        const complete = games.length > 0 && boxes.length === games.length;
+        const totals = complete ? boxTotals(boxes) : {};
+        const team = qb === FIELD ? '—' : [...new Set(played.map((r) => r.team))].join(', ');
+        return { season, qb, team, played, games: games.length, wins, performance: avg(games.map((r) => val(r, p.metric))),
+          boxCount: boxes.length, ...totals, passing_yards_pg: complete ? totals.passing_yards / games.length : null,
+          rushing_yards_pg: complete ? totals.rushing_yards / games.length : null };
       });
     });
-    const sorted = sortRows(rows, sorts.seasons, ['qb'], (a, b) => b.season - a.season || d3.ascending(a.qb, b.qb));
+    const sorted = sortRows(rows, sorts.seasons, ['qb', 'team'], (a, b) => b.season - a.season || d3.ascending(a.qb, b.qb));
+    const boxColumns = boxScores ? [...BOX_STATS, ['Pass yds/G', 'passing_yards_pg'], ['Rush yds/G', 'rushing_yards_pg'],
+      ['Yds/att', 'yards_per_attempt'], ...BOX_RATES] : [];
+    if (boxScores && rows.some((r) => r.boxCount < r.games)) {
+      $('#season-box-status').textContent = 'Box-score totals are blank when any selected game is missing a box score.';
+    }
     table($('#season-table'), [{ label: 'Season', sort: 'season' }, { label: 'QB', cls: 'l', sort: 'qb' },
-      { label: 'Games', sort: 'games' }, { label: 'Record' }, { label: `Avg ${METRIC_LABEL[p.metric]}`, sort: 'performance' }],
-    sorted.map((r) => ({ cells: [cell(r.season), cell(qbName(r.qb), 'l'), cell(r.games),
-      cell(r.games ? `${r.wins}-${r.games - r.wins}` : '—'), cell(fmtNum(r.performance))] })),
-    { onSort: (k) => toggleSort('seasons', k, k === 'qb'), empty: 'No playoff seasons for these filters.' });
+      { label: 'Team', cls: 'l', sort: 'team' }, { label: 'Games', sort: 'games' }, { label: 'Record' },
+      { label: `Avg ${METRIC_LABEL[p.metric]}`, sort: 'performance' },
+      ...boxColumns.map(([label, key]) => ({ label, sort: key }))],
+    sorted.map((r) => ({ cells: [cell(r.season), cell(qbName(r.qb), 'l'), cell(r.team, 'l'), cell(r.games),
+      cell(r.games ? `${r.wins}-${r.games - r.wins}` : '—'), cell(fmtNum(r.performance)),
+      ...boxColumns.map(([, key]) => cell(key.endsWith('_pct') ? fmtPct(r[key]) :
+        key.endsWith('_pg') || key === 'yards_per_attempt' ? fmtNum(r[key]) : r[key] ?? '—'))] })),
+    { onSort: (k) => toggleSort('seasons', k, k === 'qb' || k === 'team'), empty: 'No playoff seasons for these filters.' });
+    renderSeasonBaselines(p, rows, expanded);
   }
 
   function renderLeader(p) {
@@ -397,6 +418,11 @@
 
   let boxScores;
   let boxRequest;
+  let boxError;
+  let seasonBaselines;
+  let baselineRequest;
+  let baselineError;
+  const baselineKey = (row) => `${row.season}|${row.team}|${row.qb_id}`;
   const boxKey = (game) => `${game.game_id}|${game.qb_id}`;
   const BOX_STATS = [
     ['Cmp', 'completions'], ['Att', 'attempts'], ['Pass yds', 'passing_yards'], ['Pass TD', 'passing_tds'],
@@ -418,38 +444,81 @@
     };
   }
 
-  function renderBoxScores(p, games) {
-    const status = $('#boxscore-status');
+  function loadBoxScores() {
     if (!boxRequest) {
-      status.textContent = 'Loading box scores…';
       boxRequest = fetch('data/qb_boxscores.json', { cache: 'no-cache' })
         .then((res) => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.json();
         })
         .then((data) => {
-          boxScores = new Map(data.map((row) => [boxKey(row), row]));
-          if (S.tab === 'tab-log') render();
+          boxScores = new Map(data.map((row) => [boxKey(row),
+            { ...row, fumbles_lost: row.sack_fumbles_lost + row.rushing_fumbles_lost }]));
         })
-        .catch(() => { status.textContent = 'Box scores are unavailable.'; });
+        .catch(() => { boxError = true; })
+        .then(render);
     }
-    if (!boxScores) return;
+  }
+
+  function boxTotals(rows) {
+    const totals = Object.fromEntries(BOX_STATS.map(([, key]) => [key, d3.sum(rows, (r) => r[key])]));
+    const { attempts, completions, passing_tds, passing_interceptions, sacks_suffered } = totals;
+    return { ...totals, ...boxRates(attempts, completions, passing_tds, passing_interceptions, sacks_suffered),
+      yards_per_attempt: attempts ? totals.passing_yards / attempts : null };
+  }
+
+  function renderSeasonBaselines(p, rows, expanded) {
+    const section = $('#season-baselines');
+    section.hidden = p.qbs === 'all';
+    if (section.hidden || !expanded) return;
+    if (!baselineRequest) {
+      baselineRequest = fetch('data/qb_season_baselines.json', { cache: 'no-cache' })
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((data) => { seasonBaselines = new Map(data.map((row) => [baselineKey(row), row])); })
+        .catch(() => { baselineError = true; })
+        .then(render);
+    }
+    $('#baseline-status').textContent = seasonBaselines ? '' :
+      baselineError ? 'Regular-season baselines are unavailable.' : 'Loading regular-season baselines…';
+    if (!seasonBaselines) return;
+    const metric = simMetric(p.metric);
+    const entries = rows.filter((r) => r.qb !== FIELD).flatMap((r) =>
+      [...new Map(r.played.map((game) => [baselineKey(game), game])).values()].map((game) => ({
+        ...game, ...seasonBaselines.get(baselineKey(game)),
+      })));
+    entries.sort((a, b) => b.season - a.season || d3.ascending(a.qb, b.qb) || d3.ascending(a.team, b.team));
+    table($('#baseline-table'), [{ label: 'Season' }, { label: 'QB', cls: 'l' }, { label: 'Team', cls: 'l' },
+      { label: 'Qualifying games' }, { label: 'Adjusted regular-season avg' }, { label: 'Weight on season avg' },
+      { label: `Model baseline (${METRIC_LABEL[`${metric}_era`]}/game)` }],
+    entries.map((r) => ({ cells: [cell(r.season), cell(r.qb, 'l'), cell(r.team, 'l'), cell(r.n_reg ?? '—'),
+      cell(fmtNum(r[`form_raw_${metric}`], 2)), cell(fmtPct(pct100(r[`shrink_${metric}`]))),
+      cell(fmtNum(r[`season_form_${metric}`], 2))] })), { empty: 'No regular-season baselines for these filters.' });
+  }
+
+  function renderBoxScores(p, games) {
+    const status = $('#boxscore-status');
+    loadBoxScores();
+    if (!boxScores) {
+      status.textContent = boxError ? 'Box scores are unavailable.' : 'Loading box scores…';
+      return;
+    }
     const rows = games.map((game) => {
       const box = boxScores.get(boxKey(game));
       if (!box) return game;
       const rates = boxRates(box.attempts, box.completions, box.passing_tds, box.passing_interceptions, box.sacks_suffered);
-      return { ...game, ...box, ...rates, fumbles_lost: box.sack_fumbles_lost + box.rushing_fumbles_lost };
+      return { ...game, ...box, ...rates };
     });
     const covered = rows.filter((row) => boxScores.has(boxKey(row)));
     status.textContent = covered.length === rows.length ? '' : `Box scores available for ${covered.length} of ${rows.length} games.`;
     const groups = p.qbs === 'all' || (p.qbA === FIELD && !p.qbB) ? [[FIELD, covered]] : d3.groups(covered, (r) => r.qb);
     const summary = groups.filter(([, group]) => group.length).map(([qb, group]) => {
-      const total = (key) => d3.sum(group, (r) => r[key]);
-      const att = total('attempts');
-      const rates = boxRates(att, total('completions'), total('passing_tds'), total('passing_interceptions'), total('sacks_suffered'));
+      const totals = boxTotals(group);
       return { cells: [cell(qbName(qb), 'l'), cell(group.length),
-        ...BOX_RATES.map(([, key]) => cell(fmtPct(rates[key]))), cell(fmtNum(att ? total('passing_yards') / att : null, 2)),
-        ...BOX_STATS.map(([, key]) => cell(fmtNum(d3.mean(group, (r) => r[key]))))] };
+        ...BOX_RATES.map(([, key]) => cell(fmtPct(totals[key]))), cell(fmtNum(totals.yards_per_attempt, 2)),
+        ...BOX_STATS.map(([, key]) => cell(fmtNum(totals[key] / group.length)))] };
     });
     table($('#boxscore-summary'), [{ label: 'QB', cls: 'l' }, { label: 'Games' }, ...BOX_RATES.map(([label]) => ({ label })), { label: 'Yds/att' },
       ...BOX_STATS.map(([label]) => ({ label: `${label}/game` }))], summary, { empty: 'No box scores for these filters.' });
@@ -538,14 +607,14 @@
     $$('.js-min').forEach((el) => { el.value = String(S.period === 'all' ? S.min : S.seasonMin); });
     const titles = S.tab === 'tab-titles';
     const field = S.qbs === 'all';
-    const glossary = S.tab === 'tab-glossary';
+    const infoView = INFO_TABS.includes(S.tab);
     $('#qbs').value = S.qbs;
     const workspace = S.period === 'all' ? S.qbs : S.period;
     const panel = $('#workspace-panel');
-    panel.hidden = glossary;
+    panel.hidden = infoView;
     panel.setAttribute('aria-labelledby', `view-${workspace}`);
     $('#qbs-filter').hidden = S.period === 'all';
-    syncTabs($$('#workspace-tabs [role="tab"]'), 'view', glossary ? 'glossary' : workspace);
+    syncTabs($$('#workspace-tabs [role="tab"]'), 'view', infoView ? S.tab.slice('tab-'.length) : workspace);
     $('#qbA-filter').hidden = S.qbs === 'all';
     $('#qbB-filter').hidden = S.qbs !== 'compare';
     $('#qbA-label').textContent = S.qbs === 'one' ? 'Quarterback' : 'Quarterback A';
@@ -579,7 +648,7 @@
 
   function renderProfiles(p) {
     const section = $('#qb-profiles');
-    const showBio = p.period === 'all' && p.qbs === 'one' && p.tab !== 'tab-glossary' && p.qbA && p.qbA !== FIELD;
+    const showBio = p.period === 'all' && p.qbs === 'one' && !INFO_TABS.includes(p.tab) && p.qbA && p.qbA !== FIELD;
     const names = showBio ? [p.qbA] : [];
     section.hidden = !names.length;
     if (!names.length) return;
@@ -807,6 +876,9 @@
       if (!playersByName.has(row.qb)) playersByName.set(row.qb, { id: row.qb_id, teams: new Set() });
       playersByName.get(row.qb).teams.add(row.team);
     }
+    $('#season-breakdown').addEventListener('toggle', (e) => {
+      if (e.target.open && S.tab === 'tab-buckets') render();
+    });
     $('#boxscores').addEventListener('toggle', (e) => {
       if (e.target.open && S.tab === 'tab-log') render();
     });
@@ -836,8 +908,9 @@
     $$('#workspace-tabs [role="tab"]').forEach((tab) => tab.addEventListener('click', () => {
       const view = tab.dataset.view;
       if (tab.getAttribute('aria-selected') === 'true') return;
-      if (view === 'glossary') {
-        S.tab = 'tab-glossary';
+      const target = tab.getAttribute('aria-controls');
+      if (INFO_TABS.includes(target)) {
+        S.tab = target;
         render();
         return;
       }

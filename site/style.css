@@ -239,3 +239,5 @@ body { font-size: 1rem; }
 
 /* Keep hidden panels out of layout even when their visible state uses grid or flex. */
 .pq [hidden] { display: none !important; }
+
+#season-baselines { margin-top: 20px; }

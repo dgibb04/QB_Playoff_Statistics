@@ -262,7 +262,15 @@ def add_pwin(P, models, ratings):
     return P
 
 
-def write_projections(P, data_dir="data"):
+def write_season_baselines(forms, site_dir):
+    """Export the regular-season inputs and the baseline used by the simulator."""
+    cols = ["season", "team", "qb_id", "n_reg"]
+    for m in PERF:
+        cols += [f"form_raw_{m}", f"shrink_{m}", f"season_form_{m}"]
+    forms[cols].to_json(f"{site_dir}/qb_season_baselines.json", orient="records", double_precision=4)
+
+
+def write_projections(P, data_dir="data", site_dir="site/data"):
     f = P["forms"].copy()
     cols = ["season", "team", "qb_id", "qb", "n_reg", "typical_plays", "typical_dropbacks", "n_playoff", "credibility",
             "own_n", "own_neff", "own_too_few"]
@@ -273,6 +281,7 @@ def write_projections(P, data_dir="data"):
     num = f.select_dtypes("number").columns
     f[num] = f[num].round(4)
     f.to_csv(f"{data_dir}/projections.csv", index=False)
+    write_season_baselines(f, site_dir)
     pool = pd.DataFrame({"metric": np.repeat(list(PERF), [len(P["pool"][m]["raw"]) for m in PERF]),
                          "residual": np.concatenate([P["pool"][m]["raw"] for m in PERF]).round(3)})
     pool.to_csv(f"{data_dir}/projection_residuals.csv", index=False)

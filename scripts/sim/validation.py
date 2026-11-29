@@ -1390,7 +1390,7 @@ def generate(through="sim", data_dir="data", out="docs/validation.md", log=None,
         models, _ = models_from_files(data_dir)
         P = build(d["team_games"], d["ratings"], d["playoff"])
         add_pwin(P, models, d["ratings"])
-        write_projections(P, data_dir)
+        write_projections(P, data_dir, site_dir)
         section_projections(rep, d, P)
     if PHASES.index(through) >= PHASES.index("sim"):
         from .simulate import simulate, write_outputs as write_sim
