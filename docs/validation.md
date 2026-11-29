@@ -10,16 +10,21 @@ Build phase reached: **winprob** (phase 2 of 5: win-probability model). Later se
 |---|---|---|
 | Scoring reconciliation (hard failure in the build) | PASS | 14,546 of 14,546 team-games (13,928 regular season, 618 playoff): offensive + non-offensive = final score. |
 | Seeds: zero contradictions with official seeds; ties resolved with official seeds where available; derived seasons (1999–2001) contain no ties | PASS | 0 contradictions in 300 official team-seasons 2002–2025 (292 determined by the bracket rule and matching, 8 tied and taken from the official seeds); 0 ties in 36 derived team-seasons. |
-| QB EPA: margin model beats the bucket method on playoff Brier | PASS | 0.1823 vs 0.1962 (buckets). |
-| Net points: margin model beats the bucket method on playoff Brier | PASS | 0.1679 vs 0.1733 (buckets). |
-| QB EPA: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | PASS | HL = 13.9, p = 0.084. |
-| Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | **FAIL** | HL = 17.3, p = 0.027. |
-| QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD) | PASS | expected 314.2 vs actual 309 wins (SD 10.3); logistic 307.1, own team actual 318.3, buckets 308.6. |
-| Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD) | PASS | expected 302.9 vs actual 309 wins (SD 9.7); logistic 300.7, own team actual 306.2, buckets 309.3. |
-| QB EPA: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | PASS | Brier gap +0.0006, mean |Δp| 1.4 pp, largest 7.5 pp. |
-| Net points: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | PASS | Brier gap +0.0001, mean |Δp| 1.2 pp, largest 7.7 pp. |
-| QB EPA: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | PASS | predicted 0.475, actual 0.427, z = -1.32. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
-| Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | PASS | predicted 0.397, actual 0.371, z = -0.75. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
+| QB EPA: margin model beats the bucket method on playoff Brier | PASS | 0.1816 vs 0.1962 (buckets). |
+| Net points: margin model beats the bucket method on playoff Brier | PASS | 0.1675 vs 0.1733 (buckets). |
+| QB EPA: σ_playoff estimates (a) and (b) agree within 10% | PASS | 10.78 vs 10.78 (0.0%). |
+| Net points: σ_playoff estimates (a) and (b) agree within 10% | PASS | 10.06 vs 10.72 (6.6%). |
+| σ_playoff decision is the same for both metrics | PASS | QB EPA: kept; net points: kept. |
+| QB EPA: calibration slope, 95% CI includes 1 | PASS | 0.979 [0.822, 1.136]. |
+| QB EPA: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | PASS | HL = 11.8, p = 0.160. |
+| Net points: calibration slope, 95% CI includes 1 | PASS | 0.905 [0.742, 1.069]. |
+| Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | PASS | HL = 5.6, p = 0.687. |
+| QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD) | PASS | expected 313.6 vs actual 309 wins (SD 10.5); logistic 307.1, own team actual 317.5, buckets 308.6. |
+| Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD) | PASS | expected 303.3 vs actual 309 wins (SD 10.0); logistic 300.7, own team actual 306.4, buckets 309.3. |
+| QB EPA: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | **FAIL** | Brier gap +0.0012, mean |Δp| 2.3 pp, largest 9.6 pp. |
+| Net points: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | **FAIL** | Brier gap +0.0005, mean |Δp| 2.2 pp, largest 5.8 pp. |
+| QB EPA: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | PASS | predicted 0.475, actual 0.427, z = -1.29. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
+| Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | PASS | predicted 0.401, actual 0.371, z = -0.86. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
 | QB EPA: P(win) increases with performance over the plotted range (spline) | PASS | checked -20 to 40. |
 | Net points: P(win) increases with performance over the plotted range (spline) | PASS | checked 0 to 50. |
 
@@ -231,7 +236,7 @@ Playoff opponents' defensive rating averages -0.0244 EPA per play, against about
 
 ## 6. Win-probability model
 
-Margin model (OLS on final point margin; P(win) = Φ(margin / σ)), trained on 14,546 team-games (13,928 regular season, 618 playoff), 1999–latest. Performance is the era-adjusted **team** game total (team QB EPA over every QB who dropped back; team net points). QB identity, opponent defense and (unless kept) round are not inputs.
+Margin model (OLS on final point margin; P(win) = Φ(margin / σ), with σ_playoff for playoff games), trained on 14,546 team-games (13,928 regular season, 618 playoff), 1999–latest. Performance is the era-adjusted **team** game total (team QB EPA over every QB who dropped back; team net points). QB identity, opponent defense and (unless kept) round are not inputs.
 
 **Term selection.** Rule, applied identically to each optional term: keep it only if its cluster-robust Wald test (clusters = games) has p < 0.05 **and** it does not worsen the leave-one-season-out (LOSO) playoff Brier score. Tested in order: playoff indicator (intercept + slope on performance), round (Divisional / Conference / Super Bowl vs Wild Card), restricted cubic spline in performance (4 knots at the 5th/35th/65th/95th percentiles).
 
@@ -262,7 +267,8 @@ Final models — QB EPA: performance + opponent offense + site + own controls + 
 | own special teams (EPA / game) | +3.186 | +0.964 |
 | own run game (EPA / game) | +1.707 | — |
 | own defense (points allowed / game) | — | -1.593 |
-| residual SD σ (all training games) | 9.89 | 9.00 |
+| residual SD σ (all training games; regular-season predictions) | 9.89 | 9.00 |
+| σ_playoff (playoff predictions; section 7) | 10.78 | 10.06 |
 
 **Own-team baseline at prediction time** (and the average playoff opponent used for curves):
 
@@ -283,18 +289,45 @@ Caveat: regular-season training rows use ratings that include that game (about 1
 
 | method (LOSO, 618 playoff team-games) | QB EPA | Net points |
 |---|---|---|
-| margin (own team = playoff average) | 0.1823 | 0.1679 |
-| margin (own team actual) | 0.1766 | 0.1604 |
+| margin (own team = playoff average) | 0.1816 | 0.1675 |
+| margin (own team actual) | 0.1760 | 0.1604 |
 | logistic (own team = playoff average) | 0.1828 | 0.1680 |
 | buckets (dashboard: main QB, field win %) | 0.1962 | 0.1733 |
 | buckets (team-level performance) | 0.1961 | 0.1733 |
 
-**PASS**: QB EPA: margin model beats the bucket method on playoff Brier. 0.1823 vs 0.1962 (buckets).
-**PASS**: Net points: margin model beats the bucket method on playoff Brier. 0.1679 vs 0.1733 (buckets).
+**PASS**: QB EPA: margin model beats the bucket method on playoff Brier. 0.1816 vs 0.1962 (buckets).
+**PASS**: Net points: margin model beats the bucket method on playoff Brier. 0.1675 vs 0.1733 (buckets).
 
 The production setting is *own team = average playoff team*; *own team actual* is shown for reference only (it uses information the QB-only outputs deliberately set aside).
 
-**Calibration, QB EPA** (LOSO, own team = playoff average; z = (wins − expected) / SD):
+**Playoff-specific spread, σ_playoff** (spec section 4). The first phase 2 run failed net-points calibration (Hosmer–Lemeshow p = 0.027) with an over-confident pattern: held-out playoff margins are more spread out than the σ fitted on all games, while their mean residual is near zero. Decision: keep the fitted coefficients (predicted margin μ) and use a separate σ for playoff games only, P(win) = Φ(μ / σ_playoff).
+- (a) **from margins** (primary): root-mean-square of playoff margins around leave-one-season-out predicted margins (own team actual, so the residual is the model's error).
+- (b) **from outcomes**: the σ maximising the likelihood of the actual playoff results given the same held-out predicted margins (one parameter).
+- Use (a) unless (a) and (b) differ by more than 10%. Keep σ_playoff only if a variance test (squared held-out residuals on a playoff indicator, standard errors clustered by game) gives p < 0.05 **and** the held-out playoff Brier does not get worse; each metric tested separately. For validation, each season's σ_playoff is estimated without that season's games (nested hold-out), and each QB's leave-one-QB-out σ_playoff without his own playoff games.
+
+| metric | σ all games (fitted) | regular season, held-out RMS | (a) σ_playoff from margins | (b) σ_playoff from outcomes | (b) vs (a) | variance test: Δ mean sq. residual (p) | playoff Brier before → after | kept |
+|---|---|---|---|---|---|---|---|---|
+| QB EPA | 9.89 | 9.86 | **10.78** | 10.78 | 0.0% | +19.1 (0.0113) | 0.1823 → 0.1816 | yes |
+| Net points | 9.00 | 8.95 | **10.06** | 10.72 | 6.6% | +21.1 (0.00144) | 0.1679 → 0.1675 | yes |
+
+**PASS**: QB EPA: σ_playoff estimates (a) and (b) agree within 10%. 10.78 vs 10.78 (0.0%).
+
+**PASS**: Net points: σ_playoff estimates (a) and (b) agree within 10%. 10.06 vs 10.72 (6.6%).
+
+**PASS**: σ_playoff decision is the same for both metrics. QB EPA: kept; net points: kept.
+
+Held-out σ_playoff by season ranges 10.61–10.88 (QB EPA) and 9.91–10.15 (net points). σ_playoff is used for every playoff prediction from here on, including simulated rounds.
+
+**Before vs after** (leave-one-season-out, 618 playoff team-games, own team = playoff average). Calibration slope: logistic regression of actual results on the predicted log-odds (standard errors clustered by game); 1 = well calibrated, below 1 = over-confident:
+
+| metric | σ for playoff games | Brier | calibration slope [95% CI] | Hosmer–Lemeshow (p) | expected vs actual wins |
+|---|---|---|---|---|---|
+| QB EPA | all-games σ | 0.1823 | 0.891 [0.748, 1.034] | 13.9 (0.084) | 314.2 vs 309 (SD 10.3) |
+| QB EPA | σ_playoff (a) | 0.1816 | 0.979 [0.822, 1.136] | 11.8 (0.160) | 313.6 vs 309 (SD 10.5) |
+| Net points | all-games σ | 0.1679 | 0.795 [0.650, 0.941] | 17.3 (0.027) | 302.9 vs 309 (SD 9.7) |
+| Net points | σ_playoff (a) | 0.1675 | 0.905 [0.742, 1.069] | 5.6 (0.687) | 303.3 vs 309 (SD 10.0) |
+
+**Calibration, QB EPA, before (all-games σ)** (z = (wins − expected) / SD):
 
 | band | games | predicted | actual | expected wins | wins | z |
 |---|---|---|---|---|---|---|
@@ -309,9 +342,22 @@ The production setting is *own team = average playoff team*; *own team actual* i
 | 0.8–0.9 | 64 | 0.849 | 0.750 | 54.4 | 48 | -2.23 |
 | 0.9–1.0 | 54 | 0.953 | 0.963 | 51.4 | 52 | +0.36 |
 
-**PASS**: QB EPA: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05). HL = 13.9, p = 0.084.
+**Calibration, QB EPA, after (σ_playoff)** (z = (wins − expected) / SD):
 
-**Calibration, Net points** (LOSO, own team = playoff average; z = (wins − expected) / SD):
+| band | games | predicted | actual | expected wins | wins | z |
+|---|---|---|---|---|---|---|
+| 0.0–0.1 | 45 | 0.042 | 0.000 | 1.9 | 0 | -1.43 |
+| 0.1–0.2 | 55 | 0.145 | 0.109 | 8.0 | 6 | -0.76 |
+| 0.2–0.3 | 61 | 0.250 | 0.311 | 15.2 | 19 | +1.12 |
+| 0.3–0.4 | 65 | 0.355 | 0.354 | 23.1 | 23 | -0.02 |
+| 0.4–0.5 | 67 | 0.447 | 0.463 | 29.9 | 31 | +0.27 |
+| 0.5–0.6 | 77 | 0.551 | 0.494 | 42.4 | 38 | -1.01 |
+| 0.6–0.7 | 73 | 0.646 | 0.726 | 47.2 | 53 | +1.43 |
+| 0.7–0.8 | 68 | 0.749 | 0.706 | 50.9 | 48 | -0.82 |
+| 0.8–0.9 | 54 | 0.838 | 0.741 | 45.2 | 40 | -1.93 |
+| 0.9–1.0 | 53 | 0.939 | 0.962 | 49.8 | 51 | +0.71 |
+
+**Calibration, Net points, before (all-games σ)** (z = (wins − expected) / SD):
 
 | band | games | predicted | actual | expected wins | wins | z |
 |---|---|---|---|---|---|---|
@@ -326,58 +372,70 @@ The production setting is *own team = average playoff team*; *own team actual* i
 | 0.8–0.9 | 51 | 0.848 | 0.725 | 43.2 | 37 | -2.44 |
 | 0.9–1.0 | 89 | 0.958 | 0.921 | 85.2 | 82 | -1.71 |
 
-**FAIL**: Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05). HL = 17.3, p = 0.027.
+**Calibration, Net points, after (σ_playoff)** (z = (wins − expected) / SD):
 
-**Spread diagnostic.** The miscalibration pattern is over-confidence: the 0.8–0.9 band wins less often than predicted and the low bands more often. Held-out playoff margins are more spread out than the σ fitted on all games, by about 10% in both metrics, while the mean residual is near zero (the playoff-indicator test checks the mean and slope, not the spread):
+| band | games | predicted | actual | expected wins | wins | z |
+|---|---|---|---|---|---|---|
+| 0.0–0.1 | 79 | 0.044 | 0.051 | 3.5 | 4 | +0.29 |
+| 0.1–0.2 | 46 | 0.145 | 0.152 | 6.7 | 7 | +0.14 |
+| 0.2–0.3 | 61 | 0.249 | 0.246 | 15.2 | 15 | -0.05 |
+| 0.3–0.4 | 74 | 0.354 | 0.392 | 26.2 | 29 | +0.68 |
+| 0.4–0.5 | 59 | 0.445 | 0.424 | 26.3 | 25 | -0.33 |
+| 0.5–0.6 | 65 | 0.547 | 0.615 | 35.6 | 40 | +1.11 |
+| 0.6–0.7 | 56 | 0.651 | 0.714 | 36.4 | 40 | +1.00 |
+| 0.7–0.8 | 59 | 0.753 | 0.729 | 44.4 | 43 | -0.43 |
+| 0.8–0.9 | 48 | 0.859 | 0.854 | 41.2 | 41 | -0.10 |
+| 0.9–1.0 | 71 | 0.955 | 0.915 | 67.8 | 65 | -1.61 |
 
-| metric | fitted σ (LOSO mean) | regular-season residual SD | held-out playoff residual SD | ratio | playoff residual mean |
-|---|---|---|---|---|---|
-| QB EPA | 9.89 | 9.85 | 10.79 | 1.09 | -0.26 |
-| Net points | 9.00 | 8.95 | 10.07 | 1.12 | +0.13 |
+**PASS**: QB EPA: calibration slope, 95% CI includes 1. 0.979 [0.822, 1.136].
 
-Not tuned: a playoff-specific σ (or another fix) is a design change to discuss.
+**PASS**: QB EPA: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05). HL = 11.8, p = 0.160.
 
-**PASS**: QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 314.2 vs actual 309 wins (SD 10.3); logistic 307.1, own team actual 318.3, buckets 308.6.
+**PASS**: Net points: calibration slope, 95% CI includes 1. 0.905 [0.742, 1.069].
 
-**PASS**: Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 302.9 vs actual 309 wins (SD 9.7); logistic 300.7, own team actual 306.2, buckets 309.3.
+**PASS**: Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05). HL = 5.6, p = 0.687.
 
-**PASS**: QB EPA: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0006, mean |Δp| 1.4 pp, largest 7.5 pp.
+**PASS**: QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 313.6 vs actual 309 wins (SD 10.5); logistic 307.1, own team actual 317.5, buckets 308.6.
 
-**PASS**: Net points: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0001, mean |Δp| 1.2 pp, largest 7.7 pp.
+**PASS**: Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 303.3 vs actual 309 wins (SD 10.0); logistic 300.7, own team actual 306.4, buckets 309.3.
+
+**FAIL**: QB EPA: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0012, mean |Δp| 2.3 pp, largest 9.6 pp.
+
+**FAIL**: Net points: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0005, mean |Δp| 2.2 pp, largest 5.8 pp.
 
 **Calibration by opponent defense, QB EPA** (quintiles of the opponent's regular-season defensive rating, EPA allowed / play; quintile 1 = strongest defenses):
 
 | quintile | own team | games | mean opp rating | predicted | actual | z |
 |---|---|---|---|---|---|---|
-| 1 | playoff avg | 124 | -0.087 | 0.475 | 0.427 | -1.32 |
-| 1 | actual own | 124 | -0.087 | 0.475 | 0.427 | -1.33 |
-| 2 | playoff avg | 125 | -0.047 | 0.518 | 0.496 | -0.60 |
-| 2 | actual own | 125 | -0.047 | 0.520 | 0.496 | -0.66 |
-| 3 | playoff avg | 122 | -0.022 | 0.488 | 0.467 | -0.57 |
-| 3 | actual own | 122 | -0.022 | 0.500 | 0.467 | -0.90 |
-| 4 | playoff avg | 123 | -0.001 | 0.528 | 0.553 | +0.64 |
-| 4 | actual own | 123 | -0.001 | 0.540 | 0.553 | +0.34 |
-| 5 | playoff avg | 124 | 0.035 | 0.532 | 0.556 | +0.65 |
-| 5 | actual own | 124 | 0.035 | 0.540 | 0.556 | +0.44 |
+| 1 | playoff avg | 124 | -0.087 | 0.475 | 0.427 | -1.29 |
+| 1 | actual own | 124 | -0.087 | 0.474 | 0.427 | -1.29 |
+| 2 | playoff avg | 125 | -0.047 | 0.517 | 0.496 | -0.55 |
+| 2 | actual own | 125 | -0.047 | 0.519 | 0.496 | -0.61 |
+| 3 | playoff avg | 122 | -0.022 | 0.489 | 0.467 | -0.58 |
+| 3 | actual own | 122 | -0.022 | 0.500 | 0.467 | -0.88 |
+| 4 | playoff avg | 123 | -0.001 | 0.527 | 0.553 | +0.66 |
+| 4 | actual own | 123 | -0.001 | 0.538 | 0.553 | +0.39 |
+| 5 | playoff avg | 124 | 0.035 | 0.530 | 0.556 | +0.70 |
+| 5 | actual own | 124 | 0.035 | 0.538 | 0.556 | +0.50 |
 
-**PASS**: QB EPA: games against the strongest defenses are not under-predicted (quintile 1, z < 2). predicted 0.475, actual 0.427, z = -1.32. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty.
+**PASS**: QB EPA: games against the strongest defenses are not under-predicted (quintile 1, z < 2). predicted 0.475, actual 0.427, z = -1.29. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty.
 
 **Calibration by opponent defense, Net points** (quintiles of the opponent's regular-season defensive rating, points allowed / game; quintile 1 = strongest defenses):
 
 | quintile | own team | games | mean opp rating | predicted | actual | z |
 |---|---|---|---|---|---|---|
-| 1 | playoff avg | 124 | -3.792 | 0.397 | 0.371 | -0.75 |
-| 1 | actual own | 124 | -3.792 | 0.408 | 0.371 | -1.07 |
-| 2 | playoff avg | 123 | -2.249 | 0.496 | 0.528 | +0.92 |
-| 2 | actual own | 123 | -2.249 | 0.497 | 0.528 | +0.89 |
-| 3 | playoff avg | 124 | -1.286 | 0.510 | 0.532 | +0.63 |
-| 3 | actual own | 124 | -1.286 | 0.515 | 0.532 | +0.50 |
+| 1 | playoff avg | 124 | -3.792 | 0.401 | 0.371 | -0.86 |
+| 1 | actual own | 124 | -3.792 | 0.412 | 0.371 | -1.15 |
+| 2 | playoff avg | 123 | -2.249 | 0.496 | 0.528 | +0.88 |
+| 2 | actual own | 123 | -2.249 | 0.497 | 0.528 | +0.86 |
+| 3 | playoff avg | 124 | -1.286 | 0.509 | 0.532 | +0.63 |
+| 3 | actual own | 124 | -1.286 | 0.514 | 0.532 | +0.51 |
 | 4 | playoff avg | 123 | -0.413 | 0.502 | 0.496 | -0.17 |
-| 4 | actual own | 123 | -0.413 | 0.504 | 0.496 | -0.24 |
-| 5 | playoff avg | 124 | 1.052 | 0.547 | 0.573 | +0.76 |
-| 5 | actual own | 124 | 1.052 | 0.553 | 0.573 | +0.57 |
+| 4 | actual own | 123 | -0.413 | 0.505 | 0.496 | -0.24 |
+| 5 | playoff avg | 124 | 1.052 | 0.545 | 0.573 | +0.79 |
+| 5 | actual own | 124 | 1.052 | 0.551 | 0.573 | +0.61 |
 
-**PASS**: Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2). predicted 0.397, actual 0.371, z = -0.75. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty.
+**PASS**: Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2). predicted 0.401, actual 0.371, z = -0.86. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty.
 
 **PASS**: QB EPA: P(win) increases with performance over the plotted range (spline). checked -20 to 40.
 
@@ -398,20 +456,20 @@ Threshold for 'materially': Brier ± 0.003, probabilities ± 3 pp, correlations 
 | Net points LOSO Brier, logistic | 0.168 | 0.166 | no | playoff-only; performance + own defense |
 | Net points LOSO Brier, logistic + spline | 0.168 | 0.167 | no | playoff-only; performance + own defense |
 | Net points LOSO Brier, probit | 0.168 | 0.167 | no | playoff-only; performance + own defense |
-| Net points LOSO Brier, margin | 0.167 | 0.166 | no | playoff-only; performance + own defense; full design 0.168 |
+| Net points LOSO Brier, margin | 0.167 | 0.166 | no | playoff-only; performance + own defense; full design 0.167 |
 | Residual margin SD after net points + own defense (playoff games) | ≈ 10.4 | 10.5 | no | QB EPA version 11.7; full model σ (all games) 9.0 / 9.9 |
-| P(win) at +10 EPA: playoff-average vs league-average own team | 71% vs 65% | 75.5% vs 67.2% | **yes** | average playoff opponent, neutral site |
-| P(win) at +26 net points: playoff-average vs league-average own team | 68% vs 61% | 69.7% vs 61.4% | no | average playoff opponent, neutral site |
+| P(win) at +10 EPA: playoff-average vs league-average own team | 71% vs 65% | 73.7% vs 65.8% | no | average playoff opponent, neutral site |
+| P(win) at +26 net points: playoff-average vs league-average own team | 68% vs 61% | 67.8% vs 60.2% | no | average playoff opponent, neutral site |
 | r(QB performance, own defense quality), QB EPA | 0.08 | -0.12 playoff / +0.02 all games | **yes** | defense quality = − points/EPA allowed rating; small either way |
 | r(QB performance, own defense quality), Net points | 0.03 | -0.05 playoff / +0.08 all games | **yes** | defense quality = − points/EPA allowed rating; small either way |
 | Own-team controls change the performance coefficient, QB EPA | 3–6% | 3.0% | no |  |
 | Own-team controls change the performance coefficient, Net points | 3–6% | 4.4% | no |  |
-| Leave Brady out, QB EPA: curve shift / his expected wins | ~0.5 pp / 0.15–0.25 | 0.51 pp / +0.14 | no | 47 games; expected wins 28.77 (all QBs) → 28.91 (without him) |
-| Leave Brady out, Net points: curve shift / his expected wins | ~0.5 pp / 0.15–0.25 | 0.21 pp / +0.03 | **yes** | 47 games; expected wins 28.86 (all QBs) → 28.89 (without him) |
+| Leave Brady out, QB EPA: curve shift / his expected wins | ~0.5 pp / 0.15–0.25 | 0.45 pp / +0.12 | no | 47 games; expected wins 28.52 (all QBs) → 28.65 (without him) |
+| Leave Brady out, Net points: curve shift / his expected wins | ~0.5 pp / 0.15–0.25 | 0.31 pp / +0.01 | **yes** | 47 games; expected wins 28.62 (all QBs) → 28.63 (without him) |
 
 ## 9. Leave-one-QB-out fits
 
 Every QB's numbers use a margin model refitted without any game in which he was his team's main QB (both teams' rows removed). Coefficients for every QB: `data/winprob_coefficients.csv`.
 
-- QB EPA: across 618 playoff team-games, P(win) from the QB's own leave-one-out model differs from the all-QB model by 0.09 pp on average (largest 0.87 pp); total expected wins 314.2 (all-QB model, in-sample) vs 314.4 (each QB's own LOQO model).
-- Net points: across 618 playoff team-games, P(win) from the QB's own leave-one-out model differs from the all-QB model by 0.07 pp on average (largest 0.33 pp); total expected wins 302.9 (all-QB model, in-sample) vs 303.0 (each QB's own LOQO model).
+- QB EPA: across 618 playoff team-games, P(win) from the QB's own leave-one-out model differs from the all-QB model by 0.10 pp on average (largest 0.86 pp); total expected wins 313.7 (all-QB model, in-sample) vs 313.8 (each QB's own LOQO model).
+- Net points: across 618 playoff team-games, P(win) from the QB's own leave-one-out model differs from the all-QB model by 0.08 pp on average (largest 0.39 pp); total expected wins 303.3 (all-QB model, in-sample) vs 303.3 (each QB's own LOQO model).

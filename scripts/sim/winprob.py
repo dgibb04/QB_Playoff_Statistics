@@ -143,8 +143,12 @@ def design(df, spec: Spec, override=None):
 # ------------------------------------------------------------------ fitting
 
 class MarginModel:
-    def __init__(self, spec):
+    """OLS margin model. sigma: residual SD of all training games. sigma_playoff (if set) replaces it
+    for playoff rows (spec section 4: playoff-specific spread; coefficients unchanged)."""
+
+    def __init__(self, spec, sigma_playoff=None):
         self.spec = spec
+        self.sigma_playoff = sigma_playoff
 
     def fit(self, df):
         X = design(df, self.spec)
@@ -158,8 +162,13 @@ class MarginModel:
     def margin(self, df, override=None):
         return design(df, self.spec, override).values @ self.beta
 
+    def sigmas(self, df):
+        if self.sigma_playoff is None or "playoff" not in df:
+            return np.full(len(df), self.sigma)
+        return np.where(np.asarray(df["playoff"]) == 1, self.sigma_playoff, self.sigma)
+
     def predict(self, df, override=None):
-        return norm.cdf(self.margin(df, override) / self.sigma)
+        return norm.cdf(self.margin(df, override) / self.sigmas(df))
 
     def coef(self):
         return dict(zip(self.columns, self.beta))
@@ -203,14 +212,17 @@ def override_controls(spec, baseline):
 
 # ------------------------------------------------------------------ validation helpers
 
-def loso_predict(df, spec, engine="margin", own="avg", baseline=None, train_mask=None):
-    """Leave-one-season-out P(win) for playoff rows. own='avg' sets controls to the playoff average."""
+def loso_predict(df, spec, engine="margin", own="avg", baseline=None, train_mask=None, sigma_playoff=None):
+    """Leave-one-season-out P(win) for playoff rows. own='avg' sets controls to the playoff average.
+    sigma_playoff: {season: playoff sigma estimated without that season} (margin engine only)."""
     post = df[df.playoff == 1]
     out = pd.Series(np.nan, index=post.index)
     train_mask = np.ones(len(df), bool) if train_mask is None else train_mask
     for s in sorted(post.season.unique()):
         tr = df[(df.season != s) & train_mask]
         model = (MarginModel if engine == "margin" else LogitModel)(spec).fit(tr)
+        if engine == "margin" and sigma_playoff is not None:
+            model.sigma_playoff = sigma_playoff[s]
         te = post[post.season == s]
         ov = override_controls(spec, baseline) if own == "avg" else None
         out.loc[te.index] = model.predict(te, ov)
@@ -290,6 +302,90 @@ def loqo_fits(df, spec, playoff_qbs):
     return fits
 
 
+# ------------------------------------------------------------------ playoff-specific sigma
+
+def loso_residuals(df, spec):
+    """Held-out (leave-one-season-out) predicted margins for every row, own team actual,
+    plus the fitted all-games sigma of each season's model."""
+    mu = np.empty(len(df))
+    sig = {}
+    for s in sorted(df.season.unique()):
+        te = (df.season == s).values
+        mod = MarginModel(spec).fit(df[~te])
+        mu[te] = mod.margin(df[te])
+        sig[s] = mod.sigma
+    return pd.DataFrame({"season": df.season.values, "game_id": df.game_id.values, "qb_id": df.qb_id.values,
+                         "playoff": df.playoff.values, "y": df.y.values, "margin": df.margin.values.astype(float),
+                         "mu": mu, "resid": df.margin.values - mu}, index=df.index), sig
+
+
+def rms(x):
+    x = np.asarray(x, float)
+    return float(np.sqrt(np.mean(x ** 2)))
+
+
+def sigma_from_outcomes(mu, y):
+    """One-parameter maximum-likelihood sigma: P(win) = Phi(mu / sigma) against actual results."""
+    from scipy.optimize import minimize_scalar
+    mu, y = np.asarray(mu, float), np.asarray(y, float)
+
+    def nll(log_s):
+        p = np.clip(norm.cdf(mu / np.exp(log_s)), 1e-12, 1 - 1e-12)
+        return -np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))
+    r = minimize_scalar(nll, bounds=(np.log(3), np.log(40)), method="bounded")
+    return float(np.exp(r.x))
+
+
+def variance_test(res):
+    """Squared held-out residuals on a playoff indicator, standard errors clustered by game."""
+    X = sm.add_constant(res.playoff.values.astype(float))
+    groups = pd.factorize(res.game_id)[0]
+    fit = sm.OLS(res.resid.values ** 2, X).fit(cov_type="cluster", cov_kwds={"groups": groups})
+    return dict(coef=float(fit.params[1]), se=float(fit.bse[1]), p=float(fit.pvalues[1]),
+                mean_sq_regular=float(fit.params[0]))
+
+
+def calibration_slope(p, y, groups):
+    """Logistic regression of actual results on predicted log-odds; slope with 95% CI (clustered by game)."""
+    p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
+    X = sm.add_constant(np.log(p / (1 - p)))
+    fit = sm.GLM(np.asarray(y, float), X, family=sm.families.Binomial()).fit(
+        cov_type="cluster", cov_kwds={"groups": pd.factorize(pd.Series(groups))[0]})
+    lo, hi = fit.conf_int()[1]
+    return dict(slope=float(fit.params[1]), lo=float(lo), hi=float(hi), intercept=float(fit.params[0]))
+
+
+def playoff_sigma_analysis(df, spec, baseline):
+    """Spec section 4: estimate sigma_playoff two ways, test it, and decide keep / drop."""
+    res, sig_fit = loso_residuals(df, spec)
+    po = res[res.playoff == 1]
+    reg = res[res.playoff == 0]
+    a = rms(po.resid)
+    b = sigma_from_outcomes(po.mu, po.y)
+    # held out by season: each season's sigma_playoff from the other seasons' playoff residuals
+    a_by = {s: rms(po.resid[po.season != s]) for s in po.season.unique()}
+    b_by = {s: sigma_from_outcomes(po.mu[po.season != s], po.y[po.season != s]) for s in po.season.unique()}
+    vt = variance_test(res)
+    post = df[df.playoff == 1]
+    before = loso_predict(df, spec, "margin", own="avg", baseline=baseline)
+    after = loso_predict(df, spec, "margin", own="avg", baseline=baseline, sigma_playoff=a_by)
+    br_before, br_after = brier(before, post.y), brier(after, post.y)
+    kept = (vt["p"] < KEEP_P) and (br_after <= br_before)
+    return dict(sigma_a=a, sigma_b=b, rel_diff=abs(b - a) / a, agree=abs(b - a) / a <= 0.10,
+                sigma_all_games=float(np.mean(list(sig_fit.values()))), regular_rms=rms(reg.resid),
+                a_by_season={int(k): v for k, v in a_by.items()}, b_by_season={int(k): v for k, v in b_by.items()},
+                variance_test=vt, brier_before=br_before, brier_after=br_after, kept=bool(kept),
+                p_before=before, p_after=after, residuals=po)
+
+
+def summarise_predictions(p, post):
+    """Calibration table, HL, calibration slope, Brier and expected wins for one prediction set."""
+    cal, hl = calibration(p.values, post.y.values)
+    sd = float(np.sqrt((p * (1 - p)).sum()))
+    return dict(calibration=cal, hl=hl, slope=calibration_slope(p.values, post.y.values, post.game_id.values),
+                brier=brier(p, post.y), expected=float(p.sum()), actual=float(post.y.sum()), sd=sd)
+
+
 # ------------------------------------------------------------------ phase 2 driver
 
 def _quick_test_style(post, col, def_col):
@@ -341,9 +437,22 @@ def run_phase2(tg, ratings, playoff, log=None):
         spec.knots = knots
         R = dict(spec=spec, steps=steps, knots=knots)
 
-        # leave-one-season-out predictions for playoff games
-        p_m = loso_predict(df, spec, "margin", own="avg", baseline=base["playoff_avg"])
-        p_m_own = loso_predict(df, spec, "margin", own="actual")
+        # playoff-specific sigma (coefficients unchanged)
+        SP = playoff_sigma_analysis(df, spec, base["playoff_avg"])
+        R["sigma_playoff"] = SP
+        sp_by = SP["a_by_season"] if SP["kept"] else None
+        sp_full = SP["sigma_a"] if SP["kept"] else None
+        if log:
+            log(f"  {metric}: sigma_playoff (a) {SP['sigma_a']:.2f}, (b) {SP['sigma_b']:.2f}, variance p = "
+                f"{SP['variance_test']['p']:.3g}, Brier {SP['brier_before']:.4f} -> {SP['brier_after']:.4f}: "
+                f"{'keep' if SP['kept'] else 'drop'}")
+        post_m = post.copy()
+        R["before"] = summarise_predictions(SP["p_before"], post_m)
+        R["after"] = summarise_predictions(SP["p_after"], post_m)
+
+        # leave-one-season-out predictions for playoff games (production setting)
+        p_m = loso_predict(df, spec, "margin", own="avg", baseline=base["playoff_avg"], sigma_playoff=sp_by)
+        p_m_own = loso_predict(df, spec, "margin", own="actual", sigma_playoff=sp_by)
         p_l = loso_predict(df, spec, "logit", own="avg", baseline=base["playoff_avg"])
         bcol = "qb_epa_era" if metric == "epa" else "net_points_era_main"
         p_b = loso_buckets(post, bcol, m["edges"])
@@ -396,7 +505,7 @@ def run_phase2(tg, ratings, playoff, log=None):
         R["by_opp_def"] = pd.DataFrame(rows)
 
         # full-data fits
-        full = MarginModel(spec).fit(df)
+        full = MarginModel(spec, sigma_playoff=sp_full).fit(df)
         logit_full = LogitModel(spec).fit(df)
         R["full"] = full
         R["logit_full"] = logit_full
@@ -423,6 +532,11 @@ def run_phase2(tg, ratings, playoff, log=None):
 
         # leave-one-QB-out
         loqo = loqo_fits(df, spec, playoff_qbs)
+        if SP["kept"]:
+            # each QB's sigma_playoff also leaves out his own playoff games
+            rp = SP["residuals"]
+            for qb_id, mod in loqo.items():
+                mod.sigma_playoff = rms(rp.resid[rp.qb_id != qb_id])
         ov = override_controls(spec, base["playoff_avg"])
         p_loqo = pd.Series(np.nan, index=post.index)
         p_full = pd.Series(full.predict(post, ov), index=post.index)
@@ -432,9 +546,10 @@ def run_phase2(tg, ratings, playoff, log=None):
                 p_loqo.loc[idx] = mod.predict(post.loc[idx], ov)
             for t, v in mod.coef().items():
                 coef_rows.append(dict(metric=metric, fit="loqo", qb_id=qb_id, qb=names.get(qb_id, ""), term=t,
-                                      coef=v, sigma=mod.sigma))
+                                      coef=v, sigma=mod.sigma, sigma_playoff=mod.sigma_playoff))
         for t, v in full.coef().items():
-            coef_rows.append(dict(metric=metric, fit="full", qb_id="", qb="", term=t, coef=v, sigma=full.sigma))
+            coef_rows.append(dict(metric=metric, fit="full", qb_id="", qb="", term=t, coef=v, sigma=full.sigma,
+                                  sigma_playoff=full.sigma_playoff))
         R["loqo_shift"] = (p_loqo - p_full)
         brady = "00-0019596"
         if brady in loqo:
@@ -468,12 +583,15 @@ def write_outputs(results, data_dir="data"):
         R = results[metric]
         model["metrics"][metric] = dict(
             terms=R["full"].columns, spec=R["spec"].describe(), knots=R["knots"],
-            margin_coef=R["full"].coef(), sigma=R["full"].sigma, logit_coef=R["logit_full"].coef(),
+            margin_coef=R["full"].coef(), sigma=R["full"].sigma, sigma_playoff=R["full"].sigma_playoff,
+            sigma_playoff_estimates={k: R["sigma_playoff"][k] for k in ("sigma_a", "sigma_b", "rel_diff", "kept")},
+            logit_coef=R["logit_full"].coef(),
             selection=[{k: v for k, v in s.items() if k != "coefs"} for s in R["steps"]])
     with open(f"{data_dir}/winprob_model.json", "w") as f:
         json.dump(model, f, indent=1, default=float)
     c = results["coefficients"].copy()
     c["coef"] = c.coef.round(6)
     c["sigma"] = c.sigma.round(4)
+    c["sigma_playoff"] = c.sigma_playoff.astype(float).round(4)
     c.to_csv(f"{data_dir}/winprob_coefficients.csv", index=False)
     results["predictions"].to_csv(f"{data_dir}/winprob_playoff_predictions.csv", index=False)

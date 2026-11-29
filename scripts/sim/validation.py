@@ -325,15 +325,17 @@ def section_winprob(rep: Report, R):
     for t in allterms:
         coef_rows.append({"term": labels.get(t, t), "QB EPA": f"{ce[t]:+.3f}" if t in ce else "—",
                           "Net points": f"{cn[t]:+.3f}" if t in cn else "—"})
-    coef_rows.append({"term": "residual SD σ (all training games)", "QB EPA": f"{E['full'].sigma:.2f}",
-                      "Net points": f"{N['full'].sigma:.2f}"})
+    coef_rows.append({"term": "residual SD σ (all training games; regular-season predictions)",
+                      "QB EPA": f"{E['full'].sigma:.2f}", "Net points": f"{N['full'].sigma:.2f}"})
+    fmt_sp = lambda X: f"{X['full'].sigma_playoff:.2f}" if X["full"].sigma_playoff else "not used"  # noqa: E731
+    coef_rows.append({"term": "σ_playoff (playoff predictions; section 7)", "QB EPA": fmt_sp(E), "Net points": fmt_sp(N)})
     b = R["baselines"]
     base_rows = [{"control": labels.get(c, c), "average playoff team": f"{b['playoff_avg'][c]:+.2f}",
                   "league average": f"{b['league_avg'][c]:+.2f}"}
                  for c in ["own_def_epa_pg", "own_st_epa_pg", "own_run_epa_pg", "own_def_pts_pg",
                            "opp_off_epa_pg", "opp_off_pts_pg"]]
     body = [
-        f"Margin model (OLS on final point margin; P(win) = Φ(margin / σ)), trained on {R['n_train']:,} "
+        f"Margin model (OLS on final point margin; P(win) = Φ(margin / σ), with σ_playoff for playoff games), trained on {R['n_train']:,} "
         f"team-games ({nt.get('REG', 0):,} regular season, {nt.get('POST', 0)} playoff), 1999–latest. "
         "Performance is the era-adjusted **team** game total (team QB EPA over every QB who dropped back; team "
         "net points). QB identity, opponent defense and (unless kept) round are not inputs.",
@@ -371,27 +373,75 @@ def section_winprob(rep: Report, R):
     body.append("\nThe production setting is *own team = average playoff team*; *own team actual* is shown "
                 "for reference only (it uses information the QB-only outputs deliberately set aside).")
 
-    # calibration
-    for metric, X in (("QB EPA", E), ("Net points", N)):
-        t = X["calibration"].copy()
-        p_hl = 1 - chi2.cdf(X["hl"], len(t) - 2)
-        body += [f"\n**Calibration, {metric}** (LOSO, own team = playoff average; z = (wins − expected) / SD):\n",
-                 md_table(t.rename(columns={"exp_wins": "expected wins"}),
-                          {"predicted": ".3f", "actual": ".3f", "expected wins": ".1f", "wins": ".0f", "z": "+.2f"}),
-                 "\n" + rep.check(f"{metric}: calibration by probability band (Hosmer–Lemeshow, {len(t)} bands, "
-                                   f"df = {len(t) - 2}, p ≥ 0.05)", p_hl >= 0.05,
-                                   f"HL = {X['hl']:.1f}, p = {p_hl:.3f}.")]
-    sp = [{"metric": lab, "fitted σ (LOSO mean)": f"{X['spread']['sigma_mean_loso']:.2f}",
-           "regular-season residual SD": f"{X['spread']['regular_season_resid_sd']:.2f}",
-           "held-out playoff residual SD": f"{X['spread']['playoff_loso_resid_sd']:.2f}",
-           "ratio": f"{X['spread']['playoff_loso_resid_sd'] / X['spread']['sigma_mean_loso']:.2f}",
-           "playoff residual mean": f"{X['spread']['playoff_resid_mean']:+.2f}"} for lab, X in (("QB EPA", E), ("Net points", N))]
-    body += ["\n**Spread diagnostic.** The miscalibration pattern is over-confidence: the 0.8–0.9 band "
-             "wins less often than predicted and the low bands more often. Held-out playoff margins are more "
-             "spread out than the σ fitted on all games, by about 10% in both metrics, while the mean "
-             "residual is near zero (the playoff-indicator test checks the mean and slope, not the spread):\n",
-             md_table(pd.DataFrame(sp)),
-             "\nNot tuned: a playoff-specific σ (or another fix) is a design change to discuss."]
+    # playoff-specific sigma
+    sig_rows, ba_rows = [], []
+    for lab, X in (("QB EPA", E), ("Net points", N)):
+        SP = X["sigma_playoff"]
+        vt = SP["variance_test"]
+        sig_rows.append({"metric": lab, "σ all games (fitted)": f"{SP['sigma_all_games']:.2f}",
+                         "regular season, held-out RMS": f"{SP['regular_rms']:.2f}",
+                         "(a) σ_playoff from margins": f"**{SP['sigma_a']:.2f}**",
+                         "(b) σ_playoff from outcomes": f"{SP['sigma_b']:.2f}",
+                         "(b) vs (a)": f"{SP['rel_diff']:.1%}",
+                         "variance test: Δ mean sq. residual (p)": f"{vt['coef']:+.1f} ({vt['p']:.3g})",
+                         "playoff Brier before → after": f"{SP['brier_before']:.4f} → {SP['brier_after']:.4f}",
+                         "kept": "yes" if SP["kept"] else "no"})
+        for when in ("before", "after"):
+            Y = X[when]
+            sl = Y["slope"]
+            ba_rows.append({"metric": lab, "σ for playoff games": "all-games σ" if when == "before" else "σ_playoff (a)",
+                            "Brier": f"{Y['brier']:.4f}",
+                            "calibration slope [95% CI]": f"{sl['slope']:.3f} [{sl['lo']:.3f}, {sl['hi']:.3f}]",
+                            "Hosmer–Lemeshow (p)": f"{Y['hl']:.1f} ({1 - chi2.cdf(Y['hl'], len(Y['calibration']) - 2):.3f})",
+                            "expected vs actual wins": f"{Y['expected']:.1f} vs {Y['actual']:.0f} (SD {Y['sd']:.1f})"})
+    body += [
+        "\n**Playoff-specific spread, σ_playoff** (spec section 4). The first phase 2 run failed net-points "
+        "calibration (Hosmer–Lemeshow p = 0.027) with an over-confident pattern: held-out playoff margins are more "
+        "spread out than the σ fitted on all games, while their mean residual is near zero. Decision: keep the "
+        "fitted coefficients (predicted margin μ) and use a separate σ for playoff games only, "
+        "P(win) = Φ(μ / σ_playoff).",
+        "- (a) **from margins** (primary): root-mean-square of playoff margins around leave-one-season-out "
+        "predicted margins (own team actual, so the residual is the model's error).",
+        "- (b) **from outcomes**: the σ maximising the likelihood of the actual playoff results given the same "
+        "held-out predicted margins (one parameter).",
+        "- Use (a) unless (a) and (b) differ by more than 10%. Keep σ_playoff only if a variance test (squared "
+        "held-out residuals on a playoff indicator, standard errors clustered by game) gives p < 0.05 **and** "
+        "the held-out playoff Brier does not get worse; each metric tested separately. For validation, each "
+        "season's σ_playoff is estimated without that season's games (nested hold-out), and each QB's "
+        "leave-one-QB-out σ_playoff without his own playoff games.\n",
+        md_table(pd.DataFrame(sig_rows)),
+    ]
+    for lab, X in (("QB EPA", E), ("Net points", N)):
+        SP = X["sigma_playoff"]
+        body.append("\n" + rep.check(f"{lab}: σ_playoff estimates (a) and (b) agree within 10%", SP["agree"],
+                                      f"{SP['sigma_a']:.2f} vs {SP['sigma_b']:.2f} ({SP['rel_diff']:.1%})."))
+    kept = [X["sigma_playoff"]["kept"] for X in (E, N)]
+    body.append("\n" + rep.check("σ_playoff decision is the same for both metrics", kept[0] == kept[1],
+                                  f"QB EPA: {'kept' if kept[0] else 'dropped'}; net points: {'kept' if kept[1] else 'dropped'}."))
+    lo_hi = {lab: (min(X["sigma_playoff"]["a_by_season"].values()), max(X["sigma_playoff"]["a_by_season"].values()))
+             for lab, X in (("QB EPA", E), ("Net points", N))}
+    body.append(f"\nHeld-out σ_playoff by season ranges {lo_hi['QB EPA'][0]:.2f}–{lo_hi['QB EPA'][1]:.2f} (QB EPA) "
+                f"and {lo_hi['Net points'][0]:.2f}–{lo_hi['Net points'][1]:.2f} (net points). "
+                "σ_playoff is used for every playoff prediction from here on, including simulated rounds.")
+    body += ["\n**Before vs after** (leave-one-season-out, 618 playoff team-games, own team = playoff average). "
+             "Calibration slope: logistic regression of actual results on the predicted log-odds (standard errors "
+             "clustered by game); 1 = well calibrated, below 1 = over-confident:\n",
+             md_table(pd.DataFrame(ba_rows))]
+    for lab, X in (("QB EPA", E), ("Net points", N)):
+        for when, title in (("before", "before (all-games σ)"), ("after", "after (σ_playoff)")):
+            t = X[when]["calibration"]
+            body += [f"\n**Calibration, {lab}, {title}** (z = (wins − expected) / SD):\n",
+                     md_table(t.rename(columns={"exp_wins": "expected wins"}),
+                              {"predicted": ".3f", "actual": ".3f", "expected wins": ".1f", "wins": ".0f", "z": "+.2f"})]
+    for lab, X in (("QB EPA", E), ("Net points", N)):
+        Y = X["after"] if X["sigma_playoff"]["kept"] else X["before"]
+        p_hl = 1 - chi2.cdf(Y["hl"], len(Y["calibration"]) - 2)
+        sl = Y["slope"]
+        body.append("\n" + rep.check(f"{lab}: calibration slope, 95% CI includes 1", sl["lo"] <= 1 <= sl["hi"],
+                                      f"{sl['slope']:.3f} [{sl['lo']:.3f}, {sl['hi']:.3f}]."))
+        body.append("\n" + rep.check(f"{lab}: calibration by probability band (Hosmer–Lemeshow, "
+                                      f"{len(Y['calibration'])} bands, df = {len(Y['calibration']) - 2}, p ≥ 0.05)",
+                                      p_hl >= 0.05, f"HL = {Y['hl']:.1f}, p = {p_hl:.3f}."))
 
     # expected wins
     for metric, X in (("QB EPA", E), ("Net points", N)):

@@ -47,10 +47,16 @@ Purpose: P(win | QB performance, opponent, site), with the QB's own team set to 
 - **Control baseline = average playoff team, not league average.** *(quick test)* With league-average own defense, P(win) at +10 QB EPA drops from 71% to 65% and at 26 net points from 68% to 61%, because playoff teams' defenses average ~2–3 pts/game better than the league.
   - *(quick test)* QB performance barely correlates with own defense quality (r = 0.08 EPA, 0.03 net points); the control changes the QB coefficient by only 3–6%, but it makes the baseline explicit and enables a later "with his real defense" variant.
 - **Leave-one-QB-out:** when producing any number for a QB, use a win model fitted **without that QB's games**, so he's judged against a curve he didn't help build. *(quick test: removing Brady's games moved the curve ~0.5 pp and his expected wins by 0.15–0.25.)*
+- **Playoff-specific spread (decision, phase 2 review).** The first build failed net-points calibration (Hosmer–Lemeshow p = 0.027) because held-out playoff margins are ~10% more spread out than the all-games σ, with mean residual ≈ 0. The fitted coefficients (predicted margin μ) are kept as they are and playoff games use their own σ: P(win) = Φ(μ / σ_playoff).
+  - σ_playoff estimated two ways per metric: (a) **from margins** (primary): residual RMS of playoff margins around leave-one-season-out predictions; (b) **from outcomes**: one-parameter maximum-likelihood σ for the actual playoff results given the held-out predicted margins. Use (a) unless they differ by more than 10%; if they do, report and stop (don't pick one).
+  - Keep σ_playoff for a metric only if a variance test (playoff vs regular-season held-out residuals, clustered by game) gives p < 0.05 **and** held-out playoff Brier doesn't get worse; each metric tested separately. If it's kept for one metric but not the other, report and stop.
+  - If kept, σ_playoff is used for every playoff prediction, including simulated rounds (section 8). In validation each season's σ_playoff is estimated without that season (nested hold-out); in leave-one-QB-out fits, without his own playoff games.
+- **Optional terms (criterion, phase 2):** keep a term (playoff indicator, round, spline) only if its cluster-robust Wald test (clusters = games) has p < 0.05 **and** it does not worsen the leave-one-season-out playoff Brier score.
 - **Validation (must pass before use):**
   - Leave-one-season-out predictions for playoff games; calibration by probability band.
   - Must beat the current bucket method (field win % by bucket) on playoff Brier score; if not, report it and keep buckets.
   - With own team at playoff average, total expected wins across all QBs ≈ actual wins.
+  - **Pass criteria (phase 2):** beat buckets on leave-one-season-out playoff Brier; calibration slope (actual results regressed on held-out predicted log-odds, clustered by game) with a 95% CI that includes 1, reported with Hosmer–Lemeshow (10 bands, df = 8, pass at p ≥ 0.05); total expected wins within 2 SD of actual (SD = √Σp(1−p)); logistic cross-check agrees with the margin model (Brier gap ≤ 0.002 and mean |Δp| ≤ 2 pp); games against the strongest-defense quintile not under-predicted (z < 2; if they are, revisit the ridge penalty on defensive ratings).
 
 ## 5. What "performance" means
 
