@@ -11,10 +11,14 @@ const html = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8')
   .replace(/<script src="app\.js(?:\?[^"]*)?"[^>]*><\/script>/, '');
 const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://example.test/QB_Playoff_Statistics/' });
 const { window } = dom;
+const stylesheet = window.document.createElement('style');
+stylesheet.textContent = fs.readFileSync(path.join(SITE, 'style.css'), 'utf8');
+window.document.head.append(stylesheet);
 const errors = [];
 window.addEventListener('error', (e) => errors.push(e.message));
 window.d3 = require('d3');
 const json = fs.readFileSync(path.join(SITE, 'data/playoff_qb_games.json'), 'utf8');
+const boxScores = fs.readFileSync(path.join(SITE, 'data/qb_boxscores.json'), 'utf8');
 const profiles = fs.readFileSync(path.join(SITE, 'data/qb_profiles.json'), 'utf8');
 const simJson = { bracket: fs.readFileSync(path.join(SITE, 'data/simulation_bracket.json'), 'utf8'),
   pool: fs.readFileSync(path.join(SITE, 'data/simulation_pool.json'), 'utf8') };
@@ -24,7 +28,7 @@ window.fetch = async (url) => {
   const u = String(url);
   const v = u.includes('simulation_bracket') ? 'bracket' : u.includes('simulation_pool') ? 'pool' : null;
   if (u.includes('simulation') && !v) return { ok: false, status: 404, json: async () => ({}) };
-  return { ok: true, json: async () => JSON.parse(v ? simJson[v] : u.includes('qb_profiles') ? profiles : json) };
+  return { ok: true, json: async () => JSON.parse(v ? simJson[v] : u.includes('qb_profiles') ? profiles : u.includes('qb_boxscores') ? boxScores : json) };
 };
 Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get() { return 900; } });
 window.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
@@ -166,6 +170,10 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
     for (const [k, t] of Object.entries(sim.meta.totals)) if (!(Number.isFinite(t) && t >= 0)) fails.push(`${v} total ${k} not finite/non-negative`);
   }
   $('#nav-titles').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  expect('keyboard opens glossary', $('#tab-glossary').hidden, false);
+  expect('glossary hides analysis filters', window.getComputedStyle($('#filters')).display, 'none');
+  expect('glossary contains metric definitions', $('#tab-glossary').textContent.includes('Net points'), true);
+  $('#nav-glossary').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   expect('keyboard wraps to buckets', $('#tab-buckets').hidden, false);
   expect('all performance metrics restored', $('#metric').options.length, 4);
   $('#view-range').click(); change('from', '2003'); change('to', '2004');
@@ -191,11 +199,27 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   expect('game log has rows', $('#log tbody tr').cells.length > 1, true);
   expect('all QB log spans more than two QBs', new Set([...$('#log tbody').rows].map((r) => r.cells[0].textContent)).size > 2, true);
   expect('game log shows both metrics', $('#metric-filter').hidden, true);
+  expect('standard stats start collapsed', $('#boxscores').open, false);
+  expect('performance log precedes standard stats', $('#gamelog').nextElementSibling.id, 'boxscores');
+  expect('box scores are loaded on demand', fetched.some((u) => u.includes('qb_boxscores')), false);
+  $('#boxscores').open = true;
+  await sleep(10);
+  expect('box score and game log cover the same single-season games', $('#boxscore-log tbody').rows.length, $('#log tbody').rows.length);
+  change('qbs', 'one'); change('qbA', 'J.Allen'); change('from', '2022');
+  const allenBox = [...$('#boxscore-log tbody').rows].find((r) => r.cells[3].textContent === 'MIA');
+  expect('Allen vs Miami passing line', [...allenBox.cells].slice(5, 10).map((c) => c.textContent), ['23', '39', '352', '3', '2']);
+  expect('Allen vs Miami passing rates', [...allenBox.cells].slice(-4).map((c) => c.textContent), ['59.0%', '7.7%', '5.1%', '15.2%']);
+  expect('Allen two-game averages', [...$('#boxscore-summary tbody tr').cells].slice(0, 2).map((c) => c.textContent), ['J.Allen', '2']);
   $('#view-single').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
   expect('keyboard selects QB profile workspace', $('#view-one').getAttribute('aria-selected'), 'true');
   expect('profile shows one QB selector', $('#qbB-filter').hidden, true);
   $('#view-all').click();
   expect('all-QB workspace hides player selectors', $('#qbA-filter').hidden, true);
+  expect('all-QB workspace hides the bios', window.getComputedStyle($('#qb-profiles')).display, 'none');
+  $('#view-compare').click();
+  expect('returning to comparison shows the bios', window.getComputedStyle($('#qb-profiles')).display, 'grid');
+  expect('analysis navigation precedes filters and bios',
+    [...$('#workspace-panel').children].slice(0, 3).map((el) => el.id), ['analysis-tabs', 'filters', 'qb-profiles']);
   console.log('titles leaderboard rows (min games 3):', Object.keys(combos).length, 'combinations,', JSON.stringify([...new Set(Object.values(combos))]), 'rows each');
   console.log('hash:', window.location.hash);
   console.log('leaderboard rows by metric:', JSON.stringify(counts));

@@ -93,7 +93,7 @@ The URL captures the selected view, quarterbacks, and filters. Open QB profile, 
 - **Wins vs losses:** averages, pick-sixes, tier shares and best/worst games, split by result.
 
 **Game log tab**
-- Sortable game results with raw and era-adjusted values for both net points and QB EPA.
+- Sortable raw and era-adjusted net points and QB EPA, with conventional passing and rushing box scores, per-game averages, and passing rates in a collapsed section.
 
 **Expected wins tab**
 - Per-bucket actual vs expected wins and win %, with totals.
@@ -105,6 +105,8 @@ The URL captures the selected view, quarterbacks, and filters. Open QB profile, 
 - A single season or year range shows the matching playoff runs. All seasons also offers the career leaderboard.
 - The career leaderboard is sorted by **schedule-adjusted expected win %** (each game restated against an average playoff defense, neutral site), with as-played and actual win %, wins over expected, expected and actual titles, and the chance of at least his actual titles.
 - The “How to interpret the simulation” section covers limitations: not separated from receivers / line / scheme; the playoff gap doesn't repeat (playoff self describes, season form predicts); opponents drawn from a pool rather than that season's bracket; own team set to an average playoff team; independent simulations can yield expected-title totals that differ from the number of seasons.
+
+The **Glossary** tab explains the stats, era adjustments, win model, and simulation settings.
 
 ---
 
@@ -147,6 +149,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/build_playoff_qb_logs.py            # defaults to 1999 → latest completed season
 python scripts/build_qb_profiles.py                # refresh profile metadata from nflverse
+python scripts/build_qb_boxscores.py               # match nflverse box scores to playoff QB-games
 
 # expected-titles simulation (~1 minute): writes docs/validation.md, data/winprob_*, data/projections.csv,
 # data/simulation_*.csv and site/data/simulation_{bracket,pool}.json; exits non-zero only on a hard failure

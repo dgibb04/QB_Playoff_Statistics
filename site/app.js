@@ -45,12 +45,12 @@
   let SEASONS = [1999, 1999];
   const S = { qbs: null, period: null, qbA: 'P.Manning', qbB: 'T.Brady', round: '', from: null, to: null, result: '', metric: 'net', min: 5, seasonMin: 1, tab: 'tab-buckets',
     mode: 'A', proj: 'playoff_self', opp: 'bracket' };
-  const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: null,
+  const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: null, box: null,
     tboard: { key: 'adj', dir: -1 } };
   const MODES = ['A', 'B'];
   const PROJS = ['playoff_self', 'season_form', 'own_games'];
   const OPPS = ['bracket', 'pool'];
-  const TABS = ['tab-buckets', 'tab-rankings', 'tab-log', 'tab-xwins', 'tab-titles'];
+  const TABS = ['tab-buckets', 'tab-rankings', 'tab-log', 'tab-xwins', 'tab-titles', 'tab-glossary'];
 
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
@@ -384,15 +384,85 @@
     }));
   }
 
-  function renderLog(p) {
+  function logGames(p) {
     const qbs = [p.qbA, p.qbB].filter((q) => q && q !== FIELD);
-    const base = (a, b) => qbs.indexOf(a.qb) - qbs.indexOf(b.qb) || a.season - b.season || a.round_num - b.round_num;
-    const s = sorts.log;
-    const cmp = !s ? base : (a, b) => {
-      const c = s.key === 'qb' || s.key === 'result' ? d3.ascending(a[s.key], b[s.key]) : d3.ascending(a[s.key], b[s.key]);
-      return c * s.dir || base(a, b);
+    const all = p.qbs === 'all' || (!qbs.length && p.qbA === FIELD);
+    return ROWS.filter((r) => (all || qbs.includes(r.qb)) && inScope(r, p) && inResult(r, p.result))
+      .sort((a, b) => qbs.indexOf(a.qb) - qbs.indexOf(b.qb) || a.season - b.season || a.round_num - b.round_num);
+  }
+
+  let boxScores;
+  let boxRequest;
+  const boxKey = (game) => `${game.game_id}|${game.qb_id}`;
+  const BOX_STATS = [
+    ['Cmp', 'completions'], ['Att', 'attempts'], ['Pass yds', 'passing_yards'], ['Pass TD', 'passing_tds'],
+    ['INT', 'passing_interceptions'], ['Sacks', 'sacks_suffered'], ['Carries', 'carries'],
+    ['Rush yds', 'rushing_yards'], ['Rush TD', 'rushing_tds'], ['Fum lost', 'fumbles_lost'],
+  ];
+
+  const BOX_RATES = [
+    ['Cmp %', 'completion_pct'], ['Pass TD %', 'passing_td_pct'], ['INT %', 'interception_pct'], ['Sack %', 'sack_pct'],
+  ];
+
+  function boxRates(attempts, completions, touchdowns, interceptions, sacks) {
+    const pctOf = (count, total) => total ? 100 * count / total : null;
+    return {
+      completion_pct: pctOf(completions, attempts),
+      passing_td_pct: pctOf(touchdowns, attempts),
+      interception_pct: pctOf(interceptions, attempts),
+      sack_pct: pctOf(sacks, attempts + sacks),
     };
-    const rows = ROWS.filter((r) => (p.qbs === 'all' || (!qbs.length && p.qbA === FIELD) || qbs.includes(r.qb)) && inScope(r, p) && inResult(r, p.result)).sort(cmp);
+  }
+
+  function renderBoxScores(p, games) {
+    const status = $('#boxscore-status');
+    if (!boxRequest) {
+      status.textContent = 'Loading box scores…';
+      boxRequest = fetch('data/qb_boxscores.json', { cache: 'no-cache' })
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((data) => {
+          boxScores = new Map(data.map((row) => [boxKey(row), row]));
+          if (S.tab === 'tab-log') render();
+        })
+        .catch(() => { status.textContent = 'Box scores are unavailable.'; });
+    }
+    if (!boxScores) return;
+    const rows = games.map((game) => {
+      const box = boxScores.get(boxKey(game));
+      if (!box) return game;
+      const rates = boxRates(box.attempts, box.completions, box.passing_tds, box.passing_interceptions, box.sacks_suffered);
+      return { ...game, ...box, ...rates, fumbles_lost: box.sack_fumbles_lost + box.rushing_fumbles_lost };
+    });
+    const covered = rows.filter((row) => boxScores.has(boxKey(row)));
+    status.textContent = covered.length === rows.length ? '' : `Box scores available for ${covered.length} of ${rows.length} games.`;
+    const groups = p.qbs === 'all' || (p.qbA === FIELD && !p.qbB) ? [[FIELD, covered]] : d3.groups(covered, (r) => r.qb);
+    const summary = groups.filter(([, group]) => group.length).map(([qb, group]) => {
+      const total = (key) => d3.sum(group, (r) => r[key]);
+      const att = total('attempts');
+      const rates = boxRates(att, total('completions'), total('passing_tds'), total('passing_interceptions'), total('sacks_suffered'));
+      return { cells: [cell(qbName(qb), 'l'), cell(group.length),
+        ...BOX_RATES.map(([, key]) => cell(fmtPct(rates[key]))), cell(fmtNum(att ? total('passing_yards') / att : null, 2)),
+        ...BOX_STATS.map(([, key]) => cell(fmtNum(d3.mean(group, (r) => r[key]))))] };
+    });
+    table($('#boxscore-summary'), [{ label: 'QB', cls: 'l' }, { label: 'Games' }, ...BOX_RATES.map(([label]) => ({ label })), { label: 'Yds/att' },
+      ...BOX_STATS.map(([label]) => ({ label: `${label}/game` }))], summary, { empty: 'No box scores for these filters.' });
+    const sorted = sorts.box ? sortRows(rows, sorts.box, ['qb', 'result']) : rows;
+    table($('#boxscore-log'), [
+      { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'Season', sort: 'season' }, { label: 'Round', cls: 'l', sort: 'round_num' },
+      { label: 'Opp', cls: 'l' }, { label: 'Result', cls: 'l', sort: 'result' },
+      ...[...BOX_STATS, ...BOX_RATES].map(([label, key]) => ({ label, sort: key })),
+    ], sorted.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.season), cell(r.round, 'l'), cell(r.opponent, 'l'),
+      cell(r.result, 'l'), ...BOX_STATS.map(([, key]) => cell(r[key] ?? '—')), ...BOX_RATES.map(([, key]) => cell(fmtPct(r[key])))] })),
+    { onSort: (key) => toggleSort('box', key, key === 'qb' || key === 'result'), empty: 'No games for these QBs with these filters.' });
+  }
+
+  function renderLog(p) {
+    const games = logGames(p);
+    if ($('#boxscores').open) renderBoxScores(p, games);
+    const rows = sorts.log ? sortRows(games, sorts.log, ['qb', 'result']) : games;
     table($('#log'), [
       { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'Season', sort: 'season' }, { label: 'Round', cls: 'l', sort: 'round_num' }, { label: 'Opp', cls: 'l' },
       { label: 'Result', cls: 'l', sort: 'result' }, { label: 'Pts', sort: 'team_points' }, { label: 'Opp pts', sort: 'opp_points' }, { label: 'Def/ST pts' },
@@ -461,6 +531,7 @@
     $('#from').value = String(S.from); $('#to').value = String(S.to);
     $$('.js-min').forEach((el) => { el.value = String(S.period === 'all' ? S.min : S.seasonMin); });
     const titles = S.tab === 'tab-titles';
+    $('#filters').hidden = S.tab === 'tab-glossary';
     $('#qbs').value = S.qbs;
     const workspace = S.period === 'all' ? S.qbs : S.period;
     const panel = $('#workspace-panel');
@@ -489,7 +560,7 @@
 
   function renderProfiles(p) {
     const section = $('#qb-profiles');
-    const names = p.period === 'all' ? [p.qbA, p.qbB].filter((qb) => qb && qb !== FIELD) : [];
+    const names = p.period === 'all' && p.tab !== 'tab-glossary' ? [p.qbA, p.qbB].filter((qb) => qb && qb !== FIELD) : [];
     section.hidden = !names.length;
     if (!names.length) return;
     if (!profileRequest) {
@@ -555,7 +626,7 @@
     else if (S.tab === 'tab-rankings') { renderLeader(p); renderSplits(p); }
     else if (S.tab === 'tab-log') renderLog(p);
     else if (S.tab === 'tab-xwins') renderX(p);
-    else renderTitles(p);
+    else if (S.tab === 'tab-titles') renderTitles(p);
     writeHash();
   }
 
@@ -712,6 +783,9 @@
       if (!playersByName.has(row.qb)) playersByName.set(row.qb, { id: row.qb_id, teams: new Set() });
       playersByName.get(row.qb).teams.add(row.team);
     }
+    $('#boxscores').addEventListener('toggle', (e) => {
+      if (e.target.open && S.tab === 'tab-log') render();
+    });
     const counts = d3.rollups(ROWS, (v) => v.length, (r) => r.qb).sort((a, b) => b[1] - a[1] || d3.ascending(a[0], b[0]));
     const opts = counts.map(([qb, n]) => new Option(`${qb} (${n})`, qb));
     $('#qbA').replaceChildren(new Option('All QBs (field)', FIELD), ...opts.map((o) => o.cloneNode(true)));

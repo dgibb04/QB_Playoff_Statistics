@@ -47,7 +47,6 @@ select { font: inherit; font-size: 14px; color: var(--fg); background: var(--pan
 .pq-tabbtn { font: inherit; background: none; border: none; cursor: pointer; padding: 8px 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .pq-tabbtn[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
 .pq-tab { display: flex; flex-direction: column; gap: 28px; }
-.pq-tab[hidden] { display: none; }
 .pq-stack { display: grid; grid-template-columns: 1fr; gap: 18px; }
 .pq-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
 .pq-stats { display: flex; flex-wrap: wrap; gap: 22px; margin: 8px 0 14px; }
@@ -125,7 +124,6 @@ body { font-size: 1rem; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
 }
 .pq-controls label { min-width: 0; font-size: .875rem; font-weight: 600; }
-.pq-controls label[hidden] { display: none; }
 .pq-controls select {
   appearance: none;
   min-height: 42px;
@@ -149,7 +147,7 @@ body { font-size: 1rem; }
   border-left: 3px solid var(--c1);
   background: var(--panel);
 }
-.pq-tab > section, #season-breakdown {
+.pq-tab > section, #season-breakdown, #boxscores {
   min-width: 0;
   padding: clamp(14px, 2vw, 22px);
   border: 1px solid var(--line);
@@ -165,8 +163,7 @@ body { font-size: 1rem; }
 @media print {
   .pq-tabs, #filters, #titles-intro > .pq-controls { display: none; }
 }
-.pq [hidden] { display: none; }
-#season-breakdown { max-width: none; }
+#season-breakdown, #boxscores { max-width: none; }
 #season-breakdown > summary { margin-bottom: 6px; }
 
 #workspace-panel { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -232,3 +229,13 @@ body { font-size: 1rem; }
 }
 .pq-bio dt { color: var(--muted); }
 .pq-bio dd { margin: 0; }
+
+.pq-glossary dl { display: grid; gap: 4px; max-width: 80ch; margin: 0; }
+.pq-glossary dt { font-weight: 650; }
+.pq-glossary dd { margin: 0 0 10px; color: var(--muted); }
+.pq-glossary dd:last-child { margin-bottom: 0; }
+.pq-glossary p { max-width: 80ch; }
+.pq-glossary p:last-child { margin-bottom: 0; }
+
+/* Keep hidden panels out of layout even when their visible state uses grid or flex. */
+.pq [hidden] { display: none !important; }
