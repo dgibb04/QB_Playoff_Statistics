@@ -11,8 +11,10 @@ Season form (6.1)    his regular-season games with >= 50% of team dropbacks, opp
                      the first game of each run (set to 0 if p >= 0.05).
 Playoff self (6.2)   season form + n / (n + k) x his mean playoff gap (career, non-partial games),
                      k = 8. Gap = playoff game (opponent-adjusted) - season form - shift.
-Own games (6.3)      his own non-partial playoff games (team-level, era-adjusted, NOT opponent-
-                     adjusted), weighted 1/2 ** (|season - S| / 3); fewer than 6 games: too few.
+Own games (6.3)      his own non-partial playoff games (team-level, era-adjusted), weighted
+                     1/2 ** (|season - S| / 3); fewer than 6 games: too few. Used against opponent
+                     Y, a game played against defense X is shifted by (rating_Y - rating_X)
+                     (opponent swap), scaled like the opponent shift.
 Shared (6.4)         against opponent O: value = projection + opponent shift(O) + residual, where
                      opponent shift = O's def_epa_pp x his typical plays (EPA) or O's def_pts_pg
                      (net points), and residuals are resampled from the league-wide pool of
@@ -188,6 +190,21 @@ def opp_shift(metric, typical_plays, opp_def):
     return np.asarray(opp_def, float) * (typical_plays if metric == "epa" else 1.0)
 
 
+OWN_DEF = {"epa": "opp_def_epa_pp", "net": "opp_def_pts_pg"}
+
+
+def own_game_values(g, metric, typical_plays, opp_def):
+    """Own playoff games re-used against opponent(s) with defensive rating opp_def: opponent swap.
+    A game played against defense X, used against Y, is shifted by (rating_Y - rating_X), scaled
+    like the opponent shift. Returns [n_opponents, n_games] (or [n_games] for a scalar opp_def)."""
+    od = np.asarray(opp_def, float)
+    base = g[PERF[metric]].values
+    played = g[OWN_DEF[metric]].values
+    if od.ndim == 0:
+        return base + opp_shift(metric, typical_plays, od - played)
+    return base[None, :] + opp_shift(metric, typical_plays, od[:, None] - played[None, :])
+
+
 def draws_vs_opponent(P, row, metric, kind, opp_def, resid_idx=None):
     """
     Performance draws against opponents with defensive ratings opp_def (array, one per draw).
@@ -203,7 +220,7 @@ def draws_vs_opponent(P, row, metric, kind, opp_def, resid_idx=None):
     if g is None or row.own_too_few:
         return None
     w = own_game_weights(g.season.values, row.season)
-    vals = g[PERF[metric]].values[None, :] + np.asarray(sh, float)[:, None]
+    vals = own_game_values(g, metric, row.typical_plays, np.atleast_1d(opp_def))
     return vals, w / w.sum()
 
 
@@ -225,7 +242,7 @@ def pwin_vs_average(P, model, row, metric, kind, avg):
         if g is None or row.own_too_few:
             return np.nan
         w = own_game_weights(g.season.values, row.season)
-        return float(np.average(model.p_win(g[PERF[metric]].values + sh, off, 0.0), weights=w))
+        return float(np.average(model.p_win(own_game_values(g, metric, row.typical_plays, dfn), off, 0.0), weights=w))
     mean = getattr(row, f"{kind}_{metric}")
     return float(model.p_win(mean + sh + P["pool"][metric]["centred"], off, 0.0).mean())
 

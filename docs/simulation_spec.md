@@ -87,7 +87,8 @@ All three produce a distribution of the QB's game performance for a given QB-sea
 - Context *(quick test)*: Manning's raw playoff drop vs his regular seasons ≈ −0.14 EPA/dropback across 15 runs vs a league norm ≈ −0.10 (≈ −1.6 EPA/game extra); Brady ≈ −0.05. Re-check after opponent adjustment — Manning's losses skew toward elite defenses.
 
 ### 6.3 Own playoff games (simple)
-- Resample **his own real playoff games** (whole rows, so EPA and net points stay paired), era-adjusted, **no opponent adjustment** (stated limitation).
+- Resample **his own real playoff games** (whole rows, so EPA and net points stay paired), era-adjusted, **no opponent adjustment** of the pool itself (stated limitation).
+  - **Opponent swap (bug fix, phases 3–4 review):** his real games already reflect the defenses he faced, so adding the full opponent shift on top double counted. A game played against defense X, used against simulated opponent Y, is shifted by (rating_Y − rating_X), scaled like the opponent shift (EPA: × his typical plays; net points: points-allowed rating).
 - Weight each game by **½^(|season − S| / H)**, **H = 3** seasons. Historical seasons draw from **both** directions; projections for active QBs' future seasons use **past only**.
   - Effective sample at H = 3: Manning 2009 ≈ 20 games, Manning 2015 ≈ 14, Brady 2016 ≈ 30, Mahomes 2025 ≈ 18, Allen 2025 ≈ 13.
 - QBs with **fewer than 6** playoff games show "too few games" (no padding).

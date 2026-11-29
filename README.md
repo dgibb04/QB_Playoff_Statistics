@@ -181,7 +181,6 @@ The design is frozen; new ideas go below.
 
 **Ideas raised during the build (not in the current design):**
 - One shared bracket per season (QBs currently simulated independently, so expected titles sum to about 30 for QB EPA vs 27 seasons).
-- Opponent-adjusting the own-playoff-games pool (it currently isn't, so it runs a little below playoff self).
 - That season's actual bracket instead of a pool of opponents; bootstrap model-uncertainty ranges; active-QB projections; a per-drive performance measure; a "with his real team" variant.
 
 ### Supporting cast (receivers, offensive line, scheme)

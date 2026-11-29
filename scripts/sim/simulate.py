@@ -25,7 +25,7 @@ numbers across QBs) only for averaging over opponent and residual draws.
 import numpy as np
 import pandas as pd
 
-from .projections import PERF, draws_vs_opponent, opp_shift, own_game_weights
+from .projections import PERF, draws_vs_opponent, opp_shift, own_game_values, own_game_weights
 
 N_DRAWS = 10_000
 SEED = 20260214
@@ -107,7 +107,8 @@ def projected_actual(P, model, row, metric, kind, opp_off, opp_def, site):
         if g is None or row.own_too_few:
             return np.nan
         w = own_game_weights(g.season.values, row.season)
-        return float(np.average(model.p_win(g[PERF[metric]].values + sh, opp_off, site), weights=w))
+        return float(np.average(model.p_win(own_game_values(g, metric, row.typical_plays, opp_def), opp_off, site),
+                                weights=w))
     mean = getattr(row, f"{kind}_{metric}")
     return float(model.p_win(mean + sh + P["pool"][metric]["centred"], opp_off, site).mean())
 
