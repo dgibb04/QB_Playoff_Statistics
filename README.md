@@ -90,7 +90,13 @@ Filters (all shareable via the URL): two quarterbacks (or *All QBs (field)*), ro
 
 **Expected wins tab**
 - Per-bucket actual vs expected wins and win %, with totals.
-- Leaderboard of wins over expected, per 10 games, and win % over expected.
+- Leaderboard sorted by expected win % (how good his play was), with wins over expected, per 10 games and win % over expected (what his team and luck added; not a QB ranking).
+
+**Expected titles tab** (loads `data/simulation.json` only when opened)
+- Selectors: mode (actual play / season form) and projection (playoff self / season form / own playoff games); the metric follows *Bucket by*, always era-adjusted. Default: actual play + playoff self.
+- QB A vs QB B: schedule-adjusted and as-played expected win %, expected vs actual titles and Super Bowl trips, chance of at least his actual titles, ring-distribution bars, and a season-by-season table of round win chances (actual vs projected rounds marked).
+- Leaderboard sorted by **schedule-adjusted expected win %** (each game restated against an average playoff defense, neutral site), with as-played and actual win %, wins over expected, expected and actual titles, and the chance of at least his actual titles.
+- Always-visible limitations: not separated from receivers / line / scheme; the playoff gap doesn't repeat (playoff self describes, season form predicts); opponents drawn from a pool rather than that season's bracket; own team set to an average playoff team; expected-title totals exceed the number of seasons because QBs are simulated independently.
 
 ---
 
@@ -112,7 +118,8 @@ data/projections.csv               season form / playoff self / own-games projec
 data/projection_residuals.csv      league-wide playoff residual pools (one per metric)
 data/simulation_qb.csv             expected vs actual titles per QB × metric × mode × projection
 data/simulation_seasons.csv        round-by-round win and title probabilities per QB-season
-site/data/simulation.json          the same, compact, for the dashboard
+site/data/simulation.json          the same, compact, for the dashboard (plus the schedule-adjusted ranking)
+data/schedule_adjusted.csv         schedule-adjusted and as-played expected win % per QB, both metrics
 docs/simulation_spec.md            agreed design for the expected-titles simulation
 docs/validation.md                 generated validation report
 site/                              the static dashboard deployed to GitHub Pages
@@ -169,18 +176,20 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 
 ## Future work
 
-### Expected titles simulation (built through phase 4; dashboard tab next)
+### Expected titles simulation (built; on the dashboard's Expected titles tab)
 How many titles each QB "should" have won given how he played, separating his play from his **defense, special teams and luck** (not from his receivers, line or scheme). Design and every decision: [`docs/simulation_spec.md`](docs/simulation_spec.md); checks and numbers: [`docs/validation.md`](docs/validation.md). In short:
 
 - **Win model:** margin regression on 14.5k regular-season and playoff team-games (team QB EPA or team net points, era-adjusted; opponent offense; site; own defense, special teams and run game set to an average playoff team). P(win) = Φ(margin / σ), with a wider σ for playoff games. Each QB is judged by a model fitted without his games.
 - **Projections:** season form (shrunk regular-season form, opponent-adjusted), playoff self (season form + credibility × his career playoff gap, k = 8; describes rather than predicts) and his own playoff games (simple cross-check).
 - **Simulator:** Mode A uses his actual games and projects the rounds after elimination (and games he started only partly); Mode B projects every round. Opponents are drawn from the real teams that reached each round. Headline: **Mode A + playoff self**, both metrics.
+- **Headline QB ranking: schedule-adjusted expected win %**: each playoff game restated against an average playoff defense and converted with the win model at a neutral site (`data/schedule_adjusted.csv`).
 - Outputs: `data/projections.csv`, `data/simulation_qb.csv`, `data/simulation_seasons.csv`, `site/data/simulation.json`.
 
 The design is frozen; new ideas go below.
 
 **Ideas raised during the build (not in the current design):**
-- One shared bracket per season (QBs currently simulated independently, so expected titles sum to about 30 for QB EPA vs 27 seasons).
+- **One shared bracket per season**: fixes the independence excess (QBs are currently simulated independently, so expected titles sum to about 30 for QB EPA vs 27 seasons) and respects bracket structure (a Wild Card winner meets a bye team in the Divisional round; the current opponent pool doesn't, which overstates Wild Card losers' hypothetical Divisional chances by about 6 pp).
+- **A pairwise game model** (both teams' win chances summing to 1 by construction) if the QB EPA Wild Card pattern (pair sums ≈ 1.04) persists in future seasons.
 - That season's actual bracket instead of a pool of opponents; bootstrap model-uncertainty ranges; active-QB projections; a per-drive performance measure; a "with his real team" variant.
 
 ### Supporting cast (receivers, offensive line, scheme)

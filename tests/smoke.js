@@ -1,5 +1,6 @@
 // Headless smoke test for site/: loads the page with real data, exercises every metric/tab/filter,
-// and checks Manning/Brady bucket counts against the original hand-made tables.
+// checks Manning/Brady bucket counts against the original hand-made tables, and exercises every
+// mode/projection/metric on the Expected titles tab (spec section 11).
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
@@ -14,7 +15,12 @@ const errors = [];
 window.addEventListener('error', (e) => errors.push(e.message));
 window.d3 = require('d3');
 const json = fs.readFileSync(path.join(SITE, 'data/playoff_qb_games.json'), 'utf8');
-window.fetch = async () => ({ ok: true, json: async () => JSON.parse(json) });
+const simJson = fs.readFileSync(path.join(SITE, 'data/simulation.json'), 'utf8');
+const fetched = [];
+window.fetch = async (url) => {
+  fetched.push(String(url));
+  return { ok: true, json: async () => JSON.parse(String(url).includes('simulation') ? simJson : json) };
+};
 Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get() { return 900; } });
 window.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
 
@@ -78,6 +84,49 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   await sleep(10);
   const fieldTotal = [...window.document.querySelectorAll('.pq-card[data-xside="B"] .js-xtable tbody tr')].pop().cells[8].textContent;
   expect('field WOE total', fieldTotal, '0.00');
+  // ---------- Expected titles tab (spec section 11) ----------
+  if (fetched.some((u) => u.includes('simulation'))) fails.push('simulation.json fetched before the Expected titles tab opened');
+  change('from', '1999'); change('to', '2025'); change('qbA', 'P.Manning'); change('qbB', 'T.Brady');
+  window.document.querySelector('[data-tab="tab-titles"]').click();
+  await sleep(200);
+  if (!fetched.some((u) => u.includes('simulation'))) fails.push('simulation.json not fetched when the tab opened');
+  const stat = (side, label) => {
+    const st = [...window.document.querySelectorAll(`.pq-card[data-tside="${side}"] .js-tstats .pq-stat`)]
+      .find((d) => d.querySelector('span').textContent === label);
+    return st ? st.querySelector('b').textContent : null;
+  };
+  const boardCol = (i) => [...window.document.querySelectorAll('#tboard tbody tr')].map((tr) => tr.cells[i] && tr.cells[i].textContent);
+  // default: Mode A + playoff self, sorted by schedule-adjusted expected win %
+  expect('default mode', $('#mode').value, 'A');
+  expect('default projection', $('#proj').value, 'playoff_self');
+  const adj = boardCol(2).map(parseFloat);
+  if (!adj.length || adj.some((v, i) => i && v > adj[i - 1] + 1e-9)) fails.push('titles leaderboard not sorted by schedule-adjusted expected win %');
+  const combos = {};
+  for (const metric of ['net', 'epa', 'net_era', 'epa_era']) {
+    change('metric', metric);
+    for (const mode of ['A', 'B']) {
+      change('mode', mode);
+      for (const proj of ['playoff_self', 'season_form', 'own_games']) {
+        change('proj', proj);
+        await sleep(1);
+        const key = `${metric}/${mode}/${proj}`;
+        expect(`Manning actual titles ${key}`, stat('A', 'Actual titles'), '2');
+        expect(`Brady actual titles ${key}`, stat('B', 'Actual titles'), '7');
+        const rows = boardCol(0).length;
+        if (!rows) fails.push(`no leaderboard rows for ${key}`);
+        for (const side of ['A', 'B']) {
+          const e = stat(side, 'Expected titles');
+          if (!(e !== null && Number.isFinite(parseFloat(e)) && parseFloat(e) >= 0)) fails.push(`expected titles not finite/non-negative (${side}, ${key}): ${e}`);
+        }
+        const exp = boardCol(6).filter((t) => t !== 'too few').map(parseFloat);
+        if (exp.some((v) => !Number.isFinite(v) || v < 0)) fails.push(`leaderboard expected titles not finite/non-negative for ${key}`);
+        combos[key] = rows;
+      }
+    }
+  }
+  const sim = JSON.parse(simJson);
+  for (const [k, v] of Object.entries(sim.meta.totals)) if (!(Number.isFinite(v) && v >= 0)) fails.push(`total ${k} not finite/non-negative`);
+  console.log('titles leaderboard rows (min games 3):', JSON.stringify(combos));
   console.log('hash:', window.location.hash);
   console.log('leaderboard rows by metric:', JSON.stringify(counts));
   console.log('footer:', $('#footer').textContent);

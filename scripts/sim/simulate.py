@@ -228,7 +228,7 @@ def rough_method(playoff, qbs=("T.Brady", "P.Manning", "P.Mahomes", "A.Rodgers")
     return out
 
 
-def write_outputs(seasons, summary, meta, data_dir="data", site_dir="site/data"):
+def write_outputs(seasons, summary, meta, data_dir="data", site_dir="site/data", ranking=None):
     import json
     s = seasons.copy()
     num = s.select_dtypes("number").columns
@@ -253,7 +253,10 @@ def write_outputs(seasons, summary, meta, data_dir="data", site_dir="site/data")
         return v
     SRC = {"actual": "A", "projected (partial game)": "P", "projected (another QB started)": "O",
            "projected (after elimination)": "E", "projected": "D", "before start": "-", "too few games": "F"}
-    meta = dict(meta, source_codes={v: k for k, v in SRC.items()})
+    tot = seasons[~seasons.too_few].groupby(["metric", "mode", "projection"]).title.sum()
+    meta = dict(meta, source_codes={v: k for k, v in SRC.items()},
+                n_seasons=int(seasons.season.nunique()),
+                totals={f"{m}|{mo}|{k}": round(float(v), 2) for (m, mo, k), v in tot.items()})
     seasons = seasons.assign(**{f"src_{k}": seasons[f"src_{k}"].map(SRC) for k in ("WC", "DIV", "CON", "SB")})
     srows = []
     for r in seasons.itertuples(index=False):
@@ -265,10 +268,87 @@ def write_outputs(seasons, summary, meta, data_dir="data", site_dir="site/data")
     for r in summary.to_dict("records"):
         qrows.append({k: clean(v) if not isinstance(v, list) else v for k, v in r.items()
                       if not (isinstance(v, float) and not np.isfinite(v))})
+    rank_rows = []
+    if ranking is not None:
+        rk = ranking.copy()
+        rank_rows = [{k: clean(v) for k, v in r.items()} for r in rk[[
+            "metric", "qb_id", "qb", "games", "wins", "actual_win_pct", "exp_win_pct_adjusted", "exp_win_pct_as_played",
+            "wins_over_expected", "schedule_adjustment_pp", "mean_perf_adjustment", "exp_titles_adjusted"]].to_dict("records")]
+        r2 = rk.copy()
+        num = r2.select_dtypes("number").columns
+        r2[num] = r2[num].round(4)
+        r2.to_csv(f"{data_dir}/schedule_adjusted.csv", index=False)
     payload = dict(meta={k: clean(v) if not isinstance(v, dict) else v for k, v in meta.items()},
+                   ranking=rank_rows,
                    season_fields=["qb_id", "season", "team", "metric", "mode", "projection", "start_round",
                                   "p_WC", "p_DIV", "p_CON", "p_SB", "src_WC", "src_DIV", "src_CON", "src_SB",
                                   "title", "weakest", "exit_round", "actual_title"],
                    seasons=srows, qbs=qrows)
     with open(f"{site_dir}/simulation.json", "w") as f:
         json.dump(payload, f, allow_nan=False, separators=(",", ":"))
+
+
+# ------------------------------------------------------------------ schedule-adjusted ranking
+
+def schedule_adjusted(P, models, d):
+    """
+    Headline QB ranking (spec section 9a). For each non-partial playoff game a QB played, his
+    performance restated against an average playoff defense:
+        EPA:  team QB EPA (era) - (opp def_epa_pp - average playoff def_epa_pp) x his plays that game
+        net:  team net points (era) - (opp def_pts_pg - average playoff def_pts_pg)
+    converted with his leave-one-QB-out win model against the average playoff opponent offense at a
+    neutral site (own team = average playoff team, sigma_playoff). Expected win % = mean over games.
+    Schedule-adjusted expected titles: those restated games in the Mode A bracket, with every other
+    round (after elimination, partial games, games another QB started) at his playoff-self projection
+    against the average playoff opponent at a neutral site.
+    """
+    from .projections import average_playoff_opponent
+    avg = average_playoff_opponent(d["ratings"])
+    post = P["post"]
+    forms = P["forms"].set_index(["season", "team", "qb_id"])
+    sc = {"home": 1.0, "away": -1.0, "neutral": 0.0}
+    g = post[~post.partial_game].copy()
+    rows = []
+    for m in PERF:
+        off_avg, def_col = (avg["off_epa_pg"], "opp_def_epa_pp") if m == "epa" else (avg["off_pts_pg"], "opp_def_pts_pg")
+        def_avg = avg["def_epa_pp"] if m == "epa" else avg["def_pts_pg"]
+        off_col = "opp_off_epa_pg" if m == "epa" else "opp_off_pts_pg"
+        for r in g.itertuples(index=False):
+            mod = models[m]["loqo"].get(r.qb_id, models[m]["full"])
+            perf = getattr(r, PERF[m])
+            adj = (getattr(r, def_col) - def_avg) * (r.team_qb_plays if m == "epa" else 1.0)
+            rows.append(dict(metric=m, season=r.season, team=r.team, qb_id=r.qb_id, qb=r.qb, game_id=r.game_id,
+                             round_num=r.round_num, result=r.result, perf=perf, perf_adjustment=-adj,
+                             perf_restated=perf - adj,
+                             p_as_played=float(mod.p_win(perf, getattr(r, off_col), sc[r.site])),
+                             p_adjusted=float(mod.p_win(perf - adj, off_avg, 0.0))))
+    games = pd.DataFrame(rows)
+    games["win"] = (games.result == "W").astype(float)
+
+    # schedule-adjusted expected titles
+    t_rows = []
+    gi = games.set_index(["metric", "season", "team", "qb_id", "round_num"]).p_adjusted
+    team_rounds = {k: v for k, v in post.groupby(["season", "team"])}
+    for (season, team, qb_id), f in forms.iterrows():
+        tr = team_rounds[(season, team)]
+        start = int(tr[tr.qb_id == qb_id].round_num.min())
+        for m in PERF:
+            prod = 1.0
+            for r in ROUNDS:
+                if r < start:
+                    continue
+                key = (m, season, team, qb_id, r)
+                prod *= float(gi[key]) if key in gi.index else float(f[f"pwin_playoff_self_{m}"])
+            t_rows.append(dict(metric=m, season=season, team=team, qb_id=qb_id, title_adjusted=prod))
+    titles = pd.DataFrame(t_rows)
+
+    qb = games.groupby(["metric", "qb_id", "qb"]).agg(
+        games=("game_id", "size"), wins=("win", "sum"), exp_win_pct_adjusted=("p_adjusted", "mean"),
+        exp_win_pct_as_played=("p_as_played", "mean"), exp_wins_as_played=("p_as_played", "sum"),
+        mean_perf_adjustment=("perf_adjustment", "mean")).reset_index()
+    qb["actual_win_pct"] = qb.wins / qb.games
+    qb["wins_over_expected"] = qb.wins - qb.exp_wins_as_played
+    qb["schedule_adjustment_pp"] = (qb.exp_win_pct_adjusted - qb.exp_win_pct_as_played) * 100
+    qb = qb.merge(titles.groupby(["metric", "qb_id"]).title_adjusted.sum().rename("exp_titles_adjusted").reset_index(),
+                  on=["metric", "qb_id"], how="left")
+    return games, titles, qb

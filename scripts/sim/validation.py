@@ -67,6 +67,7 @@ def load_inputs(data_dir="data"):
         team_games=pd.read_csv(f"{data_dir}/team_games.csv"),
         ratings=pd.read_csv(f"{data_dir}/team_ratings.csv"),
         build=json.load(open(f"{data_dir}/build_report.json")),
+        data_dir=data_dir,
     )
 
 
@@ -905,7 +906,11 @@ def section_simulation(rep: Report, d, P, S, Q, meta):
         return out.sort_values("expected (epa)", ascending=False)
     b = board("A", "playoff_self").head(20)
     fmt = {c: ".2f" for c in b.columns if c.startswith(("expected", "actual −", "exp."))} | {c: ".2f" for c in b.columns if c.startswith("P(")}
-    body = ["**Headline: Mode A + playoff self**, top 20 by expected titles (QB EPA). Each QB uses the win model "
+    tot_e = S[(S.metric == "epa") & (S["mode"] == "A") & (S.projection == "playoff_self")].title.sum()
+    body = [f"*Note: expected-title totals exceed the number of seasons (QB EPA about {tot_e:.0f} vs {n_seasons}) because "
+            "each QB is simulated independently, so compare QBs with each other rather than against the total "
+            "(section 18).*\n",
+            "**Headline: Mode A + playoff self**, top 20 by expected titles (QB EPA). Each QB uses the win model "
             "fitted without his games; own team = average playoff team; actual − expected = titles from his team "
             "and luck rather than his play.\n",
             md_table(b.drop(columns=["qb_id"]).rename(columns={"actual_titles": "actual titles", "actual_sb": "actual SB"}), fmt)]
@@ -1029,8 +1034,17 @@ def section_simulation(rep: Report, d, P, S, Q, meta):
 
 def section_excess(rep: Report, d, P, S, models):
     """Fix 2 diagnostic: where the expected-titles total differs from the number of seasons."""
+    import json
+    from scipy.stats import norm
     from .simulate import projected_actual
+    from .winprob import METRICS
     po, post = d["playoff"], P["post"]
+    mj = json.load(open(f"{d.get('data_dir', 'data')}/winprob_model.json"))
+    base = mj["baselines"]["playoff_avg"]
+    rt = d["ratings"].set_index(["season", "team"])
+    oidx = post.set_index(["season", "team"]).index
+    own = {c: oidx.map(rt[c[4:]]).values for c in ["own_def_epa_pg", "own_st_epa_pg", "own_run_epa_pg", "own_def_pts_pg"]}
+    hyp_rows, ctrl_rows = [], []
     n_seasons = po.season.nunique()
     R = {1: "WC", 2: "DIV", 3: "CON", 4: "SB"}
     sc = {"home": 1.0, "away": -1.0, "neutral": 0.0}
@@ -1084,9 +1098,36 @@ def section_excess(rep: Report, d, P, S, models):
         for k, nm in R.items():
             xx = x[x.round_num == k]
             sd = np.sqrt((xx.p * (1 - xx.p)).sum())
+            zz = (xx.w.sum() - xx.p.sum()) / sd
             pair_rows.append({"metric": lab, "round": nm, "games": int(games[k]), "expected wins": f"{xx.p.sum():.1f}",
-                              "actual wins": int(xx.w.sum()), "z": f"{(xx.w.sum() - xx.p.sum()) / sd:+.2f}",
+                              "actual wins": int(xx.w.sum()), "z": f"{zz:+.2f}", "p (two-sided)": f"{2 * norm.sf(abs(zz)):.2f}",
                               "mean of the two teams' P(win) summed": f"{pair[pair.rnd == k].ps.mean():.3f}"})
+        # hypothesis test: each team's actual own-team ratings instead of the average-playoff-team baseline
+        ctr = METRICS[m]["controls"]
+        pa = []
+        for i, r in enumerate(post.itertuples(index=False)):
+            mod = models[m]["loqo"].get(r.qb_id, models[m]["full"])
+            mu = mod.margin(getattr(r, col), getattr(r, off), sc[r.site])
+            delta = sum(mod.coef[c] * (own[c][i] - base[c]) for c in ctr)
+            pa.append(float(norm.cdf((mu + delta) / mod.sigma_p)))
+        x["pa"] = pa
+        for c in ctr:
+            x["d_" + c] = own[c] - base[c]
+        x["contrib"] = [sum(models[m]["full"].coef[c] * (own[c][i] - base[c]) for c in ctr) for i in range(len(x))]
+        pairs_a = x.groupby("game_id").agg(a=("pa", "sum"), b=("p", "sum"), rnd=("round_num", "first"))
+        names = {"own_def_epa_pg": "defense (EPA allowed/g)", "own_st_epa_pg": "special teams (EPA/g)",
+                 "own_run_epa_pg": "run game (EPA/g)", "own_def_pts_pg": "defense (points allowed/g)"}
+        for k, nm in R.items():
+            xx = x[x.round_num == k]
+            ctrl_rows.append({"metric": lab, "round": nm,
+                              **{names[c]: f"{xx['d_' + c].mean():+.3f}" for c in ctr},
+                              "combined effect on margin (points)": f"{xx.contrib.mean():+.2f}"})
+            pk = pairs_a[pairs_a.rnd == k]
+            hyp_rows.append({"metric": lab, "round": nm, "pair sum, baseline": f"{pk.b.mean():.3f}",
+                             "pair sum, actual own ratings": f"{pk.a.mean():.3f}",
+                             "expected wins, baseline / actual ratings / actual": f"{xx.p.sum():.1f} / {xx.pa.sum():.1f} / {int(xx.w.sum())}"})
+        cf[lab + "_hyp"] = dict(base_total=float(x.p.sum()), actual_total=float(x.pa.sum()),
+                                by_round={k: (float(x[x.round_num == k].p.sum()), float(x[x.round_num == k].pa.sum())) for k in R})
         tot = x.p.sum()
         cf_tot = []
         x["pn"] = x.p / x.groupby("game_id").p.transform("sum")
@@ -1117,8 +1158,9 @@ def section_excess(rep: Report, d, P, S, models):
         for k, nm in R.items():
             xx = pr[pr.rnd == k]
             sd = np.sqrt((xx.p * (1 - xx.p)).sum())
+            zz = (xx.w.sum() - xx.p.sum()) / sd
             proj_rows.append({"metric": lab, "round": nm, "games": len(xx), "expected wins (projection)": f"{xx.p.sum():.1f}",
-                              "actual wins": int(xx.w.sum()), "z": f"{(xx.w.sum() - xx.p.sum()) / sd:+.2f}"})
+                              "actual wins": int(xx.w.sum()), "z": f"{zz:+.2f}", "p (two-sided)": f"{2 * norm.sf(abs(zz)):.2f}"})
         cf[lab]["proj_total"] = float(pr.p.sum())
         cf[lab]["proj_actual"] = float(pr.w.sum())
     body += ["\n**Per-round sums** (headline). In one real bracket, expected appearances and wins per round would "
@@ -1128,34 +1170,162 @@ def section_excess(rep: Report, d, P, S, models):
     body += ["\n**Playoff games actually played: as-played P(win) vs actual wins, by round** (each QB's leave-one-out "
              "model, actual opponent and site, own team = average playoff team). In a self-consistent model the two "
              "teams' P(win) in a game sum to 1:\n", md_table(pd.DataFrame(pair_rows))]
-    for lab in cf:
+    for lab in ("QB EPA", "Net points"):
         body.append(f"- {lab}: Mode A playoff-game expected wins {cf[lab]['played_total']:.1f} vs actual "
                     f"{cf[lab]['actual_total']:.0f}. Diagnostic only (not adopted): rescaling each played game's two "
                     f"P(win) to sum to 1 changes expected titles from {cf[lab]['built']:.2f} to {cf[lab]['rescaled']:.2f}.")
     body += ["\n**Projections on the games actually played** (playoff self against the actual opponent and site, "
              "non-partial games) vs actual wins, by round; this checks the projections that fill the unplayed rounds:\n",
              md_table(pd.DataFrame(proj_rows))]
-    for lab in cf:
+    for lab in ("QB EPA", "Net points"):
         body.append(f"- {lab}: projected {cf[lab]['proj_total']:.1f} wins vs actual {cf[lab]['proj_actual']:.0f}.")
     e, n = cf["QB EPA"], cf["Net points"]
+    e_h = cf["QB EPA_hyp"]
+    # bracket-structure diagnostic
+    from .simulate import Draws, opponent_pools, projected_drawn
+    pools = opponent_pools(post, d["ratings"], po)
+    ent = po.drop_duplicates(["season", "team"]).set_index(["season", "team"]).entry_round
+    dv = pools[2].copy()
+    dv["bye"] = dv.set_index(["season", "team"]).index.map(ent).values == 2
+    wv = post[(post.round_num == 2) & (post.set_index(["season", "team"]).index.map(ent).values == 1)]
+    ob = wv.set_index(["season", "opponent"]).index.map(ent).values == 2
+    bs = dict(n_bye=int(dv.bye.sum()), n_pool=len(dv), share_bye=float(ob.mean()),
+              share_bye_12=float(ob[(wv.season <= 2019).values].mean()),
+              off_bye=float(dv[dv.bye].off_epa.mean()), off_wc=float(dv[~dv.bye].off_epa.mean()), p_full={}, p_bye={})
+    losers = post[(post.round_num == 1) & (post.result == "L")][["season", "team", "qb_id"]]
+    lrows = P["forms"].merge(losers, on=["season", "team", "qb_id"])
+    seeds = po.drop_duplicates(["season", "team"]).set_index(["season", "team"]).seed
+    for key, pool in (("p_full", dv), ("p_bye", dv[dv.bye].reset_index(drop=True))):
+        pls = dict(pools)
+        pls[2] = pool
+        dr = Draws(pls, {mm: len(P["pool"][mm]["centred"]) for mm in ("epa", "net")})
+        for mm in ("epa", "net"):
+            bs[key][mm] = float(np.mean([projected_drawn(P, models[mm]["loqo"].get(r.qb_id, models[mm]["full"]), r, mm,
+                                                         "playoff_self", 2, float(seeds[(r.season, r.team)]), dr)[0]
+                                         for r in lrows.itertuples(index=False)]))
+    round_p = {m: next(st["p"] for st in mj["metrics"][m]["selection"] if st["step"] == "round") for m in ("epa", "net")}
+    hyp = {}
+    for m, lab in (("epa", "QB EPA"), ("net", "Net points")):
+        hyp[m] = {k: (r["pair sum, baseline"], r["pair sum, actual own ratings"]) for k, r in
+                  zip(R, [r for r in hyp_rows if r["metric"] == lab])}
     body += [
         "\n**Where the QB EPA excess comes from.**",
-        f"1. **The QB EPA win model is too generous to both teams in Wild Card games.** As played, the two teams' "
-        "P(win) in a Wild Card game sum to more than 1 on average (table above), and the playoff-self projection "
-        "over-predicts Wild Card wins on the same games by a similar margin; Divisional through Super Bowl are close "
-        "to actual for QB EPA. Extra Wild Card probability raises every QB-season's chance of reaching the later "
-        "rounds, and it compounds through the title product.",
+        "1. **Wild Card round of the QB EPA win model.** As played, the two teams' P(win) in a Wild Card game sum to "
+        "more than 1 on average, and the playoff-self projection over-predicts Wild Card wins on the same games by a "
+        "similar margin; Divisional through Super Bowl are close to actual for QB EPA. None of the per-round gaps is "
+        "statistically significant on its own (p-values above), and a round term was tested in phase 2 and dropped "
+        f"(Wald p = {round_p['epa']:.2f} QB EPA, {round_p['net']:.2f} net points). Extra Wild Card probability raises every "
+        "QB-season's chance of reaching later rounds and compounds through the title product.",
         f"2. **Independent simulation.** Even with each played game's pair rescaled to sum to 1, QB EPA would be "
         f"{e['rescaled']:.2f} and net points {n['rescaled']:.2f} titles: eliminated QBs keep their remaining "
         "probability into later rounds against drawn opponents rather than displacing a real team, so the totals "
         "are not constrained to one champion per season (expected by design; spec section 10).",
         f"3. **Net points is close to {n_seasons} partly by offsetting errors:** its Super Bowl games are "
         "under-predicted (pair sums well below 1), which cancels most of the structural excess.",
-        "\nThis traces the QB EPA excess to a specific component (the Wild Card round of the QB EPA win model). "
-        "Per the phases 3–4 review instructions, it is reported and nothing has been changed.",
+        "\n**Hypothesis test: the average-playoff-team baseline** (diagnostic only; no model change). Mode A sets "
+        "both teams' own defense, special teams and (QB EPA) run game to the average playoff team. Wild Card teams "
+        "are below that average and Super Bowl teams above it, so the baseline upgrades both Wild Card sides and "
+        "downgrades both Super Bowl sides. Each team's actual own-team ratings relative to the baseline, by round:\n",
+        md_table(pd.DataFrame(ctrl_rows)),
+        "\nPer-game pair sums recomputed with each team's **actual** own-team ratings instead of the baseline:\n",
+        md_table(pd.DataFrame(hyp_rows)),
+        f"\n**Result: the hypothesis holds for the two flagged rounds but is not the whole story.** Wild Card teams "
+        "are below the baseline and Super Bowl teams above it in both metrics. With actual ratings, the QB EPA "
+        f"Wild Card pair sum moves toward 1 ({hyp['epa'][1][0]} → {hyp['epa'][1][1]}) and the net-points Super Bowl "
+        f"pair sum moves toward 1 ({hyp['net'][4][0]} → {hyp['net'][4][1]}). But other rounds move away from 1 "
+        "(QB EPA Conference and Super Bowl, net-points Wild Card), so with actual ratings the model is not "
+        "pair-consistent either; the remaining deviations are within sampling noise (p-values above).",
+        "\n**Reconciling the earlier check.** The phase 2 figure 'own team actual: 317.5 expected wins' (section 7) is "
+        "the leave-one-season-out total over all 618 playoff team-games and all rounds. It does not separate "
+        "rounds: actual ratings lower Wild Card expected wins "
+        f"({e_h['by_round'][1][0]:.1f} → {e_h['by_round'][1][1]:.1f}) but raise Divisional "
+        f"({e_h['by_round'][2][0]:.1f} → {e_h['by_round'][2][1]:.1f}), Conference ({e_h['by_round'][3][0]:.1f} → "
+        f"{e_h['by_round'][3][1]:.1f}) and Super Bowl ({e_h['by_round'][4][0]:.1f} → {e_h['by_round'][4][1]:.1f}), "
+        "because later-round teams are better than the average playoff team; the later rounds outweigh the Wild Card "
+        f"in the total (here {e_h['base_total']:.1f} → {e_h['actual_total']:.1f} with the full-data leave-one-QB-out models).",
+        "\n**Bracket structure of the opponent pool** (question raised in review: does Mode A inflate a losing Wild "
+        "Card team's hypothetical later rounds?). Opponents are drawn from real teams that reached the round, not "
+        f"league-average teams, but the Divisional pool mixes bye teams ({bs['n_bye']} of {bs['n_pool']}) with other "
+        f"Wild Card winners, while a Wild Card winner actually met a bye team {bs['share_bye']:.0%} of the time "
+        f"({bs['share_bye_12']:.0%} in the 12-team era: Divisional games are always bye team vs Wild Card winner). Bye "
+        f"teams are stronger (offense {bs['off_bye']:+.2f} vs {bs['off_wc']:+.2f} EPA/g). Projected Divisional P(win) for "
+        f"QBs who lost in the Wild Card round, playoff self: full pool {bs['p_full']['epa']:.3f} vs bye teams only "
+        f"{bs['p_bye']['epa']:.3f} (QB EPA); {bs['p_full']['net']:.3f} vs {bs['p_bye']['net']:.3f} (net points). So "
+        "yes: ignoring the bracket overstates Wild Card losers' hypothetical Divisional chances by about "
+        f"{(bs['p_full']['epa'] - bs['p_bye']['epa']) * 100:.0f} pp, which feeds the totals' excess. Not changed (design "
+        "frozen); 'that season's actual bracket' is in README → Future work.",
+        "\n**Interpretation (recorded in the spec):** under the average-playoff-team baseline the two teams' win "
+        "chances in a game are not expected to sum exactly to 1; the deviation by round is largely a property of "
+        "that baseline, which is intended (Mode A judges each QB as if on an average playoff team), not an error. "
+        "The pair sum is reported, not enforced.",
     ]
     rep.add("18. Diagnostic: expected-titles totals vs the number of seasons", "\n".join(body))
     return cf
+
+
+def section_ranking(rep: Report, d, games, titles, qb, Q, min_games=8):
+    """Schedule-adjusted expected win % (headline QB ranking)."""
+    ok = (games[["p_adjusted", "p_as_played"]].apply(lambda c: c.between(0, 1)).all().all()
+          and np.isfinite(games[["perf_restated", "p_adjusted"]]).all().all()
+          and titles.title_adjusted.between(0, 1).all() and qb.exp_titles_adjusted.notna().all())
+    body = [rep.check("Schedule-adjusted values are possible: P(win) and title chances in [0, 1], finite",
+                      bool(ok), f"{len(games):,} game rows (both metrics), {len(qb):,} QB rows.", hard=True)]
+    body.append(
+        "Each non-partial playoff game a QB played, restated against an **average playoff defense** (QB EPA: actual "
+        "minus (opponent's defensive EPA rating − average playoff defense) × his plays; net points: minus the "
+        "points-allowed rating difference), then converted with his leave-one-QB-out win model against the average "
+        "playoff opponent offense at a neutral site, own team = average playoff team, σ_playoff. Schedule-adjusted "
+        "expected win % = mean over his games; it reuses existing ratings and the win model (no fitted parameters). "
+        "**Adjusted expected = how good his play was; actual − expected = what his team and luck added; wins over "
+        "expected is not a QB ranking.**")
+    rows = []
+    for m, lab in (("epa", "QB EPA"), ("net", "Net points")):
+        g = games[games.metric == m]
+        q = qb[(qb.metric == m) & (qb.games >= min_games)]
+        rows.append({"metric": lab, "games": len(g),
+                     "mean performance adjustment / game": f"{g.perf_adjustment.mean():+.2f}",
+                     "mean P(win) adjustment (adjusted − as played)": f"{(g.p_adjusted - g.p_as_played).mean() * 100:+.1f} pp",
+                     f"r(adjusted, as-played expected win %), QBs ≥ {min_games} games": f"{q.exp_win_pct_adjusted.corr(q.exp_win_pct_as_played):.3f} (n = {len(q)})"})
+    body += ["\n**Overall adjustment** (the performance adjustment should average about zero: playoff opponents are "
+             "the average playoff defense on average; the P(win) adjustment also removes site and opponent offense):\n",
+             md_table(pd.DataFrame(rows))]
+    for m, lab in (("epa", "QB EPA"), ("net", "Net points")):
+        q = qb[(qb.metric == m) & (qb.games >= min_games)].copy()
+        qa = Q[(Q.metric == m) & (Q["mode"] == "A") & (Q.projection == "playoff_self")][["qb_id", "exp_titles", "actual_titles", "p_ge_actual"]]
+        q = q.merge(qa, on="qb_id", how="left").sort_values("exp_win_pct_adjusted", ascending=False)
+        cols = {"qb": "QB", "games": "games", "exp_win_pct_adjusted": "schedule-adjusted expected win %",
+                "exp_win_pct_as_played": "expected win % as played", "actual_win_pct": "actual win %",
+                "wins_over_expected": "wins over expected", "exp_titles_adjusted": "schedule-adjusted expected titles",
+                "exp_titles": "expected titles (Mode A, playoff self)", "actual_titles": "actual titles",
+                "p_ge_actual": "chance of ≥ actual titles"}
+        fmt = {"schedule-adjusted expected win %": ".1%", "expected win % as played": ".1%", "actual win %": ".1%",
+               "wins over expected": "+.2f", "schedule-adjusted expected titles": ".2f",
+               "expected titles (Mode A, playoff self)": ".2f", "chance of ≥ actual titles": ".1%"}
+        body += [f"\n**Leaderboard, {lab}** (QBs with ≥ {min_games} non-partial playoff games, sorted by "
+                 "schedule-adjusted expected win %):\n", md_table(q[list(cols)].rename(columns=cols).head(25), fmt)]
+    # headline QBs and schedules
+    hl = []
+    for q in ("T.Brady", "P.Manning", "P.Mahomes", "A.Rodgers"):
+        r = {"QB": q}
+        for m, lab in (("epa", "EPA"), ("net", "net")):
+            x = qb[(qb.metric == m) & (qb.qb == q)]
+            if len(x):
+                x = x.iloc[0]
+                r[f"as played ({lab})"] = f"{x.exp_win_pct_as_played:.1%}"
+                r[f"adjusted ({lab})"] = f"{x.exp_win_pct_adjusted:.1%}"
+                r[f"adjustment ({lab})"] = f"{x.schedule_adjustment_pp:+.1f} pp"
+                r[f"perf. adjustment / game ({lab})"] = f"{x.mean_perf_adjustment:+.2f}"
+        hl.append(r)
+    body += ["\n**Headline QBs: adjustment** (adjusted minus as played; a positive performance adjustment means his "
+             "opponents' defenses were tougher than the average playoff defense):\n", md_table(pd.DataFrame(hl))]
+    q = qb[(qb.metric == "epa") & (qb.games >= min_games)].sort_values("mean_perf_adjustment", ascending=False)
+    sched = lambda x: x[["qb", "games", "mean_perf_adjustment", "schedule_adjustment_pp"]].rename(columns={  # noqa: E731
+        "qb": "QB", "mean_perf_adjustment": "QB EPA adjustment / game", "schedule_adjustment_pp": "win % adjustment (pp)"})
+    body += [f"\n**Toughest playoff schedules** (QB EPA; ≥ {min_games} games; largest upward adjustment):\n",
+             md_table(sched(q.head(8)), {"QB EPA adjustment / game": "+.2f", "win % adjustment (pp)": "+.1f"}),
+             "\n**Easiest playoff schedules:**\n",
+             md_table(sched(q.tail(8).iloc[::-1]), {"QB EPA adjustment / game": "+.2f", "win % adjustment (pp)": "+.1f"})]
+    rep.add("19. Schedule-adjusted expected win % (headline QB ranking)", "\n".join(body))
 
 
 PHASES = ["ratings", "winprob", "projections", "sim"]
@@ -1188,13 +1358,16 @@ def generate(through="sim", data_dir="data", out="docs/validation.md", log=None,
         section_projections(rep, d, P)
     if PHASES.index(through) >= PHASES.index("sim"):
         from .simulate import simulate, write_outputs as write_sim
+        from .simulate import schedule_adjusted
         S, Q, meta = simulate(P, models, d, log=log)
+        sa_games, sa_titles, sa_qb = schedule_adjusted(P, models, d)
         meta.update(k_credibility=8, half_life_seasons=3, min_own_games=6, data_dir=data_dir,
                     sigma_playoff={m: models[m]["full"].sigma_p for m in models},
                     shift={m: P["shift"][m]["used"] for m in P["shift"]})
-        write_sim(S, Q, meta, data_dir, site_dir)
+        write_sim(S, Q, meta, data_dir, site_dir, ranking=sa_qb)
         section_simulation(rep, d, P, S, Q, meta)
         section_excess(rep, d, P, S, models)
+        section_ranking(rep, d, sa_games, sa_titles, sa_qb, Q)
     note = (f"Build phase reached: **{through}** ({PHASE_NOTE[through]}). "
             "The dashboard tab (phase 5) follows.")
     with open(out, "w") as f:

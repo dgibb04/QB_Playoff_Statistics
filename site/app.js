@@ -1,5 +1,6 @@
 /* NFL playoff QB performance, bucketed. Static dashboard for GitHub Pages.
-   Reads data/playoff_qb_games.json (built by scripts/build_playoff_qb_logs.py). */
+   Reads data/playoff_qb_games.json (built by scripts/build_playoff_qb_logs.py) and, only when the
+   Expected titles tab opens, data/simulation.json (built by scripts/run_simulation.py). */
 (() => {
   'use strict';
 
@@ -41,14 +42,22 @@
   // ---------- state (kept in the URL hash so views can be shared) ----------
   let ROWS = [];
   let SEASONS = [1999, 1999];
-  const S = { qbA: 'P.Manning', qbB: 'T.Brady', round: '', from: null, to: null, result: '', metric: 'net', min: 5, tab: 'tab-buckets' };
-  const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'wins_over_exp', dir: -1 }, log: null };
+  const S = { qbA: 'P.Manning', qbB: 'T.Brady', round: '', from: null, to: null, result: '', metric: 'net', min: 5, tab: 'tab-buckets',
+    mode: 'A', proj: 'playoff_self' };
+  const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: null,
+    tboard: { key: 'adj', dir: -1 } };
+  const MODES = ['A', 'B'];
+  const PROJS = ['playoff_self', 'season_form', 'own_games'];
+  const TABS = ['tab-buckets', 'tab-xwins', 'tab-titles'];
 
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     for (const k of Object.keys(S)) if (h.has(k)) S[k] = h.get(k);
     S.from = +S.from || SEASONS[0]; S.to = +S.to || SEASONS[1]; S.min = +S.min || 5;
     if (!METRICS.includes(S.metric)) S.metric = 'net';
+    if (!MODES.includes(S.mode)) S.mode = 'A';
+    if (!PROJS.includes(S.proj)) S.proj = 'playoff_self';
+    if (!TABS.includes(S.tab)) S.tab = 'tab-buckets';
   }
   function writeHash() {
     const h = new URLSearchParams();
@@ -203,7 +212,9 @@
     }
   }
   const cell = (text, cls) => ({ text: String(text), cls });
+  const blank = (v) => v === null || v === undefined || Number.isNaN(v);
   const sortRows = (rows, s, textKeys = ['qb']) => rows.slice().sort((a, b) => {
+    if (blank(a[s.key]) !== blank(b[s.key])) return blank(a[s.key]) ? 1 : -1; // blanks last, either direction
     const c = textKeys.includes(s.key) ? d3.ascending(String(a[s.key]), String(b[s.key])) : d3.ascending(a[s.key], b[s.key]);
     return c * s.dir || d3.descending(a.games, b.games);
   });
@@ -398,7 +409,7 @@
   }
 
   function syncControls() {
-    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric']) $(`#${id}`).value = S[id] ?? '';
+    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj']) $(`#${id}`).value = S[id] ?? '';
     $('#from').value = String(S.from); $('#to').value = String(S.to);
     $$('.js-min').forEach((el) => { el.value = String(S.min); });
     $$('.pq-tabbtn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
@@ -410,8 +421,135 @@
     syncControls();
     renderHeadline(p);
     if (S.tab === 'tab-buckets') { renderBuckets(p); renderChart(p); renderLeader(p); renderSplits(p); renderLog(p); }
-    else renderX(p);
+    else if (S.tab === 'tab-xwins') renderX(p);
+    else renderTitles(p);
     writeHash();
+  }
+
+  // ---------- expected titles (simulation.json, loaded on first use) ----------
+  let SIM = null, simPromise = null, simError = null;
+  const RN = ['WC', 'DIV', 'CON', 'SB'];
+  const RFULL = { WC: 'Wild Card', DIV: 'Divisional', CON: 'Conference', SB: 'Super Bowl' };
+  function loadSim() {
+    if (!simPromise) {
+      simPromise = fetch('data/simulation.json', { cache: 'no-cache' })
+        .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+        .then((j) => {
+          const f = j.season_fields;
+          j.seasonRows = j.seasons.map((a) => Object.fromEntries(f.map((k, i) => [k, a[i]])));
+          j.byName = new Map(j.ranking.map((r) => [r.qb, r.qb_id]));
+          for (const q of j.qbs) if (!j.byName.has(q.qb)) j.byName.set(q.qb, q.qb_id);
+          SIM = j;
+        })
+        .catch((e) => { simError = e; });
+    }
+    return simPromise;
+  }
+  const simMetric = (m) => (isEpa(m) ? 'epa' : 'net');
+  const pct100 = (v) => (v === null || v === undefined ? null : v * 100);
+
+  function titleSummary(qbId, metric, mode, proj) {
+    return SIM.qbs.find((q) => q.qb_id === qbId && q.metric === metric && q.mode === mode && q.projection === proj);
+  }
+  function rankRow(qbId, metric) { return SIM.ranking.find((r) => r.qb_id === qbId && r.metric === metric); }
+
+  function calcTBoard(p) {
+    const m = simMetric(p.metric);
+    return SIM.ranking.filter((r) => r.metric === m && r.games >= p.min).map((r) => {
+      const t = titleSummary(r.qb_id, m, p.mode, p.proj);
+      const few = !t || t.too_few;
+      return { qb: r.qb, games: r.games, adj: pct100(r.exp_win_pct_adjusted), as_played: pct100(r.exp_win_pct_as_played),
+        actual: pct100(r.actual_win_pct), woe: r.wins_over_expected, exp_titles: few ? null : t.exp_titles,
+        actual_titles: t ? t.actual_titles : null, p_ge: few ? null : pct100(t.p_ge_actual), few };
+    });
+  }
+
+  function renderTitles(p) {
+    if (!SIM) {
+      $('#titles-status').textContent = simError ? `Couldn't load the simulation (${simError.message}).` : 'Loading the simulation…';
+      if (!simError) loadSim().then(() => { if (S.tab === 'tab-titles') render(); });
+      return;
+    }
+    const m = simMetric(p.metric);
+    $('#titles-status').textContent = '';
+    $('#titles-metricnote').textContent = `Metric: ${m === 'epa' ? 'QB EPA' : 'net points'}, era-adjusted${p.metric.endsWith('_era') ? '' : ' (the simulation always uses era-adjusted values, so the unadjusted choice above shows the era-adjusted version)'}. Season and round filters don't apply on this tab.`;
+    const tot = SIM.meta.totals && SIM.meta.totals[`${m}|${p.mode}|${p.proj}`];
+    $('#titles-totalnote').textContent = `Expected-title totals exceed the number of seasons (${m === 'epa' ? 'QB EPA' : 'net points'}, this setting: about ${tot === undefined ? '—' : Math.round(tot)} vs ${SIM.meta.n_seasons}) because each QB is simulated independently, so compare QBs with each other rather than against the total.${p.proj === 'own_games' ? ' Own playoff games covers only QBs with 6+ playoff games.' : ''}`;
+
+    for (const side of ['A', 'B']) {
+      const qb = side === 'A' ? p.qbA : p.qbB;
+      const card = $(`.pq-card[data-tside="${side}"]`);
+      const stats = $('.js-tstats', card), rings = $('.js-rings', card), tbl = $('.js-tseasons', card);
+      stats.replaceChildren(); rings.replaceChildren();
+      $('.js-name', card).textContent = qb && qb !== FIELD ? qb : (qb === FIELD ? 'All QBs (field)' : 'No second QB selected');
+      if (!qb || qb === FIELD) {
+        table(tbl, [{ label: '' }], [], { empty: qb === FIELD ? 'Pick a single quarterback to see his expected titles; the leaderboard below covers every QB.' : 'Pick a second quarterback above to compare.' });
+        continue;
+      }
+      const id = SIM.byName.get(qb);
+      const t = id && titleSummary(id, m, p.mode, p.proj), r = id && rankRow(id, m);
+      const few = !t || t.too_few;
+      const stat = (label, text, cls) => {
+        const d = document.createElement('div'); d.className = 'pq-stat';
+        const a = document.createElement('span'); a.textContent = label;
+        const b = document.createElement('b'); b.textContent = text; if (cls) b.className = cls;
+        d.append(a, b); stats.append(d);
+      };
+      stat('Schedule-adjusted expected win %', r ? fmtPct(pct100(r.exp_win_pct_adjusted)) : '—');
+      stat('Expected win % as played', r ? fmtPct(pct100(r.exp_win_pct_as_played)) : '—');
+      stat('Actual win %', r ? fmtPct(pct100(r.actual_win_pct)) : '—');
+      stat('Expected titles', few ? '—' : fmtNum(t.exp_titles, 2));
+      stat('Actual titles', t ? String(t.actual_titles) : '—');
+      stat('Titles from team and luck (actual − expected)', few ? '—' : fmtSigned(t.titles_vs_expected, 2));
+      stat('Expected Super Bowl trips', few ? '—' : fmtNum(t.exp_sb, 2));
+      stat('Actual Super Bowl trips', t ? String(t.actual_sb) : '—');
+      stat('Chance of ≥ actual titles', few ? '—' : fmtPct(pct100(t.p_ge_actual)));
+      if (few) {
+        table(tbl, [{ label: '' }], [], { empty: 'Too few games: the own-playoff-games projection needs at least 6 playoff games.' });
+        continue;
+      }
+      const dist = t.ring_dist || [];
+      let last = dist.length - 1;
+      while (last > Math.max(t.actual_titles, 1) && dist[last] < 0.005) last -= 1;
+      const maxP = d3.max(dist.slice(0, last + 1)) || 1;
+      dist.slice(0, last + 1).forEach((v, k) => {
+        const d = document.createElement('div'); d.className = `ring${k === t.actual_titles ? ' actual' : ''}`;
+        d.title = `${k} title${k === 1 ? '' : 's'}: ${(v * 100).toFixed(1)}%${k === t.actual_titles ? ' (his actual count)' : ''}`;
+        const lab = document.createElement('span'); lab.textContent = `${Math.round(v * 100)}%`;
+        const bar = document.createElement('i'); bar.style.height = `${Math.max(2, (v / maxP) * 60)}px`;
+        const n = document.createElement('b'); n.textContent = String(k);
+        d.append(lab, bar, n); rings.append(d);
+      });
+      const rows = SIM.seasonRows.filter((x) => x.qb_id === id && x.metric === m && x.mode === p.mode && x.projection === p.proj)
+        .sort((a, b) => a.season - b.season);
+      table(tbl, [{ label: 'Season' }, { label: 'Team', cls: 'l' }, ...RN.map((k) => ({ label: k })), { label: 'Title %' },
+        { label: 'Weakest round', cls: 'l' }, { label: 'What happened', cls: 'l' }],
+      rows.map((x) => ({ cells: [cell(x.season), cell(x.team, 'l'),
+        ...RN.map((k) => {
+          const v = x[`p_${k}`], src = x[`src_${k}`];
+          if (v === null || src === '-') return cell('', '');
+          const mark = src === 'P' || src === 'O' ? '‡' : '';
+          const txt = `${Math.round(v * 100)}%${mark}`;
+          const c = cell(txt, src === 'A' ? '' : 'proj');
+          c.title = SIM.meta.source_codes[src];
+          return c;
+        }),
+        cell(fmtPct(pct100(x.title))), cell(x.weakest ? RFULL[x.weakest] : '—', 'l'),
+        cell(x.actual_title ? 'Won the title' : `Team out in the ${RFULL[x.exit_round]}`, `l ${x.actual_title ? 'good' : ''}`)] })),
+      { empty: 'No playoff seasons.' });
+    }
+
+    const rows = sortRows(calcTBoard(p), sorts.tboard);
+    table($('#tboard'), [
+      { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'G', sort: 'games' },
+      { label: 'Schedule-adjusted expected win %', sort: 'adj' }, { label: 'Expected win % as played', sort: 'as_played' },
+      { label: 'Actual win %', sort: 'actual' }, { label: 'Wins over expected', sort: 'woe' },
+      { label: 'Expected titles', sort: 'exp_titles' }, { label: 'Actual titles', sort: 'actual_titles' },
+      { label: 'Chance of ≥ actual titles', sort: 'p_ge' },
+    ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.games), cell(fmtPct(r.adj)), cell(fmtPct(r.as_played)), cell(fmtPct(r.actual)),
+      cell(fmtSigned(r.woe, 2), tone(r.woe)), cell(r.few ? 'too few' : fmtNum(r.exp_titles, 2)), cell(r.actual_titles ?? '—'),
+      cell(r.few ? '—' : fmtPct(r.p_ge))] })),
+    { onSort: (k) => toggleSort('tboard', k, k === 'qb'), empty: 'No QB has that many games. Lower the minimum.' });
   }
 
   // ---------- boot ----------
@@ -428,7 +566,7 @@
       grp('Unadjusted', [['Net points', 'net'], ['QB total EPA', 'epa']]),
       grp('Era-adjusted', [['Net points, era-adjusted', 'net_era'], ['QB total EPA, era-adjusted', 'epa_era']]));
 
-    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric']) $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
+    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj']) $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
     for (const id of ['from', 'to']) $(`#${id}`).addEventListener('change', (e) => { S[id] = +e.target.value; render(); });
     $$('.js-min').forEach((el) => el.addEventListener('change', () => { S.min = +el.value; render(); }));
     $$('.pq-tabbtn').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));

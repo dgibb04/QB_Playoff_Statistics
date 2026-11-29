@@ -56,6 +56,7 @@
   <div class="pq-tabs" role="tablist" aria-label="Views">
     <button class="pq-tabbtn" role="tab" data-tab="tab-buckets" aria-selected="true">Buckets</button>
     <button class="pq-tabbtn" role="tab" data-tab="tab-xwins" aria-selected="false">Expected wins</button>
+    <button class="pq-tabbtn" role="tab" data-tab="tab-titles" aria-selected="false">Expected titles</button>
   </div>
 
   <div id="tab-buckets" class="pq-tab">
@@ -134,10 +135,70 @@
     </section>
 
     <section id="xboard-section">
-      <h2>Wins over expected, every QB</h2>
-      <p class="pq-note">Positive means his team won more than his own play would predict; negative means his team let him down. "Per 10 games" and "Win % over exp." even out career length: the latter is actual win % minus expected win %, in percentage points. Click a column to sort.</p>
+      <h2>Expected win %, every QB</h2>
+      <p class="pq-note">Sorted by expected win %: how often his level of play wins for the field, i.e. how good his play was. Wins over expected is what his team and luck added, not a QB ranking: positive means his team won more than his own play would predict; negative means his team let him down. "Per 10 games" and "Win % over exp." even out career length: the latter is actual win % minus expected win %, in percentage points. Click a column to sort.</p>
       <div class="pq-controls pq-mini"><label>Minimum games <select class="js-min"></select></label></div>
       <div class="pq-scroll"><table id="xboard"></table></div>
+    </section>
+  </div>
+
+  <div id="tab-titles" class="pq-tab" hidden>
+    <section id="titles-intro">
+      <h2>Expected titles: how many championships his play should have produced</h2>
+      <p class="pq-note">A win model fitted on every regular-season and playoff game since 1999 turns each game's performance into a win probability, with his own defense, special teams and run game set to an <b>average playoff team</b> and the curve fitted without his own games. <b>Actual play</b> uses his real games and projects the rounds after he was knocked out; <b>season form</b> projects every round. A run's title chance is the product of its round win chances. <span id="titles-metricnote"></span></p>
+      <div class="pq-controls pq-mini">
+        <label>Mode
+          <select id="mode">
+            <option value="A">Actual play (his real games)</option>
+            <option value="B">Season form (every round projected)</option>
+          </select>
+        </label>
+        <label>Projection for projected rounds
+          <select id="proj">
+            <option value="playoff_self">Playoff self (season form + his playoff record, k = 8)</option>
+            <option value="season_form">Season form (regular season only)</option>
+            <option value="own_games">His own playoff games (6+ games)</option>
+          </select>
+        </label>
+      </div>
+      <div class="pq-measure pq-limits" id="titles-limits">
+        <p><b>Read with care</b></p>
+        <ul>
+          <li><b>Schedule-adjusted expected</b> = how good his play was. <b>Actual − expected</b> = what his team and luck added. Wins or titles over expected are <b>not</b> a QB ranking.</li>
+          <li id="titles-totalnote">Expected-title totals exceed the number of seasons because each QB is simulated independently, so compare QBs with each other rather than against the total.</li>
+          <li>Not separated from his receivers, offensive line or scheme.</li>
+          <li>Playoff-specific skill hasn't been shown to repeat: a QB's playoff gap (playoff play vs his season form) didn't carry from one season to the next, and if anything slightly reversed. "Playoff self" describes how he played in the playoffs; "season form" predicts.</li>
+          <li>Opponents in projected rounds are drawn from the real teams that reached that round in any season, not that season's bracket (this flatters Wild Card losers' hypothetical Divisional games a little).</li>
+          <li>His own team is set to an average playoff team in every mode, so a great or poor defense doesn't move his numbers.</li>
+        </ul>
+      </div>
+      <p class="pq-note" id="titles-status">Loading the simulation…</p>
+    </section>
+
+    <section id="titles-h2h">
+      <h2>Head to head</h2>
+      <div class="pq-stack">
+        <div class="pq-card" data-tside="A">
+          <h3 class="js-name">—</h3>
+          <div class="pq-stats js-tstats"></div>
+          <div class="js-rings pq-rings" aria-label="Ring distribution"></div>
+          <div class="pq-scroll"><table class="js-tseasons"></table></div>
+        </div>
+        <div class="pq-card" data-tside="B">
+          <h3 class="js-name">—</h3>
+          <div class="pq-stats js-tstats"></div>
+          <div class="js-rings pq-rings" aria-label="Ring distribution"></div>
+          <div class="pq-scroll"><table class="js-tseasons"></table></div>
+        </div>
+      </div>
+      <p class="pq-note">Round cells are his win chance in that round. Plain = a game he played (his actual performance); <i>italic</i> = projected (after elimination, or a game he only partly played or another QB started, marked ‡). "Weakest round" is where the run lost the most title equity.</p>
+    </section>
+
+    <section id="titles-board-section">
+      <h2>Every QB: how good his playoff play was</h2>
+      <p class="pq-note">Sorted by <b>schedule-adjusted expected win %</b>: each game he played, restated against an average playoff defense and converted to a win chance against an average playoff opponent on a neutral field. "As played" keeps his real opponents and venues. Expected titles and the chance of at least his actual titles follow the mode and projection chosen above. Games exclude partial games. Click a column to sort.</p>
+      <div class="pq-controls pq-mini"><label>Minimum games <select class="js-min"></select></label></div>
+      <div class="pq-scroll"><table id="tboard"></table></div>
     </section>
   </div>
 
@@ -152,6 +213,7 @@
       <li>Era adjustment, QB EPA: each game's QB EPA − his plays × (that season's league regular-season QB EPA per dropback − the average across seasons). League EPA per dropback ranged from about −0.005 (1999) to +0.082 (2020).</li>
       <li>Net point buckets: 36+, 31–35, 26–30, 21–25, 16–20, 11–15, 6–10, 5 or fewer (can be negative after a pick-six). EPA buckets are 5-point bands from below −10 to +20 or more.</li>
       <li>Expected wins: a QB's games in each bucket × the field's win % in that bucket, summed. It credits or blames everything other than the bucketing metric (defense, special teams, luck, and for EPA also the run game).</li>
+      <li>Expected titles: see <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/simulation_spec.md">the simulation design</a> and <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/validation.md">validation report</a>. The simulation always uses era-adjusted values.</li>
     </ul>
     <p>Code, data and methodology: <a href="https://github.com/dgibb04/QB_Playoff_Statistics">github.com/dgibb04/QB_Playoff_Statistics</a></p>
   </details>
