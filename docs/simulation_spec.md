@@ -17,6 +17,9 @@ Playoffs are single elimination, so outcomes are evaluated per game and per run,
   - **Mode B — season form:** every round uses a projection.
 - **Three projections**, all computed (section 6).
 - Default dashboard view: **Mode A + "playoff self" projection.**
+- **Scope (decided before phase 3):** the **headline output is Mode A + playoff self, for both metrics**. The own-playoff-games projection is the simple cross-check. Season form and Mode B are computed and saved as secondary outputs with light validation, and are available behind a selector on the dashboard.
+- **Stop rules (from phase 3 on):** only hard failures stop the build: reconciliation errors, missing or broken data, crashes, or a projection/simulation producing impossible values (non-finite, probabilities outside [0, 1], negative expectations). Statistical checks are reported diagnostics in the validation report; a narrow miss gets the keep-or-drop rule and a note, not a stop.
+- **Design freeze after phase 3:** no new adjustments. Anything new goes to README → Future work.
 
 ## 3. Team ratings (regular season only)
 
@@ -69,10 +72,11 @@ Purpose: P(win | QB performance, opponent, site), with the QB's own team set to 
 All three produce a distribution of the QB's game performance for a given QB-season, round and opponent. They share the opponent shift and are converted to win probability by the same section-4 model, so they differ **only** in how his game is drawn.
 
 ### 6.1 Season form
-- Opponent-adjusted **regular-season QB EPA per game** (EPA version) / team opponent-adjusted offensive points per game, net of pick-sixes (net-points version).
+- Opponent-adjusted **regular-season QB EPA per game** (EPA version) / team opponent-adjusted offensive points per game, net of pick-sixes (net-points version). Built from **team-level** values (team total QB EPA, team net points; era-adjusted) in games where he had ≥ 50% of team dropbacks, matching the win model's input (decision, phase 2 review).
 - Exclude regular-season games where he wasn't the main QB (under 50% of team dropbacks: rested or injured).
 - Shrink toward the league average according to sample size, with the weight **estimated from the data** (empirical Bayes). No recency weighting by default; test late-season weighting in validation.
-- Plus the **league-wide playoff shift** (re-estimated after opponent adjustment), estimated from the **first playoff game of each run only** (opponent-adjusted, partial games excluded), separately for each metric. How long a run lasts depends on how the QB played, so averages over all games or QB-seasons mix the shift with elimination; every run's first game is played regardless. *(Phase 1: EPA −0.020 per dropback ± 0.015, all-games −0.027 for reference; net points −0.62 per game ± 0.55, all-games −1.11.)* Report the all-games figure alongside.
+- Plus the **league-wide playoff shift** (re-estimated after opponent adjustment), estimated from the **first playoff game of each run only** (opponent-adjusted, partial games excluded), separately for each metric. How long a run lasts depends on how the QB played, so averages over all games or QB-seasons mix the shift with elimination; every run's first game is played regardless. Report the all-games figure alongside.
+  - **Measured against the shrunk season form** (decision, phase 3): the phase 1 figures (EPA −0.020 per dropback, net points −0.62 per game) were measured against the *unshrunk* regular-season form, so they include regression to the mean (playoff teams qualify partly on lucky regular seasons), which the shrinkage already removes. Adding them to the shrunk form would double-count it (projections ≈ 0.8 EPA / 0.9 net points per game too low). The shift is re-measured as playoff performance minus the shrunk season form, same rule; **keep-or-drop: if it isn't distinguishable from zero (p ≥ 0.05) it is set to zero for that metric**, and the result is recorded in the validation report. *(Phase 3 result: QB EPA −0.36 ± 0.48 per game, p = 0.45; net points +0.21 ± 0.54, p = 0.69. **Both set to zero.**)*
 - Data note *(quick test)*: same-season regular-season form predicts playoff EPA per dropback with r = 0.33; career playoff history in other seasons only r = 0.11.
 
 ### 6.2 Playoff self (default)
@@ -92,7 +96,7 @@ All three produce a distribution of the QB's game performance for a given QB-sea
 
 ### 6.4 Shared pieces
 - **Opponent shift:** add the opponent's defensive rating (EPA: per-play rating × his typical plays; points: points-allowed rating).
-- **Spread: resample real league-wide residuals** (actual minus expected, from all playoff games), not a normal curve. *(quick test)* residual SD ≈ 9.7 EPA/game, skew −0.42: games 20+ EPA below expectation occur 3.6% vs 2.0% under a normal; 95th percentile +13.5 vs +16 normal. Separate residual pools for the two metrics.
+- **Spread: resample real league-wide residuals** (actual minus expected, from all playoff games), not a normal curve. The pool is centred on zero (implementation note), so the projection's location is exactly season form + shift (+ playoff gap) and the pool supplies only the shape. *(quick test)* residual SD ≈ 9.7 EPA/game, skew −0.42: games 20+ EPA below expectation occur 3.6% vs 2.0% under a normal; 95th percentile +13.5 vs +16 normal. Separate residual pools for the two metrics.
 - **Independence:** games within a run are independent given form *(quick test: consecutive-game residual correlation r = −0.005, n = 273)*.
 - **Own defense / special teams / run game:** average playoff team in **all** modes and projections (keeps outputs QB-only, consistent with the Expected wins tab).
 
@@ -116,11 +120,12 @@ A game where the main QB had a small share of the team's dropbacks measures the 
 ## 8. Simulator
 
 - **Bracket:** start in the round he actually entered (bye → Divisional). Formats handle themselves (1999–2019: 12 teams, two byes per conference; 2020+: 14 teams, one bye).
+  - A QB-season = (season, team, QB as main QB in at least one playoff game). It starts at the round of his first game as main QB (for a starter, the team's entry round). Team rounds after that in which another QB was the main QB (he was injured or benched) are treated like partial games: his projection against the actual opponent and site, flagged.
 - **Opponents:** drawn from the **real teams that reached that round in any season** (era-adjusted ratings, carrying their real seed). Later rounds draw from a tougher pool. *(Later: that season's actual bracket.)*
-- **Site:** home if his seed is better than the drawn opponent's; Super Bowl neutral.
+- **Site:** home if his seed is better than the drawn opponent's (equal seeds: neutral); Super Bowl neutral.
 - **Exact where possible:** with independence, a run's title probability = product of round win probabilities.
   - Mode A: played rounds use his actual performance; unplayed rounds use the projection averaged over opponent and residual draws. Played rounds flagged `partial_game` use the projection against the actual opponent and site (section 7a).
-  - Mode B: all rounds use the projection.
+  - Mode B: all rounds use the projection, averaged over drawn opponents (including rounds the team actually played), so Mode B is his season form against a typical bracket.
   - Career ring distribution: exact Poisson-binomial over his season title probabilities.
 - Monte Carlo only for averaging over opponent/residual draws: 10,000 draws, fixed seed, reproducible.
 
@@ -129,7 +134,8 @@ A game where the main QB had a small share of the team's dropbacks measures the 
 For every QB × metric (EPA, net points) × mode (A, B) × projection (playoff self, season form, own playoff games):
 - Expected titles, expected Super Bowl appearances, expected conference titles; actual of each.
 - Ring distribution: P(0), P(1), …, P(≥ actual), most likely count.
-- Season-by-season: title probability per run, and which round lost the most title equity (e.g. "2004: 31% title chance, most lost in the Divisional round").
+- Season-by-season: title probability per run, and which round lost the most title equity (e.g. "2004: 31% title chance, most lost in the Divisional round"); defined as the round with the lowest win probability (the largest factor taken out of the title product).
+- Conference titles = Super Bowl appearances (winning the conference sends a team to the Super Bowl); expected Conference Championship *appearances* are reported too.
 - Titles from his play vs team and luck: actual − expected (Mode A).
 
 ## 10. Validation report (`docs/validation.md`, generated by the build)
@@ -168,4 +174,5 @@ For every QB × metric (EPA, net points) × mode (A, B) × projection (playoff s
 - Never build team ratings from playoff games.
 - Keep the two metrics fully parallel; don't let one borrow the other's parameters.
 - Re-run `python scripts/build_playoff_qb_logs.py`, the simulation, and `cd tests && npm test` before committing; CI runs the smoke test on every push.
-- If a validation check fails, report it in `docs/validation.md` and stop to discuss rather than tuning until it passes.
+- Up to phase 2: if a validation check fails, report it in `docs/validation.md` and stop to discuss rather than tuning until it passes. From phase 3: only hard failures stop (section 2); statistical checks are reported diagnostics.
+- After phase 4, the validation report compares full-model Mode A expected titles and expected win % for Brady, Manning, Mahomes and Rodgers with a rough method (win curve on game QB EPA fitted on all other QBs' playoff games; title chance per run = product of per-game win chances, with his average per-game win chance for unplayed rounds; rough results Brady 57.7% / ≈ 3.5 titles, Manning 50.6% / ≈ 1.4) and explains large differences.

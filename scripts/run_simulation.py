@@ -9,7 +9,8 @@ writes docs/validation.md plus the model outputs:
 Usage (from the repo root):
     python scripts/run_simulation.py [--through ratings|winprob]
 
-Exits non-zero if any validation check fails, after writing the report.
+Exits non-zero only on a hard failure (broken data, impossible values), after writing the report;
+statistical checks are reported diagnostics (spec section 2).
 """
 import argparse
 import sys
@@ -27,12 +28,15 @@ def main():
 
     rep = validation.generate(through=a.through, data_dir=a.data, out=a.report,
                              log=lambda m: print(m, file=sys.stderr))
-    failed = [name for name, ok, _ in rep.checks if not ok]
-    for name, ok, detail in rep.checks:
-        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", file=sys.stderr)
+    for name, ok, detail, hard in rep.checks:
+        tag = "PASS" if ok else ("FAIL" if hard else "MISS")
+        print(f"{tag}  {name}: {detail}", file=sys.stderr)
     print(f"wrote {a.report}", file=sys.stderr)
-    if failed:
-        sys.exit(f"{len(failed)} validation check(s) failed; see {a.report}")
+    misses = [c for c in rep.checks if not c[1] and not c[3]]
+    if misses:
+        print(f"{len(misses)} diagnostic(s) missed (reported, not a stop); see {a.report}", file=sys.stderr)
+    if rep.hard_failures:
+        sys.exit(f"{len(rep.hard_failures)} hard check(s) failed; see {a.report}")
 
 
 if __name__ == "__main__":

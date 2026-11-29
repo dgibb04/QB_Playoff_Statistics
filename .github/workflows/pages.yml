@@ -41,6 +41,7 @@ jobs:
         run: |
           pip install -r requirements.txt
           python scripts/build_playoff_qb_logs.py
+          python scripts/run_simulation.py   # fails only on hard errors; writes docs/validation.md
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -58,12 +59,12 @@ jobs:
       - name: Commit refreshed data
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
         run: |
-          if git diff --quiet -- data site/data; then
+          if git diff --quiet -- data site/data docs; then
             echo "Data unchanged."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data site/data
+            git add data site/data docs/validation.md
             git commit -m "Refresh playoff QB data from nflverse"
             git push
           fi

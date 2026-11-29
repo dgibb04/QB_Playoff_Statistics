@@ -108,6 +108,11 @@ data/build_report.json             reconciliation, seed and rating checks, read 
 data/winprob_model.json            win-probability model: terms, coefficients, σ, own-team baselines
 data/winprob_coefficients.csv      margin-model coefficients, full fit + every leave-one-QB-out fit
 data/winprob_playoff_predictions.csv  held-out P(win) for every playoff team-game, both metrics
+data/projections.csv               season form / playoff self / own-games projections per QB-season
+data/projection_residuals.csv      league-wide playoff residual pools (one per metric)
+data/simulation_qb.csv             expected vs actual titles per QB × metric × mode × projection
+data/simulation_seasons.csv        round-by-round win and title probabilities per QB-season
+site/data/simulation.json          the same, compact, for the dashboard
 docs/simulation_spec.md            agreed design for the expected-titles simulation
 docs/validation.md                 generated validation report
 site/                              the static dashboard deployed to GitHub Pages
@@ -126,8 +131,8 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/build_playoff_qb_logs.py            # defaults to 1999 → latest completed season
 
-# expected-titles simulation (in progress; phase 2 of 5 = win-probability model):
-# writes docs/validation.md and data/winprob_*, exits non-zero if a validation check fails
+# expected-titles simulation (~1 minute): writes docs/validation.md, data/winprob_*, data/projections.csv,
+# data/simulation_*.csv and site/data/simulation.json; exits non-zero only on a hard failure
 python scripts/run_simulation.py
 
 # view the dashboard (it fetches its JSON, so it needs a local server)
@@ -164,14 +169,20 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 
 ## Future work
 
-### Expected Super Bowl simulation
-Estimate how many titles each QB "should" have won given how he played. **The agreed design is in [`docs/simulation_spec.md`](docs/simulation_spec.md)** (it supersedes the outline below).
+### Expected titles simulation (built through phase 4; dashboard tab next)
+How many titles each QB "should" have won given how he played, separating his play from his **defense, special teams and luck** (not from his receivers, line or scheme). Design and every decision: [`docs/simulation_spec.md`](docs/simulation_spec.md); checks and numbers: [`docs/validation.md`](docs/validation.md). In short:
 
-1. **Win-probability model** replacing bucket lookups: a logistic regression of win/loss on QB EPA (or net points), round, home/away/neutral site and opponent strength (opponent's regular-season defensive EPA per play allowed), validated on held-out seasons.
-2. **Per QB-season performance distributions:** blend that season's regular-season games (17 games of the actual supporting cast that year), his career playoff games and a league prior, opponent-adjusted; choose blend weights by back-testing against actual playoff EPA.
-3. **Bracket simulator:** start each QB-season in the round he actually entered. For games he played, use his actual performance converted to a win probability (applied to *wins and losses alike*, so lucky wins count only partly); for rounds after elimination, draw performance and opponents. Output expected titles and appearances with full distributions (P(0 rings), P(≥ actual)). Sanity check: expected titles across all QBs = number of Super Bowls.
-4. **Second mode:** simulate every game from season form ("how many rings should his ability have produced?").
-5. **Projections** for active QBs once the playoff field is set.
+- **Win model:** margin regression on 14.5k regular-season and playoff team-games (team QB EPA or team net points, era-adjusted; opponent offense; site; own defense, special teams and run game set to an average playoff team). P(win) = Φ(margin / σ), with a wider σ for playoff games. Each QB is judged by a model fitted without his games.
+- **Projections:** season form (shrunk regular-season form, opponent-adjusted), playoff self (season form + credibility × his career playoff gap, k = 8; describes rather than predicts) and his own playoff games (simple cross-check).
+- **Simulator:** Mode A uses his actual games and projects the rounds after elimination (and games he started only partly); Mode B projects every round. Opponents are drawn from the real teams that reached each round. Headline: **Mode A + playoff self**, both metrics.
+- Outputs: `data/projections.csv`, `data/simulation_qb.csv`, `data/simulation_seasons.csv`, `site/data/simulation.json`.
+
+The design is frozen; new ideas go below.
+
+**Ideas raised during the build (not in the current design):**
+- One shared bracket per season (QBs currently simulated independently, so expected titles sum to about 30 for QB EPA vs 27 seasons).
+- Opponent-adjusting the own-playoff-games pool (it currently isn't, so it runs a little below playoff self).
+- That season's actual bracket instead of a pool of opponents; bootstrap model-uncertainty ranges; active-QB projections; a per-drive performance measure; a "with his real team" variant.
 
 ### Supporting cast (receivers, offensive line, scheme)
 Any adjustment must be **symmetric**: a QB with an elite supporting cast should be marked *down*, not only credited for its weak spots.

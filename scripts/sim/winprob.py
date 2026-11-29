@@ -649,3 +649,50 @@ def write_outputs(results, data_dir="data"):
     c["sigma_playoff"] = c.sigma_playoff.astype(float).round(4)
     c.to_csv(f"{data_dir}/winprob_coefficients.csv", index=False)
     results["predictions"].to_csv(f"{data_dir}/winprob_playoff_predictions.csv", index=False)
+
+
+# ------------------------------------------------------------------ reload for phases 3-4
+
+class FastMargin:
+    """Margin model rebuilt from saved coefficients, vectorised for projections and the simulator.
+    Own-team controls are fixed at the average playoff team; playoff games use sigma_playoff."""
+
+    def __init__(self, metric, coef, sigma, sigma_playoff, knots, baseline):
+        self.metric, self.coef, self.knots = metric, coef, knots
+        self.sigma = sigma
+        self.sigma_p = sigma_playoff if sigma_playoff and np.isfinite(sigma_playoff) else sigma
+        m = METRICS[metric]
+        self.const = coef["const"] + sum(coef[c] * baseline[c] for c in m["controls"] if c in coef)
+        if "playoff" in coef:  # not kept by the term tests, but supported
+            self.const += coef["playoff"]
+
+    def margin(self, perf, opp_off, site):
+        c = self.coef
+        perf = np.asarray(perf, float)
+        b_perf = c["perf"] + c.get("playoff_x_perf", 0.0)
+        out = self.const + b_perf * perf + c["opp_off"] * np.asarray(opp_off, float) + c["site"] * np.asarray(site, float)
+        if "perf_nl1" in c:
+            B = rcs_basis(perf.ravel(), self.knots).reshape(perf.shape + (-1,))
+            out = out + B[..., 0] * c["perf_nl1"] + B[..., 1] * c["perf_nl2"]
+        return out
+
+    def p_win(self, perf, opp_off, site):
+        """Playoff P(win)."""
+        return norm.cdf(self.margin(perf, opp_off, site) / self.sigma_p)
+
+
+def models_from_files(data_dir="data"):
+    """{metric: {"full": FastMargin, "loqo": {qb_id: FastMargin}}} plus the model json."""
+    import json
+    model = json.load(open(f"{data_dir}/winprob_model.json"))
+    coefs = pd.read_csv(f"{data_dir}/winprob_coefficients.csv", dtype={"qb_id": str})
+    base = model["baselines"]["playoff_avg"]
+    out = {}
+    for metric, mj in model["metrics"].items():
+        c = coefs[coefs.metric == metric]
+        full = c[c.fit == "full"]
+        mk = lambda g: FastMargin(metric, dict(zip(g.term, g.coef)), float(g.sigma.iat[0]),  # noqa: E731
+                                  float(g.sigma_playoff.iat[0]), mj["knots"], base)
+        loqo = {q: mk(g) for q, g in c[c.fit == "loqo"].groupby("qb_id")}
+        out[metric] = {"full": mk(full), "loqo": loqo}
+    return out, model
