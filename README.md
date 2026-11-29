@@ -79,13 +79,13 @@ The bucket counts reproduce the original hand-built tables exactly, for example:
 
 ## The dashboard
 
-QB Profile and QB Comparison show NFL headshots and short bios from nflverse player data, matched by player ID. Playoff teams come from this project’s game log.
+QB Profile shows NFL headshots and short bios from nflverse player data, matched by player ID. Playoff teams come from this project’s game log.
 
-The URL captures the selected view, quarterbacks, and filters. Open QB profile, QB comparison, Single season, Multi-season, or All QBs from the top navigation. The season tabs let you choose one QB, two QBs, or the whole field. Each view shows the controls it uses.
+The URL captures the selected view, quarterbacks, and filters. Open QB profile, QB comparison, Single season, Multi-season, or All QBs from the top navigation. The season tabs let you choose one QB, two QBs, or the whole field. Each view shows the controls it uses. League charts and leaderboards appear in the all-QB scope. Player views show the selected QB or comparison, with bios only on QB Profile.
 
 **Game buckets tab**
 - **Head to head:** per-bucket games, record, win % and the field's win % in that exact bucket, plus ↑ *at this level or better* and ↓ *at this level or worse*: share of games, W-L and win %, each beside the same figure for the whole field.
-- **Season by season:** compare games, records, and average performance for each season in the range.
+- **Season by season:** compare games, records, and average performance for each season in the range where the quarterback played in the playoffs.
 - **Win rate by bucket:** all QBs as bars, the two selected QBs as dots.
 
 **Consistency tab**
@@ -106,7 +106,7 @@ The URL captures the selected view, quarterbacks, and filters. Open QB profile, 
 - The career leaderboard is sorted by **schedule-adjusted expected win %** (each game restated against an average playoff defense, neutral site), with as-played and actual win %, wins over expected, expected and actual titles, and the chance of at least his actual titles.
 - The “How to interpret the simulation” section covers limitations: not separated from receivers / line / scheme; the playoff gap doesn't repeat (playoff self describes, season form predicts); opponents drawn from a pool rather than that season's bracket; own team set to an average playoff team; independent simulations can yield expected-title totals that differ from the number of seasons.
 
-The **Glossary** tab explains the stats, era adjustments, win model, and simulation settings.
+The top-level **Glossary** tab explains the stats, era adjustments, win model, and simulation settings.
 
 ---
 
