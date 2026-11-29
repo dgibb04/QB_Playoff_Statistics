@@ -19,10 +19,10 @@ Build phase reached: **winprob** (phase 2 of 5: win-probability model). Later se
 | QB EPA: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | PASS | HL = 11.8, p = 0.160. |
 | Net points: calibration slope, 95% CI includes 1 | PASS | 0.905 [0.742, 1.069]. |
 | Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05) | PASS | HL = 5.6, p = 0.687. |
-| QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD) | PASS | expected 313.6 vs actual 309 wins (SD 10.5); logistic 307.1, own team actual 317.5, buckets 308.6. |
+| QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD) | PASS | expected 313.6 vs actual 309 wins (SD 10.5); logistic 306.5, own team actual 317.5, buckets 308.6. |
 | Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD) | PASS | expected 303.3 vs actual 309 wins (SD 10.0); logistic 300.7, own team actual 306.4, buckets 309.3. |
-| QB EPA: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | **FAIL** | Brier gap +0.0012, mean |Δp| 2.3 pp, largest 9.6 pp. |
-| Net points: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | **FAIL** | Brier gap +0.0005, mean |Δp| 2.2 pp, largest 5.8 pp. |
+| QB EPA: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | PASS | Brier gap +0.0002, mean |Δp| 1.3 pp, largest 6.8 pp. |
+| Net points: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp) | PASS | Brier gap +0.0001, mean |Δp| 1.1 pp, largest 7.1 pp. |
 | QB EPA: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | PASS | predicted 0.475, actual 0.427, z = -1.29. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
 | Net points: games against the strongest defenses are not under-predicted (quintile 1, z < 2) | PASS | predicted 0.401, actual 0.371, z = -0.86. Slightly over-predicted, the opposite of what ridge shrinkage on defensive ratings would cause; no reason to revisit the penalty. |
 | QB EPA: P(win) increases with performance over the plotted range (spline) | PASS | checked -20 to 40. |
@@ -291,9 +291,10 @@ Caveat: regular-season training rows use ratings that include that game (about 1
 |---|---|---|
 | margin (own team = playoff average) | 0.1816 | 0.1675 |
 | margin (own team actual) | 0.1760 | 0.1604 |
-| logistic (own team = playoff average) | 0.1828 | 0.1680 |
+| logistic (own team = playoff average) | 0.1818 | 0.1675 |
 | buckets (dashboard: main QB, field win %) | 0.1962 | 0.1733 |
 | buckets (team-level performance) | 0.1961 | 0.1733 |
+| logistic, no playoff scale (information) | 0.1828 | 0.1680 |
 
 **PASS**: QB EPA: margin model beats the bucket method on playoff Brier. 0.1816 vs 0.1962 (buckets).
 **PASS**: Net points: margin model beats the bucket method on playoff Brier. 0.1675 vs 0.1733 (buckets).
@@ -395,13 +396,27 @@ Held-out σ_playoff by season ranges 10.61–10.88 (QB EPA) and 9.91–10.15 (ne
 
 **PASS**: Net points: calibration by probability band (Hosmer–Lemeshow, 10 bands, df = 8, p ≥ 0.05). HL = 5.6, p = 0.687.
 
-**PASS**: QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 313.6 vs actual 309 wins (SD 10.5); logistic 307.1, own team actual 317.5, buckets 308.6.
+**PASS**: QB EPA: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 313.6 vs actual 309 wins (SD 10.5); logistic 306.5, own team actual 317.5, buckets 308.6.
 
 **PASS**: Net points: total expected wins ≈ actual (own team = playoff average; within 2 SD). expected 303.3 vs actual 309 wins (SD 10.0); logistic 300.7, own team actual 306.4, buckets 309.3.
 
-**FAIL**: QB EPA: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0012, mean |Δp| 2.3 pp, largest 9.6 pp.
+**Logistic cross-check.** The engines are compared in the configuration that is actually used (spec section 4). With σ_playoff kept, the logistic gets the equivalent playoff adjustment: a single playoff-only scale factor c on its log-odds, P(win) = 1 / (1 + e^(−c·η)), fitted by maximum likelihood on held-out playoff outcomes (own team actual), separately per metric and nested by season. c < 1 means the unscaled logistic is over-confident in playoff games.
 
-**FAIL**: Net points: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0005, mean |Δp| 2.2 pp, largest 5.8 pp.
+| metric | logistic playoff scale c (pooled; by season) | Brier: margin / logistic | Brier gap | mean |Δp| | largest |Δp| | calibration slope, logistic | calibration slope, margin |
+|---|---|---|---|---|---|---|---|
+| QB EPA | 0.876 (0.855–0.903) | 0.1816 / 0.1818 | +0.0002 | 1.3 pp | 6.8 pp | 0.976 [0.821, 1.130] | 0.979 [0.822, 1.136] |
+| Net points | 0.865 (0.843–0.885) | 0.1675 / 0.1675 | +0.0001 | 1.1 pp | 7.1 pp | 0.960 [0.806, 1.114] | 0.905 [0.742, 1.069] |
+
+**PASS**: QB EPA: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0002, mean |Δp| 1.3 pp, largest 6.8 pp.
+
+**PASS**: Net points: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp). Brier gap +0.0001, mean |Δp| 1.1 pp, largest 7.1 pp.
+
+*Information only (not pass/fail):* both engines with no playoff spread adjustment (margin model with the all-games σ vs the unscaled logistic), which isolates the choice of engine:
+
+| metric | Brier gap (logistic − margin) | mean |Δp| | largest |Δp| | calibration slope, unscaled logistic |
+|---|---|---|---|---|
+| QB EPA | +0.0006 | 1.4 pp | 7.5 pp | 0.858 [0.723, 0.993] |
+| Net points | +0.0001 | 1.2 pp | 7.7 pp | 0.834 [0.701, 0.967] |
 
 **Calibration by opponent defense, QB EPA** (quintiles of the opponent's regular-season defensive rating, EPA allowed / play; quintile 1 = strongest defenses):
 

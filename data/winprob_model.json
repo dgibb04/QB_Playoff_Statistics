@@ -68,6 +68,7 @@
     "own_st_epa_pg": 0.626367385589451,
     "own_run_epa_pg": 0.2664069357380048
    },
+   "logit_scale_playoff": 0.8763879200344901,
    "selection": [
     {
      "step": "base",
@@ -148,6 +149,7 @@
     "own_def_pts_pg": -0.31924981192661883,
     "own_st_epa_pg": 0.24013225823452133
    },
+   "logit_scale_playoff": 0.8653055739464611,
    "selection": [
     {
      "step": "base",

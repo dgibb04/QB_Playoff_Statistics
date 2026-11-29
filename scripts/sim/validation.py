@@ -452,12 +452,38 @@ def section_winprob(rep: Report, R):
             f"expected {ew['expected']:.1f} vs actual {ew['actual']:.0f} wins (SD {ew['sd']:.1f}); logistic "
             f"{ew['expected_logit']:.1f}, own team actual {ew['expected_own']:.1f}, buckets {ew['expected_bucket']:.1f}."))
     # logistic cross-check
+    body.append(
+        "\n**Logistic cross-check.** The engines are compared in the configuration that is actually used "
+        "(spec section 4). With σ_playoff kept, the logistic gets the equivalent playoff adjustment: a single "
+        "playoff-only scale factor c on its log-odds, P(win) = 1 / (1 + e^(−c·η)), fitted by maximum "
+        "likelihood on held-out playoff outcomes (own team actual), separately per metric and nested by "
+        "season. c < 1 means the unscaled logistic is over-confident in playoff games.\n")
+    xrows, irows = [], []
+    for lab, X in (("QB EPA", E), ("Net points", N)):
+        lv, lu, LS = X["logit_vs_margin"], X["logit_vs_margin_unadjusted"], X["logit_scale"]
+        by = LS["by_season"].values()
+        sl, ms = lv["logit_slope"], lv["margin_slope"]
+        xrows.append({"metric": lab, "logistic playoff scale c (pooled; by season)": f"{LS['scale']:.3f} ({min(by):.3f}–{max(by):.3f})",
+                      "Brier: margin / logistic": f"{X['brier']['margin (own team = playoff average)']:.4f} / "
+                                                  f"{X['brier']['logistic (own team = playoff average)']:.4f}",
+                      "Brier gap": f"{lv['brier_diff']:+.4f}", "mean |Δp|": f"{lv['mean_abs'] * 100:.1f} pp",
+                      "largest |Δp|": f"{lv['max_abs'] * 100:.1f} pp",
+                      "calibration slope, logistic": f"{sl['slope']:.3f} [{sl['lo']:.3f}, {sl['hi']:.3f}]",
+                      "calibration slope, margin": f"{ms['slope']:.3f} [{ms['lo']:.3f}, {ms['hi']:.3f}]"})
+        us = lu["logit_slope"]
+        irows.append({"metric": lab, "Brier gap (logistic − margin)": f"{lu['brier_diff']:+.4f}",
+                      "mean |Δp|": f"{lu['mean_abs'] * 100:.1f} pp", "largest |Δp|": f"{lu['max_abs'] * 100:.1f} pp",
+                      "calibration slope, unscaled logistic": f"{us['slope']:.3f} [{us['lo']:.3f}, {us['hi']:.3f}]"})
+    body.append(md_table(pd.DataFrame(xrows)))
     for metric, X in (("QB EPA", E), ("Net points", N)):
         lv = X["logit_vs_margin"]
         body.append("\n" + rep.check(
-            f"{metric}: logistic cross-check agrees with the margin model (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp)",
+            f"{metric}: logistic cross-check agrees with the margin model, as used (Brier gap ≤ 0.002, mean |Δp| ≤ 2 pp)",
             abs(lv["brier_diff"]) <= 0.002 and lv["mean_abs"] <= 0.02,
             f"Brier gap {lv['brier_diff']:+.4f}, mean |Δp| {lv['mean_abs'] * 100:.1f} pp, largest {lv['max_abs'] * 100:.1f} pp."))
+    body += ["\n*Information only (not pass/fail):* both engines with no playoff spread adjustment (margin model "
+             "with the all-games σ vs the unscaled logistic), which isolates the choice of engine:\n",
+             md_table(pd.DataFrame(irows))]
     # strong defenses
     for metric, X in (("QB EPA", E), ("Net points", N)):
         t = X["by_opp_def"]

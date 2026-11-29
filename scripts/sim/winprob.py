@@ -175,8 +175,12 @@ class MarginModel:
 
 
 class LogitModel:
-    def __init__(self, spec):
+    """Logistic cross-check. scale_playoff (if set) multiplies the log-odds of playoff rows: the
+    logistic's equivalent of sigma_playoff, so the engines are compared as actually used."""
+
+    def __init__(self, spec, scale_playoff=None):
         self.spec = spec
+        self.scale_playoff = scale_playoff
 
     def fit(self, df):
         X = design(df, self.spec)
@@ -184,8 +188,14 @@ class LogitModel:
         self.columns = list(X.columns)
         return self
 
+    def log_odds(self, df, override=None):
+        return design(df, self.spec, override).values @ self.res.params
+
     def predict(self, df, override=None):
-        return self.res.predict(design(df, self.spec, override).values)
+        eta = self.log_odds(df, override)
+        if self.scale_playoff is not None and "playoff" in df:
+            eta = np.where(np.asarray(df["playoff"]) == 1, eta * self.scale_playoff, eta)
+        return 1 / (1 + np.exp(-eta))
 
     def coef(self):
         return dict(zip(self.columns, self.res.params))
@@ -212,7 +222,8 @@ def override_controls(spec, baseline):
 
 # ------------------------------------------------------------------ validation helpers
 
-def loso_predict(df, spec, engine="margin", own="avg", baseline=None, train_mask=None, sigma_playoff=None):
+def loso_predict(df, spec, engine="margin", own="avg", baseline=None, train_mask=None, sigma_playoff=None,
+                 scale_playoff=None):
     """Leave-one-season-out P(win) for playoff rows. own='avg' sets controls to the playoff average.
     sigma_playoff: {season: playoff sigma estimated without that season} (margin engine only)."""
     post = df[df.playoff == 1]
@@ -223,6 +234,8 @@ def loso_predict(df, spec, engine="margin", own="avg", baseline=None, train_mask
         model = (MarginModel if engine == "margin" else LogitModel)(spec).fit(tr)
         if engine == "margin" and sigma_playoff is not None:
             model.sigma_playoff = sigma_playoff[s]
+        if engine == "logit" and scale_playoff is not None:
+            model.scale_playoff = scale_playoff[s]
         te = post[post.season == s]
         ov = override_controls(spec, baseline) if own == "avg" else None
         out.loc[te.index] = model.predict(te, ov)
@@ -378,6 +391,30 @@ def playoff_sigma_analysis(df, spec, baseline):
                 p_before=before, p_after=after, residuals=po)
 
 
+def scale_from_outcomes(eta, y):
+    """One-parameter maximum-likelihood scale c on log-odds: P(win) = expit(c * eta)."""
+    from scipy.optimize import minimize_scalar
+    eta, y = np.asarray(eta, float), np.asarray(y, float)
+
+    def nll(c):
+        p = np.clip(1 / (1 + np.exp(-c * eta)), 1e-12, 1 - 1e-12)
+        return -np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))
+    return float(minimize_scalar(nll, bounds=(0.2, 3.0), method="bounded").x)
+
+
+def logit_playoff_scale(df, spec):
+    """Held-out (leave-one-season-out) logistic log-odds for playoff rows, own team actual, and the
+    playoff scale factor fitted on outcomes: pooled, and for each season without that season."""
+    post = df[df.playoff == 1]
+    eta = pd.Series(np.nan, index=post.index)
+    for s in sorted(post.season.unique()):
+        mod = LogitModel(spec).fit(df[df.season != s])
+        te = post[post.season == s]
+        eta.loc[te.index] = mod.log_odds(te)
+    by = {s: scale_from_outcomes(eta[post.season != s], post.y[post.season != s]) for s in post.season.unique()}
+    return dict(scale=scale_from_outcomes(eta, post.y), by_season={int(k): v for k, v in by.items()})
+
+
 def summarise_predictions(p, post):
     """Calibration table, HL, calibration slope, Brier and expected wins for one prediction set."""
     cal, hl = calibration(p.values, post.y.values)
@@ -453,7 +490,15 @@ def run_phase2(tg, ratings, playoff, log=None):
         # leave-one-season-out predictions for playoff games (production setting)
         p_m = loso_predict(df, spec, "margin", own="avg", baseline=base["playoff_avg"], sigma_playoff=sp_by)
         p_m_own = loso_predict(df, spec, "margin", own="actual", sigma_playoff=sp_by)
-        p_l = loso_predict(df, spec, "logit", own="avg", baseline=base["playoff_avg"])
+        # logistic cross-check in the configuration actually used: playoff-only scale on its log-odds
+        # (when sigma_playoff is kept), fitted on held-out outcomes the same way, nested by season
+        LS = logit_playoff_scale(df, spec)
+        R["logit_scale"] = LS
+        p_l_raw = loso_predict(df, spec, "logit", own="avg", baseline=base["playoff_avg"])
+        p_l = loso_predict(df, spec, "logit", own="avg", baseline=base["playoff_avg"],
+                           scale_playoff=LS["by_season"] if SP["kept"] else None)
+        if log:
+            log(f"  {metric}: logistic playoff scale {LS['scale']:.3f}")
         bcol = "qb_epa_era" if metric == "epa" else "net_points_era_main"
         p_b = loso_buckets(post, bcol, m["edges"])
         p_bt = loso_buckets(post, m["perf"], m["edges"])
@@ -473,7 +518,16 @@ def run_phase2(tg, ratings, playoff, log=None):
                              expected_bucket=float(p_b.sum()))
         diff = (p_m - p_l).abs()
         R["logit_vs_margin"] = dict(mean_abs=float(diff.mean()), max_abs=float(diff.max()),
-                                    brier_diff=R["brier"]["logistic (own team = playoff average)"] - R["brier"]["margin (own team = playoff average)"])
+                                    brier_diff=R["brier"]["logistic (own team = playoff average)"] - R["brier"]["margin (own team = playoff average)"],
+                                    logit_slope=calibration_slope(p_l.values, y.values, post.game_id.values),
+                                    margin_slope=calibration_slope(p_m.values, y.values, post.game_id.values))
+        # information only: both engines without any playoff spread adjustment
+        d2 = (SP["p_before"] - p_l_raw).abs()
+        R["logit_vs_margin_unadjusted"] = dict(
+            mean_abs=float(d2.mean()), max_abs=float(d2.max()),
+            brier_diff=brier(p_l_raw, y) - brier(SP["p_before"], y),
+            logit_slope=calibration_slope(p_l_raw.values, y.values, post.game_id.values))
+        R["brier"]["logistic, no playoff scale (information)"] = brier(p_l_raw, y)
 
         # spread diagnostic: residual margin SD in held-out playoff games vs the fitted sigma
         resid, sig = [], []
@@ -506,7 +560,7 @@ def run_phase2(tg, ratings, playoff, log=None):
 
         # full-data fits
         full = MarginModel(spec, sigma_playoff=sp_full).fit(df)
-        logit_full = LogitModel(spec).fit(df)
+        logit_full = LogitModel(spec, scale_playoff=LS["scale"] if SP["kept"] else None).fit(df)
         R["full"] = full
         R["logit_full"] = logit_full
         no_ctrl = MarginModel(spec.with_(controls=False)).fit(df)
@@ -565,7 +619,7 @@ def run_phase2(tg, ratings, playoff, log=None):
             "team": post.team, "opponent": post.opponent, "qb_id": post.qb_id, "qb": post.qb,
             "perf": post[m["perf"]], "result": post.result, "partial_game": post.partial_game,
             "p_margin_loso": p_m.round(4), "p_margin_loso_own_actual": p_m_own.round(4),
-            "p_logit_loso": p_l.round(4), "p_bucket_loso": p_b.round(4), "p_loqo": p_loqo.round(4)}))
+            "p_logit_loso": p_l.round(4), "p_logit_loso_unscaled": p_l_raw.round(4), "p_bucket_loso": p_b.round(4), "p_loqo": p_loqo.round(4)}))
         results[metric] = R
 
     results["baselines"] = base
@@ -585,7 +639,7 @@ def write_outputs(results, data_dir="data"):
             terms=R["full"].columns, spec=R["spec"].describe(), knots=R["knots"],
             margin_coef=R["full"].coef(), sigma=R["full"].sigma, sigma_playoff=R["full"].sigma_playoff,
             sigma_playoff_estimates={k: R["sigma_playoff"][k] for k in ("sigma_a", "sigma_b", "rel_diff", "kept")},
-            logit_coef=R["logit_full"].coef(),
+            logit_coef=R["logit_full"].coef(), logit_scale_playoff=R["logit_full"].scale_playoff,
             selection=[{k: v for k, v in s.items() if k != "coefs"} for s in R["steps"]])
     with open(f"{data_dir}/winprob_model.json", "w") as f:
         json.dump(model, f, indent=1, default=float)
