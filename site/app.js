@@ -1,6 +1,7 @@
 /* NFL playoff QB performance, bucketed. Static dashboard for GitHub Pages.
    Reads data/playoff_qb_games.json (built by scripts/build_playoff_qb_logs.py) and, only when the
-   Expected titles tab opens, data/simulation.json (built by scripts/run_simulation.py). */
+   Expected titles tab opens, data/simulation_<opponents>.json for the selected opponents version
+   (bracket or pool; built by scripts/run_simulation.py). */
 (() => {
   'use strict';
 
@@ -43,11 +44,12 @@
   let ROWS = [];
   let SEASONS = [1999, 1999];
   const S = { qbA: 'P.Manning', qbB: 'T.Brady', round: '', from: null, to: null, result: '', metric: 'net', min: 5, tab: 'tab-buckets',
-    mode: 'A', proj: 'playoff_self' };
+    mode: 'A', proj: 'playoff_self', opp: 'bracket' };
   const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: null,
     tboard: { key: 'adj', dir: -1 } };
   const MODES = ['A', 'B'];
   const PROJS = ['playoff_self', 'season_form', 'own_games'];
+  const OPPS = ['bracket', 'pool'];
   const TABS = ['tab-buckets', 'tab-xwins', 'tab-titles'];
 
   function readHash() {
@@ -57,6 +59,7 @@
     if (!METRICS.includes(S.metric)) S.metric = 'net';
     if (!MODES.includes(S.mode)) S.mode = 'A';
     if (!PROJS.includes(S.proj)) S.proj = 'playoff_self';
+    if (!OPPS.includes(S.opp)) S.opp = 'bracket';
     if (!TABS.includes(S.tab)) S.tab = 'tab-buckets';
   }
   function writeHash() {
@@ -409,7 +412,7 @@
   }
 
   function syncControls() {
-    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj']) $(`#${id}`).value = S[id] ?? '';
+    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj', 'opp']) $(`#${id}`).value = S[id] ?? '';
     $('#from').value = String(S.from); $('#to').value = String(S.to);
     $$('.js-min').forEach((el) => { el.value = String(S.min); });
     $$('.pq-tabbtn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
@@ -426,24 +429,25 @@
     writeHash();
   }
 
-  // ---------- expected titles (simulation.json, loaded on first use) ----------
-  let SIM = null, simPromise = null, simError = null;
+  // ---------- expected titles (simulation_<opponents>.json, each loaded on first use) ----------
+  let SIM = null, simError = null;
+  const SIMS = {}, simPromises = {};
   const RN = ['WC', 'DIV', 'CON', 'SB'];
   const RFULL = { WC: 'Wild Card', DIV: 'Divisional', CON: 'Conference', SB: 'Super Bowl' };
-  function loadSim() {
-    if (!simPromise) {
-      simPromise = fetch('data/simulation.json', { cache: 'no-cache' })
+  function loadSim(version) {
+    if (!simPromises[version]) {
+      simPromises[version] = fetch(`data/simulation_${version}.json`, { cache: 'no-cache' })
         .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
         .then((j) => {
           const f = j.season_fields;
           j.seasonRows = j.seasons.map((a) => Object.fromEntries(f.map((k, i) => [k, a[i]])));
           j.byName = new Map(j.ranking.map((r) => [r.qb, r.qb_id]));
           for (const q of j.qbs) if (!j.byName.has(q.qb)) j.byName.set(q.qb, q.qb_id);
-          SIM = j;
+          SIMS[version] = j;
         })
         .catch((e) => { simError = e; });
     }
-    return simPromise;
+    return simPromises[version];
   }
   const simMetric = (m) => (isEpa(m) ? 'epa' : 'net');
   const pct100 = (v) => (v === null || v === undefined ? null : v * 100);
@@ -465,9 +469,10 @@
   }
 
   function renderTitles(p) {
+    SIM = SIMS[p.opp] || null;
     if (!SIM) {
       $('#titles-status').textContent = simError ? `Couldn't load the simulation (${simError.message}).` : 'Loading the simulation…';
-      if (!simError) loadSim().then(() => { if (S.tab === 'tab-titles') render(); });
+      if (!simError) loadSim(p.opp).then(() => { if (S.tab === 'tab-titles') render(); });
       return;
     }
     const m = simMetric(p.metric);
@@ -566,7 +571,7 @@
       grp('Unadjusted', [['Net points', 'net'], ['QB total EPA', 'epa']]),
       grp('Era-adjusted', [['Net points, era-adjusted', 'net_era'], ['QB total EPA, era-adjusted', 'epa_era']]));
 
-    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj']) $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
+    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj', 'opp']) $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
     for (const id of ['from', 'to']) $(`#${id}`).addEventListener('change', (e) => { S[id] = +e.target.value; render(); });
     $$('.js-min').forEach((el) => el.addEventListener('change', () => { S.min = +el.value; render(); }));
     $$('.pq-tabbtn').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));

@@ -832,7 +832,9 @@ def section_projections(rep: Report, d, P):
 KIND_LABEL = {"playoff_self": "playoff self", "season_form": "season form", "own_games": "own playoff games"}
 
 
-def section_simulation(rep: Report, d, P, S, Q, meta):
+def section_simulation(rep: Report, d, P, S, Q, meta, runs=None):
+    """S, Q, meta: the default (bracket-aware) run; runs: {version: (S, Q, meta)} for comparisons."""
+    runs = runs or {"bracket": (S, Q, meta)}
     from .simulate import rough_method
     po = d["playoff"]
     n_seasons = po.season.nunique()
@@ -840,32 +842,43 @@ def section_simulation(rep: Report, d, P, S, Q, meta):
 
     # hard checks
     pcols = ["p_WC", "p_DIV", "p_CON", "p_SB", "title", "sb", "con_app"]
-    ok = S[~S.too_few]
+    S_all = pd.concat([x[0] for x in runs.values()])
+    Q_all = pd.concat([x[1] for x in runs.values()])
+    ok = S_all[~S_all.too_few]
     in_range = all(ok[c].dropna().between(0, 1).all() for c in pcols)
     finite = ok[["title", "sb", "con_app"]].notna().all().all() and np.isfinite(ok[["title", "sb", "con_app"]]).all().all()
     prod_ok = bool((ok.title <= ok.sb + 1e-12).all() and (ok.sb <= ok.con_app + 1e-12).all())
-    qok = Q[~Q.too_few.astype(bool)]
+    qok = Q_all[~Q_all.too_few.astype(bool)]
     dist_ok = all(abs(sum(x) - 1) < 1e-3 for x in qok.ring_dist)
     nonneg = bool((qok[["exp_titles", "exp_sb", "exp_con_app"]] >= 0).all().all())
     body = [rep.check("Simulation values are possible: probabilities in [0, 1] and finite, title ≤ SB appearance ≤ "
                       "Conference appearance, ring distributions sum to 1, expectations ≥ 0",
                       in_range and finite and prod_ok and dist_ok and nonneg,
-                      f"{len(S):,} QB-season × metric × mode × projection rows; {len(Q):,} QB summaries.", hard=True)]
+                      f"{len(S_all):,} QB-season × metric × mode × projection × opponents rows; {len(Q_all):,} QB summaries "
+                      f"(both opponent versions).", hard=True)]
     pools = meta["pools"]
     body.append(
         f"\n{meta['n_draws']:,} Monte Carlo draws per round (seed {meta['seed']}, common random numbers across QBs) "
-        "average over opponents and residuals only; everything else is exact. Opponent pools (team-seasons that "
-        f"played the round, any season): Wild Card {pools[1]}, Divisional {pools[2]}, Conference {pools[3]}, "
+        "average over opponents and residuals only; everything else is exact. Opponents are real team-seasons that "
+        "played the round (any season), drawn two ways: **bracket-aware (default)**: in the Wild Card round the seed "
+        "that pairs with his (seeds sum to 9); in the Divisional round a bye team meets a Wild Card winner and a Wild "
+        "Card winner meets a bye team (always before 2020; from 2020 with the actual share "
+        f"{meta.get('bye_share_2020', float('nan')):.0%}, otherwise another Wild Card winner); Conference and Super Bowl "
+        "from every team that reached the round; **any team from that round (comparison)**. Pool sizes: "
+        f"Wild Card {pools[1]}, Divisional {pools[2]}, Conference {pools[3]}, "
         f"Super Bowl {pools[4]}. Monte Carlo standard error of a drawn round's P(win): mean {meta['mean_mc_se']:.4f}, "
         f"largest {meta['max_mc_se']:.4f}.")
 
     # totals
     rows = []
+    VLAB = {"bracket": "bracket (default)", "pool": "any team from round"}
     for lab, m in labs:
         for mode in ("A", "B"):
-            for kind in ("playoff_self", "season_form", "own_games"):
-                g = S[(S.metric == m) & (S["mode"] == mode) & (S.projection == kind) & ~S.too_few]
+            for kind, ver in [(k, v) for k in ("playoff_self", "season_form", "own_games") for v in runs]:
+                Sv = runs[ver][0]
+                g = Sv[(Sv.metric == m) & (Sv["mode"] == mode) & (Sv.projection == kind) & ~Sv.too_few]
                 rows.append({"metric": lab, "mode": mode, "projection": KIND_LABEL[kind] + (" (headline)" if mode == "A" and kind == "playoff_self" else ""),
+                             "opponents": VLAB.get(ver, ver),
                              "QB-seasons": len(g), "expected titles": f"{g.title.sum():.2f}",
                              "expected SB appearances": f"{g.sb.sum():.2f}",
                              "Mode A with partial / other-QB rounds at team's actual performance": f"{g.title_actual_partial.sum():.2f}" if mode == "A" else "—"})
@@ -882,10 +895,12 @@ def section_simulation(rep: Report, d, P, S, Q, meta):
         "simulated independently, each against a typical bracket with his own team set to an average playoff team, "
         "not in one shared bracket, so the totals are reported, not forced to match:\n",
         md_table(pd.DataFrame(rows)),
-        "\nOwn playoff games covers only QBs with 6+ playoff games, so its totals are not comparable. The headline "
-        f"QB EPA total is {(S[(S.metric == 'epa') & (S['mode'] == 'A') & (S.projection == 'playoff_self')].title.sum() - n_seasons):+.1f} "
-        f"titles against {n_seasons} seasons; net points "
-        f"{(S[(S.metric == 'net') & (S['mode'] == 'A') & (S.projection == 'playoff_self')].title.sum() - n_seasons):+.1f}.",
+        "\nOwn playoff games covers only QBs with 6+ playoff games, so its totals are not comparable. Headline "
+        "(Mode A, playoff self) totals minus the number of seasons: "
+        + "; ".join(f"{VLAB.get(ver, ver)}: QB EPA "
+                    f"{(Sv[(Sv.metric == 'epa') & (Sv['mode'] == 'A') & (Sv.projection == 'playoff_self')].title.sum() - n_seasons):+.1f}, net points "
+                    f"{(Sv[(Sv.metric == 'net') & (Sv['mode'] == 'A') & (Sv.projection == 'playoff_self')].title.sum() - n_seasons):+.1f}"
+                    for ver, (Sv, _, _) in runs.items()) + ".",
         "\n**Round sources in the headline (Mode A, playoff self, QB EPA):** "
         + "; ".join(f"{k}: {v}" for k, v in src_counts.items()) + ".",
         f"\n**Team-seasons with more than one main QB** ({len(mrows)}; each QB gets his own QB-season, starting at "
@@ -923,6 +938,27 @@ def section_simulation(rep: Report, d, P, S, Q, meta):
                 body.append(f"- {q}, {lab}: expected {r.exp_titles:.2f} titles (actual {r.actual_titles}); most likely "
                             f"{int(r.most_likely)}; P(0) {dist[0]:.1%}, P(≥ actual) {r.p_ge_actual:.1%}; ring distribution "
                             + ", ".join(f"{k}: {v:.1%}" for k, v in enumerate(dist[:9]) if v >= 0.0005) + ".")
+    # both opponent versions side by side
+    side = []
+    for q in ("T.Brady", "P.Manning", "P.Mahomes", "A.Rodgers"):
+        r = {"QB": q}
+        for ver, (_, Qv, _) in runs.items():
+            for lab, m in labs:
+                x = Qv[(Qv.qb == q) & (Qv.metric == m) & (Qv["mode"] == "A") & (Qv.projection == "playoff_self")]
+                if len(x):
+                    x = x.iloc[0]
+                    r["actual"] = int(x.actual_titles)
+                    r[f"{VLAB.get(ver, ver)}: expected ({m})"] = f"{x.exp_titles:.2f}"
+                    r[f"{VLAB.get(ver, ver)}: P(≥ actual) ({m})"] = f"{x.p_ge_actual:.1%}"
+        side.append(r)
+    tot_rows = []
+    for ver, (Sv, _, _) in runs.items():
+        g = Sv[(Sv["mode"] == "A") & (Sv.projection == "playoff_self")]
+        tot_rows.append({"opponents": VLAB.get(ver, ver), "total, QB EPA": f"{g[g.metric == 'epa'].title.sum():.2f}",
+                         "total, net points": f"{g[g.metric == 'net'].title.sum():.2f}", "seasons": n_seasons})
+    body += ["\n**Opponent draws compared** (Mode A, playoff self). The bracket-aware draw is the default; "
+             "'any team from that round' is kept as the comparison:\n", md_table(pd.DataFrame(side)),
+             "\nExpected-title totals vs the number of seasons:\n", md_table(pd.DataFrame(tot_rows))]
     # secondary
     sec = []
     for q in ("T.Brady", "P.Manning", "P.Mahomes", "A.Rodgers"):
@@ -1032,7 +1068,7 @@ def section_simulation(rep: Report, d, P, S, Q, meta):
     return rough
 
 
-def section_excess(rep: Report, d, P, S, models):
+def section_excess(rep: Report, d, P, S, models, runs=None):
     """Fix 2 diagnostic: where the expected-titles total differs from the number of seasons."""
     import json
     from scipy.stats import norm
@@ -1191,17 +1227,17 @@ def section_excess(rep: Report, d, P, S, models):
     ob = wv.set_index(["season", "opponent"]).index.map(ent).values == 2
     bs = dict(n_bye=int(dv.bye.sum()), n_pool=len(dv), share_bye=float(ob.mean()),
               share_bye_12=float(ob[(wv.season <= 2019).values].mean()),
-              off_bye=float(dv[dv.bye].off_epa.mean()), off_wc=float(dv[~dv.bye].off_epa.mean()), p_full={}, p_bye={})
+              off_bye=float(dv[dv.bye].off_epa.mean()), off_wc=float(dv[~dv.bye].off_epa.mean()), p_full={}, p_bye={},
+              share_2020=float(ob[(wv.season >= 2020).values].mean()))
     losers = post[(post.round_num == 1) & (post.result == "L")][["season", "team", "qb_id"]]
     lrows = P["forms"].merge(losers, on=["season", "team", "qb_id"])
     seeds = po.drop_duplicates(["season", "team"]).set_index(["season", "team"]).seed
-    for key, pool in (("p_full", dv), ("p_bye", dv[dv.bye].reset_index(drop=True))):
-        pls = dict(pools)
-        pls[2] = pool
-        dr = Draws(pls, {mm: len(P["pool"][mm]["centred"]) for mm in ("epa", "net")})
+    for key, ver in (("p_full", "pool"), ("p_bye", "bracket")):
+        dr = Draws(pools, {mm: len(P["pool"][mm]["centred"]) for mm in ("epa", "net")}, version=ver,
+                   bye_share=bs["share_2020"])
         for mm in ("epa", "net"):
             bs[key][mm] = float(np.mean([projected_drawn(P, models[mm]["loqo"].get(r.qb_id, models[mm]["full"]), r, mm,
-                                                         "playoff_self", 2, float(seeds[(r.season, r.team)]), dr)[0]
+                                                         "playoff_self", 2, float(seeds[(r.season, r.team)]), dr, entry=1)[0]
                                          for r in lrows.itertuples(index=False)]))
     round_p = {m: next(st["p"] for st in mj["metrics"][m]["selection"] if st["step"] == "round") for m in ("epa", "net")}
     hyp = {}
@@ -1243,17 +1279,16 @@ def section_excess(rep: Report, d, P, S, models):
         f"{e_h['by_round'][3][1]:.1f}) and Super Bowl ({e_h['by_round'][4][0]:.1f} → {e_h['by_round'][4][1]:.1f}), "
         "because later-round teams are better than the average playoff team; the later rounds outweigh the Wild Card "
         f"in the total (here {e_h['base_total']:.1f} → {e_h['actual_total']:.1f} with the full-data leave-one-QB-out models).",
-        "\n**Bracket structure of the opponent pool** (question raised in review: does Mode A inflate a losing Wild "
-        "Card team's hypothetical later rounds?). Opponents are drawn from real teams that reached the round, not "
-        f"league-average teams, but the Divisional pool mixes bye teams ({bs['n_bye']} of {bs['n_pool']}) with other "
-        f"Wild Card winners, while a Wild Card winner actually met a bye team {bs['share_bye']:.0%} of the time "
-        f"({bs['share_bye_12']:.0%} in the 12-team era: Divisional games are always bye team vs Wild Card winner). Bye "
-        f"teams are stronger (offense {bs['off_bye']:+.2f} vs {bs['off_wc']:+.2f} EPA/g). Projected Divisional P(win) for "
-        f"QBs who lost in the Wild Card round, playoff self: full pool {bs['p_full']['epa']:.3f} vs bye teams only "
-        f"{bs['p_bye']['epa']:.3f} (QB EPA); {bs['p_full']['net']:.3f} vs {bs['p_bye']['net']:.3f} (net points). So "
-        "yes: ignoring the bracket overstates Wild Card losers' hypothetical Divisional chances by about "
-        f"{(bs['p_full']['epa'] - bs['p_bye']['epa']) * 100:.0f} pp, which feeds the totals' excess. Not changed (design "
-        "frozen); 'that season's actual bracket' is in README → Future work.",
+        "\n**Bracket structure of the opponent draw** (question raised in review: does Mode A inflate a losing Wild "
+        "Card team's hypothetical later rounds?). The pooled draw ('any team from that round') mixes bye teams "
+        f"({bs['n_bye']} of {bs['n_pool']} Divisional teams) with other Wild Card winners, while a Wild Card winner actually "
+        f"met a bye team {bs['share_bye_12']:.0%} of the time before 2020 (Divisional games were always bye team vs Wild "
+        f"Card winner) and {bs['share_2020']:.0%} from 2020 (one bye team per conference, three Wild Card winners; "
+        f"{bs['share_bye']:.0%} across all seasons). Bye teams are stronger (offense {bs['off_bye']:+.2f} vs "
+        f"{bs['off_wc']:+.2f} EPA/g). The **bracket-aware draw (now the default)** follows that structure. Projected "
+        "Divisional P(win) for QBs who lost in the Wild Card round, playoff self: pooled "
+        f"**{bs['p_full']['epa']:.1%}** vs bracket-aware **{bs['p_bye']['epa']:.1%}** (QB EPA); {bs['p_full']['net']:.1%} vs "
+        f"{bs['p_bye']['net']:.1%} (net points). The per-round sums above use the default (bracket-aware) run.",
         "\n**Interpretation (recorded in the spec):** under the average-playoff-team baseline the two teams' win "
         "chances in a game are not expected to sum exactly to 1; the deviation by round is largely a property of "
         "that baseline, which is intended (Mode A judges each QB as if on an average playoff team), not an error. "
@@ -1277,7 +1312,8 @@ def section_ranking(rep: Report, d, games, titles, qb, Q, min_games=8):
         "playoff opponent offense at a neutral site, own team = average playoff team, σ_playoff. Schedule-adjusted "
         "expected win % = mean over his games; it reuses existing ratings and the win model (no fitted parameters). "
         "**Adjusted expected = how good his play was; actual − expected = what his team and luck added; wins over "
-        "expected is not a QB ranking.**")
+        "expected is not a QB ranking.** It uses only games actually played, so it is identical under both opponent "
+        "versions; the expected-titles columns below use the default (bracket-aware) opponents.")
     rows = []
     for m, lab in (("epa", "QB EPA"), ("net", "Net points")):
         g = games[games.metric == m]
@@ -1359,17 +1395,24 @@ def generate(through="sim", data_dir="data", out="docs/validation.md", log=None,
     if PHASES.index(through) >= PHASES.index("sim"):
         from .simulate import simulate, write_outputs as write_sim
         from .simulate import schedule_adjusted
-        S, Q, meta = simulate(P, models, d, log=log)
+        from .simulate import OPPONENT_VERSIONS
+        runs = {}
+        for v in OPPONENT_VERSIONS:
+            if log:
+                log(f"simulating ({v} opponents)")
+            S_, Q_, meta_ = simulate(P, models, d, log=log, opponents=v)
+            meta_.update(k_credibility=8, half_life_seasons=3, min_own_games=6, data_dir=data_dir,
+                         sigma_playoff={m: models[m]["full"].sigma_p for m in models},
+                         shift={m: P["shift"][m]["used"] for m in P["shift"]})
+            runs[v] = (S_, Q_, meta_)
         sa_games, sa_titles, sa_qb = schedule_adjusted(P, models, d)
-        meta.update(k_credibility=8, half_life_seasons=3, min_own_games=6, data_dir=data_dir,
-                    sigma_playoff={m: models[m]["full"].sigma_p for m in models},
-                    shift={m: P["shift"][m]["used"] for m in P["shift"]})
-        write_sim(S, Q, meta, data_dir, site_dir, ranking=sa_qb)
-        section_simulation(rep, d, P, S, Q, meta)
-        section_excess(rep, d, P, S, models)
+        write_sim(runs, data_dir, site_dir, ranking=sa_qb)
+        S, Q, meta = runs["bracket"]
+        section_simulation(rep, d, P, S, Q, meta, runs=runs)
+        section_excess(rep, d, P, S, models, runs=runs)
         section_ranking(rep, d, sa_games, sa_titles, sa_qb, Q)
     note = (f"Build phase reached: **{through}** ({PHASE_NOTE[through]}). "
-            "The dashboard tab (phase 5) follows.")
+            "All phases built; opponents bracket-aware by default (pooled draw kept as the comparison).")
     with open(out, "w") as f:
         f.write(rep.render(note))
     return rep

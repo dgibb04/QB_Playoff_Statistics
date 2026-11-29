@@ -122,7 +122,10 @@ A game where the main QB had a small share of the team's dropbacks measures the 
 
 - **Bracket:** start in the round he actually entered (bye → Divisional). Formats handle themselves (1999–2019: 12 teams, two byes per conference; 2020+: 14 teams, one bye).
   - A QB-season = (season, team, QB as main QB in at least one playoff game). It starts at the round of his first game as main QB (for a starter, the team's entry round). Team rounds after that in which another QB was the main QB (he was injured or benched) are treated like partial games: his projection against the actual opponent and site, flagged.
-- **Opponents:** drawn from the **real teams that reached that round in any season** (era-adjusted ratings, carrying their real seed). Later rounds draw from a tougher pool. *(Later: that season's actual bracket.)*
+- **Opponents:** drawn from the **real teams that reached that round in any season** (era-adjusted ratings, carrying their real seed). Later rounds draw from a tougher pool. *(Later: that season's actual bracket.)* Two versions are built and kept (a bracket rule the spec missed, treated like the own-games fix; no new fitted parameters):
+  - **Bracket-aware (default):** simulated opponents follow the real bracket structure. Wild Card round: the seed that pairs with his (seeds sum to 9: 3v6, 4v5, and 2v7 from 2020). Divisional round: a bye team meets a Wild Card winner; a Wild Card winner meets a bye team (always before 2020; from 2020 with the actual share of Divisional games in which a Wild Card winner met the bye team, **33%**, one bye team and three Wild Card winners per conference, otherwise another Wild Card winner). Conference and Super Bowl: every team that reached the round.
+  - **Any team from that round (comparison):** the original pooled draw.
+  - Each version is written to its own dashboard file (`site/data/simulation_bracket.json`, `simulation_pool.json`); the CSVs carry an `opponents` column. The schedule-adjusted ranking uses only games actually played, so it is identical under both.
 - **Site:** home if his seed is better than the drawn opponent's (equal seeds: neutral); Super Bowl neutral.
 - **Exact where possible:** with independence, a run's title probability = product of round win probabilities.
   - Mode A: played rounds use his actual performance; unplayed rounds use the projection averaged over opponent and residual draws. Played rounds flagged `partial_game` use the projection against the actual opponent and site (section 7a).
@@ -130,9 +133,9 @@ A game where the main QB had a small share of the team's dropbacks measures the 
   - Career ring distribution: exact Poisson-binomial over his season title probabilities.
 - Monte Carlo only for averaging over opponent/residual draws: 10,000 draws, fixed seed, reproducible.
 - **Pair sums (recorded after the phases 3–4 review):** under the average-playoff-team baseline, the two teams' win chances in a game are not expected to sum exactly to 1, so the pair sum is reported, not enforced. The by-round deviation (QB EPA Wild Card pairs ≈ 1.04; net-points Super Bowl pairs ≈ 0.86) is largely a property of that baseline (Wild Card teams are below the average playoff team, Super Bowl teams above), which is intended, since Mode A judges each QB as if on an average playoff team; it is not an error. With actual own-team ratings those two rounds move toward 1 while others move away, and no round's gap is significant on its own; a round term was tested and dropped in phase 2. Expected-title totals exceed the number of seasons mainly because QBs are simulated independently; every display of expected titles says so.
-- **Known limitation, opponent pool ignores bracket structure:** a Wild Card winner meets a bye team in the Divisional round (always before 2020), but the Divisional pool mixes bye teams with other Wild Card winners, which overstates Wild Card losers' hypothetical Divisional chances by about 6 pp. Not changed (design frozen); "that season's actual bracket" is future work.
+- **Bracket structure (resolved):** the pooled draw overstated Wild Card losers' hypothetical Divisional chances (QB EPA 43.9% pooled vs 39.6% bracket-aware); the bracket-aware draw is now the default and the pooled draw the comparison (section 8).
 
-## 9. Outputs (`site/data/simulation.json` + CSV in `data/`)
+## 9. Outputs (`site/data/simulation_bracket.json` and `simulation_pool.json` + CSV in `data/`)
 
 For every QB × metric (EPA, net points) × mode (A, B) × projection (playoff self, season form, own playoff games):
 - Expected titles, expected Super Bowl appearances, expected conference titles; actual of each.

@@ -160,7 +160,14 @@
             <option value="own_games">His own playoff games (6+ games)</option>
           </select>
         </label>
+        <label>Opponents in projected rounds
+          <select id="opp">
+            <option value="bracket">Bracket (who he'd really face)</option>
+            <option value="pool">Any team from that round</option>
+          </select>
+        </label>
       </div>
+      <p class="pq-note" id="opp-note">Bracket: opponents follow the real bracket (in the Wild Card round the seed that pairs with his; in the Divisional round a bye team meets a Wild Card winner and vice versa). Any team: drawn from every real team that reached that round, in any season.</p>
       <div class="pq-measure pq-limits" id="titles-limits">
         <p><b>Read with care</b></p>
         <ul>
@@ -168,7 +175,7 @@
           <li id="titles-totalnote">Expected-title totals exceed the number of seasons because each QB is simulated independently, so compare QBs with each other rather than against the total.</li>
           <li>Not separated from his receivers, offensive line or scheme.</li>
           <li>Playoff-specific skill hasn't been shown to repeat: a QB's playoff gap (playoff play vs his season form) didn't carry from one season to the next, and if anything slightly reversed. "Playoff self" describes how he played in the playoffs; "season form" predicts.</li>
-          <li>Opponents in projected rounds are drawn from the real teams that reached that round in any season, not that season's bracket (this flatters Wild Card losers' hypothetical Divisional games a little).</li>
+          <li>Opponents in projected rounds are real teams from any season, not that season's actual bracket: "Bracket" follows who meets whom by seed; "Any team" ignores the bracket (which flatters Wild Card losers' hypothetical Divisional games a little).</li>
           <li>His own team is set to an average playoff team in every mode, so a great or poor defense doesn't move his numbers.</li>
         </ul>
       </div>
@@ -196,7 +203,7 @@
 
     <section id="titles-board-section">
       <h2>Every QB: how good his playoff play was</h2>
-      <p class="pq-note">Sorted by <b>schedule-adjusted expected win %</b>: each game he played, restated against an average playoff defense and converted to a win chance against an average playoff opponent on a neutral field. "As played" keeps his real opponents and venues. Expected titles and the chance of at least his actual titles follow the mode and projection chosen above. Games exclude partial games. Click a column to sort.</p>
+      <p class="pq-note">Sorted by <b>schedule-adjusted expected win %</b>: each game he played, restated against an average playoff defense and converted to a win chance against an average playoff opponent on a neutral field. "As played" keeps his real opponents and venues. Expected titles and the chance of at least his actual titles follow the mode, projection and opponents chosen above; the win % columns use only games he actually played, so they are the same under either opponents choice. Games exclude partial games. Click a column to sort.</p>
       <div class="pq-controls pq-mini"><label>Minimum games <select class="js-min"></select></label></div>
       <div class="pq-scroll"><table id="tboard"></table></div>
     </section>

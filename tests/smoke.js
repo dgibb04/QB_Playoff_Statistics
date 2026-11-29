@@ -15,11 +15,15 @@ const errors = [];
 window.addEventListener('error', (e) => errors.push(e.message));
 window.d3 = require('d3');
 const json = fs.readFileSync(path.join(SITE, 'data/playoff_qb_games.json'), 'utf8');
-const simJson = fs.readFileSync(path.join(SITE, 'data/simulation.json'), 'utf8');
+const simJson = { bracket: fs.readFileSync(path.join(SITE, 'data/simulation_bracket.json'), 'utf8'),
+  pool: fs.readFileSync(path.join(SITE, 'data/simulation_pool.json'), 'utf8') };
 const fetched = [];
 window.fetch = async (url) => {
   fetched.push(String(url));
-  return { ok: true, json: async () => JSON.parse(String(url).includes('simulation') ? simJson : json) };
+  const u = String(url);
+  const v = u.includes('simulation_bracket') ? 'bracket' : u.includes('simulation_pool') ? 'pool' : null;
+  if (u.includes('simulation') && !v) return { ok: false, status: 404, json: async () => ({}) };
+  return { ok: true, json: async () => JSON.parse(v ? simJson[v] : json) };
 };
 Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get() { return 900; } });
 window.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
@@ -85,11 +89,13 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   const fieldTotal = [...window.document.querySelectorAll('.pq-card[data-xside="B"] .js-xtable tbody tr')].pop().cells[8].textContent;
   expect('field WOE total', fieldTotal, '0.00');
   // ---------- Expected titles tab (spec section 11) ----------
-  if (fetched.some((u) => u.includes('simulation'))) fails.push('simulation.json fetched before the Expected titles tab opened');
+  if (fetched.some((u) => u.includes('simulation'))) fails.push('a simulation file was fetched before the Expected titles tab opened');
   change('from', '1999'); change('to', '2025'); change('qbA', 'P.Manning'); change('qbB', 'T.Brady');
   window.document.querySelector('[data-tab="tab-titles"]').click();
   await sleep(200);
-  if (!fetched.some((u) => u.includes('simulation'))) fails.push('simulation.json not fetched when the tab opened');
+  if (!fetched.some((u) => u.includes('simulation_bracket'))) fails.push('bracket simulation not fetched when the tab opened');
+  if (fetched.some((u) => u.includes('simulation_pool'))) fails.push('pool simulation fetched before it was selected');
+  expect('default opponents', $('#opp').value, 'bracket');
   const stat = (side, label) => {
     const st = [...window.document.querySelectorAll(`.pq-card[data-tside="${side}"] .js-tstats .pq-stat`)]
       .find((d) => d.querySelector('span').textContent === label);
@@ -102,6 +108,10 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   const adj = boardCol(2).map(parseFloat);
   if (!adj.length || adj.some((v, i) => i && v > adj[i - 1] + 1e-9)) fails.push('titles leaderboard not sorted by schedule-adjusted expected win %');
   const combos = {};
+  for (const opp of ['bracket', 'pool']) {
+  change('opp', opp);
+  await sleep(200);
+  if (opp === 'pool' && !fetched.some((u) => u.includes('simulation_pool'))) fails.push('pool simulation not fetched when selected');
   for (const metric of ['net', 'epa', 'net_era', 'epa_era']) {
     change('metric', metric);
     for (const mode of ['A', 'B']) {
@@ -109,7 +119,7 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
       for (const proj of ['playoff_self', 'season_form', 'own_games']) {
         change('proj', proj);
         await sleep(1);
-        const key = `${metric}/${mode}/${proj}`;
+        const key = `${opp}/${metric}/${mode}/${proj}`;
         expect(`Manning actual titles ${key}`, stat('A', 'Actual titles'), '2');
         expect(`Brady actual titles ${key}`, stat('B', 'Actual titles'), '7');
         const rows = boardCol(0).length;
@@ -124,9 +134,12 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
       }
     }
   }
-  const sim = JSON.parse(simJson);
-  for (const [k, v] of Object.entries(sim.meta.totals)) if (!(Number.isFinite(v) && v >= 0)) fails.push(`total ${k} not finite/non-negative`);
-  console.log('titles leaderboard rows (min games 3):', JSON.stringify(combos));
+  }
+  for (const v of ['bracket', 'pool']) {
+    const sim = JSON.parse(simJson[v]);
+    for (const [k, t] of Object.entries(sim.meta.totals)) if (!(Number.isFinite(t) && t >= 0)) fails.push(`${v} total ${k} not finite/non-negative`);
+  }
+  console.log('titles leaderboard rows (min games 3):', Object.keys(combos).length, 'combinations,', JSON.stringify([...new Set(Object.values(combos))]), 'rows each');
   console.log('hash:', window.location.hash);
   console.log('leaderboard rows by metric:', JSON.stringify(counts));
   console.log('footer:', $('#footer').textContent);

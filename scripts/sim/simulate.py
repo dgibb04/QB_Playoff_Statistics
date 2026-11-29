@@ -17,9 +17,15 @@ form) and projection (playoff self, season form, own playoff games):
   Divisional round. Career ring distribution: exact Poisson-binomial over his season title
   probabilities.
 
-Opponents for round r are drawn from every real team-season that played in round r (any season,
-not his own), with their regular-season ratings and real seed; site = home if his seed is better,
-away if worse, neutral if equal or in the Super Bowl. Monte Carlo (fixed seed, common random
+Opponents for a simulated round are real team-seasons (any season, not his own) with their
+regular-season ratings and real seed, drawn one of two ways:
+  bracket (default)  follows the bracket: in the Wild Card round he meets the seed that pairs with his
+                     (seeds sum to 9: 3v6, 4v5, 2v7); in the Divisional round a bye team meets a Wild Card
+                     winner, and a Wild Card winner meets a bye team (always before 2020; from 2020 with the
+                     actual share of such games, otherwise another Wild Card winner); Conference and Super
+                     Bowl from every team that reached the round
+  pool (comparison)  any team-season that played in that round
+Site = home if his seed is better, away if worse, neutral if equal or in the Super Bowl. Monte Carlo (fixed seed, common random
 numbers across QBs) only for averaging over opponent and residual draws.
 """
 import numpy as np
@@ -56,25 +62,53 @@ def opponent_pools(post, ratings, playoff):
             ts[f"off_{m}"] = idx.map(rt[OFF[m]]).values
             ts[f"def_{m}"] = idx.map(rt[DEF[m]]).values
         ts["seed"] = idx.map(seeds).values
+        ts["entry"] = idx.map(playoff.drop_duplicates(["season", "team"]).set_index(["season", "team"]).entry_round).values
         pools[r] = ts
     return pools
 
 
-class Draws:
-    """Common random numbers: opponent and residual indices per round and metric."""
+OPPONENT_VERSIONS = ["bracket", "pool"]
 
-    def __init__(self, pools, pool_sizes, n=N_DRAWS, seed=SEED):
+
+def bye_share_2020(playoff):
+    """From 2020 on: share of Divisional games in which a Wild Card winner met the bye team."""
+    ent = playoff.drop_duplicates(["season", "team"]).set_index(["season", "team"]).entry_round
+    g = playoff[(playoff.round_num == 2) & (playoff.entry_round == 1) & (playoff.season >= 2020)]
+    return float((g.set_index(["season", "opponent"]).index.map(ent).values == 2).mean())
+
+
+class Draws:
+    """Common random numbers: opponent and residual indices per round and metric.
+    version 'pool': any team from that round; 'bracket': follows the bracket structure."""
+
+    def __init__(self, pools, pool_sizes, n=N_DRAWS, seed=SEED, version="pool", bye_share=1 / 3):
         rng = np.random.default_rng(seed)
         self.u_opp = {r: rng.random(n) for r in ROUNDS}
         self.res = {m: {r: rng.integers(0, pool_sizes[m], n) for r in ROUNDS} for m in PERF}
-        self.pools = pools
+        self.u_choice = {r: rng.random(n) for r in ROUNDS}  # drawn last: pool-version draws unchanged
+        self.pools, self.version, self.bye_share = pools, version, bye_share
 
-    def opponents(self, r, season, team):
+    def _pick(self, pool, mask, season, team, u):
+        keep = np.flatnonzero(mask & ~((pool.season.values == season) & (pool.team.values == team)))
+        return keep[np.minimum((u * len(keep)).astype(int), len(keep) - 1)]
+
+    def opponents(self, r, season, team, seed=None, entry=None):
         """Opponent rows for round r, excluding his own team-season."""
         pool = self.pools[r]
-        own = np.flatnonzero((pool.season.values == season) & (pool.team.values == team))
-        keep = np.setdiff1d(np.arange(len(pool)), own)
-        return pool.iloc[keep[(self.u_opp[r] * len(keep)).astype(int)]]
+        u = self.u_opp[r]
+        allm = np.ones(len(pool), bool)
+        if self.version == "pool" or r >= 3:
+            return pool.iloc[self._pick(pool, allm, season, team, u)]
+        if r == 1:
+            m = pool.seed.values == 9 - seed
+            return pool.iloc[self._pick(pool, m if m.any() else allm, season, team, u)]
+        bye = pool.entry.values == 2
+        if entry == 2:  # a bye team meets a Wild Card winner
+            return pool.iloc[self._pick(pool, ~bye, season, team, u)]
+        q = 1.0 if season <= 2019 else self.bye_share
+        a = self._pick(pool, bye, season, team, u)
+        b = self._pick(pool, ~bye, season, team, u)
+        return pool.iloc[np.where(self.u_choice[r] < q, a, b)]
 
 
 def _site_vs(seed, opp_seed, r):
@@ -83,9 +117,9 @@ def _site_vs(seed, opp_seed, r):
     return np.sign(np.asarray(opp_seed, float) - seed)  # +1 when his seed number is lower (better)
 
 
-def projected_drawn(P, model, row, metric, kind, r, seed, draws):
+def projected_drawn(P, model, row, metric, kind, r, seed, draws, entry=None):
     """Projection averaged over drawn opponents (and residuals) in round r: (P, MC standard error)."""
-    opp = draws.opponents(r, row.season, row.team)
+    opp = draws.opponents(r, row.season, row.team, seed=seed, entry=entry)
     site = _site_vs(seed, opp.seed.values, r)
     off = opp[f"off_{metric}"].values
     d = draws_vs_opponent(P, row, metric, kind, opp[f"def_{metric}"].values, draws.res[metric][r])
@@ -113,11 +147,12 @@ def projected_actual(P, model, row, metric, kind, opp_off, opp_def, site):
     return float(model.p_win(mean + sh + P["pool"][metric]["centred"], opp_off, site).mean())
 
 
-def simulate(P, models, d, log=None):
+def simulate(P, models, d, log=None, opponents="bracket"):
     tg, ratings, playoff = d["team_games"], d["ratings"], d["playoff"]
     post = P["post"]
     pools = opponent_pools(post, ratings, playoff)
-    draws = Draws(pools, {m: len(P["pool"][m]["centred"]) for m in PERF})
+    share = bye_share_2020(playoff)
+    draws = Draws(pools, {m: len(P["pool"][m]["centred"]) for m in PERF}, version=opponents, bye_share=share)
     seeds = playoff.drop_duplicates(["season", "team"]).set_index(["season", "team"]).seed
     team_games = {k: g.set_index("round_num") for k, g in post.groupby(["season", "team"])}
     site_code = {"home": 1.0, "away": -1.0, "neutral": 0.0}
@@ -130,6 +165,7 @@ def simulate(P, models, d, log=None):
         start = int(his.index.min())
         seed = float(seeds[(row.season, row.team)])
         last = int(tgm.index.max())
+        entry = int(tgm.index.min())  # the team's entry round (1 Wild Card, 2 bye)
         champion = last == 4 and tgm.loc[4, "result"] == "W"
         for m in PERF:
             model = models[m]["loqo"].get(row.qb_id, models[m]["full"])
@@ -164,7 +200,7 @@ def simulate(P, models, d, log=None):
                                 src = "projected (partial game)" if g.qb_id == row.qb_id else "projected (another QB started)"
                             rec_alt[key] = p_act
                         else:
-                            p, se = projected_drawn(P, model, row, m, kind, r, seed, draws)
+                            p, se = projected_drawn(P, model, row, m, kind, r, seed, draws, entry=entry)
                             mc_se.append(se)
                             src = "projected (after elimination)" if mode == "A" else "projected"
                         rec[f"p_{key}"], rec[f"src_{key}"] = p, src
@@ -183,7 +219,8 @@ def simulate(P, models, d, log=None):
             log(f"  simulated {i + 1} of {len(forms)} QB-seasons")
     seasons = pd.DataFrame(rows)
     return seasons, summarise(seasons), dict(max_mc_se=float(np.nanmax(mc_se)), mean_mc_se=float(np.nanmean(mc_se)),
-                                             n_draws=N_DRAWS, seed=SEED, pools={r: len(p) for r, p in pools.items()})
+                                             n_draws=N_DRAWS, seed=SEED, pools={r: len(p) for r, p in pools.items()},
+                                             opponents=opponents, bye_share_2020=share)
 
 
 def summarise(seasons):
@@ -228,8 +265,17 @@ def rough_method(playoff, qbs=("T.Brady", "P.Manning", "P.Mahomes", "A.Rodgers")
     return out
 
 
-def write_outputs(seasons, summary, meta, data_dir="data", site_dir="site/data", ranking=None):
-    import json
+def write_outputs(runs, data_dir="data", site_dir="site/data", ranking=None):
+    """runs: {version: (seasons, summary, meta)}. CSVs hold every version (column 'opponents');
+    each version's dashboard JSON is its own file, site/data/simulation_<version>.json."""
+    sa = pd.concat([S.assign(opponents=v) for v, (S, _, _) in runs.items()], ignore_index=True)
+    qa = pd.concat([Q.assign(opponents=v) for v, (_, Q, _) in runs.items()], ignore_index=True)
+    _write_csvs(sa, qa, data_dir)
+    for v, (S, Q, meta) in runs.items():
+        _write_json(S, Q, meta, f"{site_dir}/simulation_{v}.json", ranking, data_dir)
+
+
+def _write_csvs(seasons, summary, data_dir):
     s = seasons.copy()
     num = s.select_dtypes("number").columns
     s[num] = s[num].round(5)
@@ -239,6 +285,10 @@ def write_outputs(seasons, summary, meta, data_dir="data", site_dir="site/data",
     num = q.select_dtypes("number").columns
     q[num] = q[num].round(4)
     q.to_csv(f"{data_dir}/simulation_qb.csv", index=False)
+
+
+def _write_json(seasons, summary, meta, path, ranking, data_dir):
+    import json
 
     # compact JSON for the dashboard
     def clean(v):
@@ -284,7 +334,7 @@ def write_outputs(seasons, summary, meta, data_dir="data", site_dir="site/data",
                                   "p_WC", "p_DIV", "p_CON", "p_SB", "src_WC", "src_DIV", "src_CON", "src_SB",
                                   "title", "weakest", "exit_round", "actual_title"],
                    seasons=srows, qbs=qrows)
-    with open(f"{site_dir}/simulation.json", "w") as f:
+    with open(path, "w") as f:
         json.dump(payload, f, allow_nan=False, separators=(",", ":"))
 
 
