@@ -82,7 +82,7 @@ The bucket counts reproduce the original hand-built tables exactly, for example:
 Filters (all shareable via the URL): two quarterbacks (or *All QBs (field)*), round scope (single round, *Divisional or later*, *Conference or later*), season range, wins/losses only, and bucketing metric (unadjusted or era-adjusted).
 
 **Buckets tab**
-- **Head to head:** per-bucket games and record, plus ↑ *at this level or better* and ↓ *at this level or worse*: share of games, W-L and win %, each beside the same figure for the whole field.
+- **Head to head:** per-bucket games, record, win % and the field's win % in that exact bucket, plus ↑ *at this level or better* and ↓ *at this level or worse*: share of games, W-L and win %, each beside the same figure for the whole field.
 - **Win rate by bucket:** all QBs as bars, the two selected QBs as dots.
 - **Consistency leaderboard:** share of each QB's games in the top and bottom tiers, and his record in each.
 - **Wins vs losses:** averages, pick-sixes, tier shares and best/worst games, split by result.
@@ -145,7 +145,7 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 ## Future work
 
 ### Expected Super Bowl simulation
-Estimate how many titles each QB "should" have won given how he played.
+Estimate how many titles each QB "should" have won given how he played. **The agreed design is in [`docs/simulation_spec.md`](docs/simulation_spec.md)** (it supersedes the outline below).
 
 1. **Win-probability model** replacing bucket lookups: a logistic regression of win/loss on QB EPA (or net points), round, home/away/neutral site and opponent strength (opponent's regular-season defensive EPA per play allowed), validated on held-out seasons.
 2. **Per QB-season performance distributions:** blend that season's regular-season games (17 games of the actual supporting cast that year), his career playoff games and a league prior, opponent-adjusted; choose blend weights by back-testing against actual playoff EPA.

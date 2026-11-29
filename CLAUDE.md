@@ -25,5 +25,5 @@ NFL playoff QB analysis: bucket every playoff start since 1999 by net points or 
 - Keep the dashboard dependency-free apart from d3 from the CDN; no build step.
 - After changing calculations, rerun the script and `npm test`, and keep the README's metric definitions in sync.
 
-## Next up (see README "Future work")
-Expected Super Bowl simulation: win-probability model → per QB-season performance distributions (regular season + career playoffs + league prior, opponent-adjusted) → bracket simulator applied symmetrically to wins and losses.
+## Next up: expected titles simulation
+The full, agreed design is in `docs/simulation_spec.md` — read it before working on the simulation. Key rules: no QB identity in the win model; team ratings from regular-season data only; EPA and net-points versions fully parallel; own team set to an average playoff team; report failed validation checks in `docs/validation.md` and stop to discuss rather than tuning until they pass.

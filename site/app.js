@@ -73,6 +73,7 @@
       out[qb] = L.map((b, i) => {
         const up = sum(t, 0, i + 1), dn = sum(t, i, L.length), fup = sum(ft, 0, i + 1), fdn = sum(ft, i, L.length);
         return { bucket: b.k, games: t[i].n, wins: t[i].w, losses: t[i].n - t[i].w, win_pct: pct(t[i].w, t[i].n),
+          f_win: pct(ft[i].w, ft[i].n), f_rec: `${ft[i].w}-${ft[i].n - ft[i].w}`,
           up_pct: pct(up.n, g.length), f_up_pct: pct(fup.n, fN), up_rec: `${up.w}-${up.n - up.w}`, up_win: pct(up.w, up.n), f_up_win: pct(fup.w, fup.n),
           dn_pct: pct(dn.n, g.length), f_dn_pct: pct(fdn.n, fN), dn_rec: `${dn.w}-${dn.n - dn.w}`, dn_win: pct(dn.w, dn.n), f_dn_win: pct(fdn.w, fdn.n) };
       });
@@ -197,6 +198,7 @@
         const td = tr.insertCell();
         if (c.node) td.append(c.node); else td.textContent = c.text ?? '';
         if (c.cls) td.className = c.cls;
+        if (c.title) td.title = c.title;
       }
     }
   }
@@ -238,7 +240,7 @@
       const f = (v) => (v === null ? '—' : (isEpa(p.metric) ? fmtSigned(v) : fmtNum(v)) + unit);
       $('.js-avgw', card).textContent = s ? f(s.avg_win) : '—';
       $('.js-avgl', card).textContent = s ? f(s.avg_loss) : '—';
-      const head = [{ label: 'Bucket', cls: 'l' }, { label: 'G' }, { label: 'W' }, { label: 'L' }, { label: 'Win %' },
+      const head = [{ label: 'Bucket', cls: 'l' }, { label: 'G' }, { label: 'W' }, { label: 'L' }, { label: 'Win %' }, { label: 'Field win %' },
         { label: '↑ % of games', cls: 'sep' }, { label: '↑ Field %' }, { label: '↑ W-L' }, { label: '↑ Win %' }, { label: '↑ Field win %' },
         { label: '↓ % of games', cls: 'sep' }, { label: '↓ Field %' }, { label: '↓ W-L' }, { label: '↓ Win %' }, { label: '↓ Field win %' },
         { label: 'W / L', cls: 'l' }];
@@ -251,7 +253,8 @@
         const w = document.createElement('i'); w.className = 'w'; w.style.width = `${(r.wins / maxG) * 100}%`;
         const l = document.createElement('i'); l.className = 'l'; l.style.width = `${(r.losses / maxG) * 100}%`;
         bar.append(w, l);
-        return { cells: [cell(r.bucket, 'l'), cell(r.games), cell(r.wins), cell(r.losses), cell(r.games ? fmtPct(r.win_pct) : '—'),
+        return { cells: [cell(r.bucket, 'l'), cell(r.games), cell(r.wins), cell(r.losses), cell(r.games ? fmtPct(r.win_pct) : '—', r.games ? vs(r.win_pct, r.f_win) : ''),
+          { text: fmtPct(r.f_win), cls: 'fld', title: `Field: ${r.f_rec}` },
           cell(fmtPct(r.up_pct), 'sep'), cell(fmtPct(r.f_up_pct), 'fld'), cell(r.up_rec), cell(fmtPct(r.up_win), vs(r.up_win, r.f_up_win)), cell(fmtPct(r.f_up_win), 'fld'),
           cell(fmtPct(r.dn_pct), 'sep'), cell(fmtPct(r.f_dn_pct), 'fld'), cell(r.dn_rec), cell(fmtPct(r.dn_win), vs(r.dn_win, r.f_dn_win)), cell(fmtPct(r.f_dn_win), 'fld'),
           { node: bar, cls: 'l' }] };

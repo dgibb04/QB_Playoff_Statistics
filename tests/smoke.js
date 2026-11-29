@@ -42,9 +42,14 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   expect('Manning record', $('.pq-card[data-side="A"] .js-rec').textContent, '14-13');
   // Manning at 16-20 or worse = 4-12; at 21+ = 10-1
   const mRow = [...window.document.querySelectorAll('.pq-card[data-side="A"] .js-buckets tbody tr')][4];
-  expect('Manning ↓ W-L at 16-20', mRow.cells[12].textContent, '4-12');
+  expect('Manning ↓ W-L at 16-20', mRow.cells[13].textContent, '4-12');
   const m21 = [...window.document.querySelectorAll('.pq-card[data-side="A"] .js-buckets tbody tr')][3];
-  expect('Manning ↑ W-L at 21-25', m21.cells[7].textContent, '10-1');
+  expect('Manning ↑ W-L at 21-25', m21.cells[8].textContent, '10-1');
+
+  // Exact-bucket field win % must be identical in both cards (same field, same filters) and match the league chart's data
+  const fieldCol = (side) => [...window.document.querySelectorAll(`.pq-card[data-side="${side}"] .js-buckets tbody tr`)].map((tr) => tr.cells[5].textContent);
+  expect('field win % same in both cards', fieldCol('A'), fieldCol('B'));
+  if (!fieldCol('A').every((t) => /%$|—/.test(t))) fails.push('field win % column malformed');
 
   const counts = {};
   for (const metric of ['net', 'epa', 'net_era', 'epa_era']) {

@@ -6,3 +6,6 @@ node_modules/
 .DS_Store
 *.parquet
 .ipynb_checkpoints/
+
+# nflverse download cache (full-season play-by-play, ~550 MB)
+data/cache/

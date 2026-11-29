@@ -19,6 +19,7 @@ For every playoff game and each team's primary QB (most dropbacks), computes:
 Usage (from the repo root):
     pip install -r requirements.txt
     python scripts/build_playoff_qb_logs.py
+        --refresh-cache                    re-download play-by-play (otherwise reused from data/cache/)
         --start 1999                       first season (play-by-play starts in 1999)
         --end   <latest>                   last season; defaults to the latest season whose Super Bowl is final
         --out   data/playoff_qb_games.csv  game log as CSV
@@ -28,16 +29,13 @@ The script exits with an error if any team's offensive + non-offensive points
 don't add up to its final score, so a bad build never reaches the site.
 """
 import argparse
-import io
 import json
 import os
 import sys
 
 import pandas as pd
-import requests
 
-PBP_URL = "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{}.parquet"
-SCHED_URL = "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
+from nflverse_cache import pbp_season, schedules
 
 COLS = [
     "game_id", "season", "season_type", "week", "play_id", "posteam", "defteam",
@@ -53,17 +51,9 @@ ROUND_ORDER = {"WC": 1, "DIV": 2, "CON": 3, "SB": 4}
 ROUND_NAME = {"WC": "Wild Card", "DIV": "Divisional", "CON": "Conference", "SB": "Super Bowl"}
 
 
-def load_season(season: int):
+def load_season(season: int, refresh: bool = False):
     """Return (playoff plays, regular-season league QB EPA per dropback) for one season."""
-    for attempt in range(4):
-        try:
-            r = requests.get(PBP_URL.format(season), timeout=120)
-            r.raise_for_status()
-            break
-        except requests.RequestException:
-            if attempt == 3:
-                raise
-    df = pd.read_parquet(io.BytesIO(r.content))
+    df = pbp_season(season, columns=COLS, refresh=refresh)
     reg = df[(df["season_type"] == "REG") & (df["qb_dropback"] == 1)]
     league_epa = float(reg["qb_epa"].mean())
     df = df[df["season_type"] == "POST"]
@@ -146,9 +136,11 @@ def main():
     ap.add_argument("--end", type=int, default=None)
     ap.add_argument("--out", default="data/playoff_qb_games.csv")
     ap.add_argument("--json", default="site/data/playoff_qb_games.json")
+    ap.add_argument("--refresh-cache", action="store_true",
+                    help="re-download play-by-play even if cached in data/cache/")
     a = ap.parse_args()
 
-    sched_all = pd.read_csv(io.StringIO(requests.get(SCHED_URL, timeout=60).text))
+    sched_all = schedules(refresh=a.refresh_cache)
     if a.end is None:
         done = sched_all[(sched_all.game_type == "SB") & sched_all.home_score.notna()]
         a.end = int(done.season.max())
@@ -157,7 +149,7 @@ def main():
     frames, league_epa = [], {}
     for yr in range(a.start, a.end + 1):
         print(f"loading {yr}...", file=sys.stderr)
-        plays, league_epa[yr] = load_season(yr)
+        plays, league_epa[yr] = load_season(yr, refresh=a.refresh_cache)
         frames.append(plays)
     pbp = pd.concat(frames, ignore_index=True)
 
