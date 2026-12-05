@@ -147,12 +147,13 @@ def qb_games(pbp: pd.DataFrame) -> pd.DataFrame:
     return out.reset_index()
 
 
-def team_games(pbp, sched_all, league_epa: pd.Series, seasons):
+def team_games(pbp, sched_all, league_epa: pd.Series, seasons, *, ppg_reference=None, epa_reference=None):
     """
     One row per team per game (REG + POST) for the given seasons.
 
     Returns (df, league_ppg, report) where report lists reconciliation quirks. Raises SystemExit
     if any team's offensive + non-offensive points differ from its final score.
+    Optional era references let an in-season update use the archive's reference levels.
     """
     sched = sched_all[sched_all.season.isin(seasons)][
         ["game_id", "season", "game_type", "week", "gameday", "location", "home_score", "away_score"]]
@@ -186,8 +187,8 @@ def team_games(pbp, sched_all, league_epa: pd.Series, seasons):
     reg = sched_all[(sched_all.game_type == "REG") & sched_all.home_score.notna()
                     & sched_all.season.isin(seasons)]
     ppg = (reg.groupby("season").home_score.sum() + reg.groupby("season").away_score.sum()) / (2 * reg.groupby("season").size())
-    era_pts = df.season.map(ppg.mean() / ppg)
-    era_epa = df.season.map(league_epa - league_epa.mean())
+    era_pts = df.season.map((ppg.mean() if ppg_reference is None else ppg_reference) / ppg)
+    era_epa = df.season.map(league_epa - (league_epa.mean() if epa_reference is None else epa_reference))
     df["net_points"] = df.offensive_points - 7 * (df.pick6 + df.qb_fumble6)
     df["team_net_points"] = df.offensive_points - 7 * (df.team_pick6 + df.team_qb_fumble6)
     df["league_ppg"] = df.season.map(ppg).round(2)

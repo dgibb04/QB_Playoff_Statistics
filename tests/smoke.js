@@ -16,7 +16,6 @@ stylesheet.textContent = fs.readFileSync(path.join(SITE, 'style.css'), 'utf8');
 window.document.head.append(stylesheet);
 const errors = [];
 window.addEventListener('error', (e) => errors.push(e.message));
-window.d3 = require('d3');
 const json = fs.readFileSync(path.join(SITE, 'data/playoff_qb_games.json'), 'utf8');
 const seasonBaselines = fs.readFileSync(path.join(SITE, 'data/qb_season_baselines.json'), 'utf8');
 const boxScores = fs.readFileSync(path.join(SITE, 'data/qb_boxscores.json'), 'utf8');
@@ -32,7 +31,6 @@ window.fetch = async (url) => {
   return { ok: true, json: async () => JSON.parse(v ? simJson[v] : u.includes('qb_profiles') ? profiles : u.includes('qb_boxscores') ? boxScores : u.includes('qb_season_baselines') ? seasonBaselines : json) };
 };
 Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get() { return 900; } });
-window.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
 
 const $ = (s) => window.document.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -40,7 +38,116 @@ const change = (id, v) => { const el = $(`#${id}`); el.value = v; el.dispatchEve
 const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data-side="${side}"] .js-buckets tbody tr`)]
   .map((tr) => [...tr.cells].slice(0, 4).map((td) => td.textContent));
 
+async function checkRegularSeason(expect) {
+  const regularDom = new JSDOM(html, {
+    runScripts: 'outside-only',
+    url: 'https://example.test/QB_Playoff_Statistics/?season=regular#tab=tab-titles&round=4',
+  });
+  const regular = regularDom.window;
+  const find = (selector) => regular.document.querySelector(selector);
+  const select = (id, value) => {
+    const control = find(`#${id}`);
+    control.value = value;
+    control.dispatchEvent(new regular.Event('change'));
+  };
+  const dataFile = 'data/regular_season_qb_games.json';
+  const data = JSON.parse(fs.readFileSync(path.join(SITE, dataFile), 'utf8'));
+  const rows = data.rows.map((values) => Object.fromEntries(data.fields.map((key, i) => [key, values[i]])));
+  const requested = [];
+  regular.d3 = window.d3;
+  regular.addEventListener('error', (e) => errors.push(e.message));
+  regular.fetch = async (url) => {
+    requested.push(String(url));
+    if (url === dataFile) return { ok: true, json: async () => data };
+    if (url === 'data/qb_profiles.json') return { ok: true, json: async () => JSON.parse(profiles) };
+    throw new Error(`Unexpected regular-season fetch: ${url}`);
+  };
+  regular.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
+  await sleep(50);
+  expect('regular season falls back from playoff-only tab', find('#tab-buckets').hidden, false);
+  expect('regular season exposes weeks and hides playoff controls',
+    ['#week-filter', '#round-filter', '#nav-titles'].map((id) => find(id).hidden), [false, true, true]);
+  expect('regular-season tab is marked current', find('#dataset-regular').getAttribute('aria-current'), 'page');
+  if (data.provisional_seasons?.length) {
+    expect('regular season marks unarchived stats as provisional', find('#footer').textContent.includes('provisional'), true);
+    const finals = rows.filter((r) => data.provisional_seasons.includes(r.season));
+    expect('regular season includes games from its newest provisional year', Math.max(...finals.map((r) => r.season)), data.seasons[1]);
+  }
+  expect('playoff view links to regular season', new URL($('#dataset-regular').href).searchParams.get('season'), 'regular');
+  expect('regular-season view links back to playoffs', new URL(find('#dataset-playoffs').href).search, '');
+  const search = (id, text) => {
+    const input = find(`#${id}`);
+    input.value = text;
+    input.dispatchEvent(new regular.Event('input'));
+    return input;
+  };
+  expect('regular-season selector is a searchable text field', find('#qbA').type, 'text');
+  expect('initial QB suggestions are limited', find('#qbA-suggestions').options.length, 12);
+  expect('initial QB suggestions prioritize games played', find('#qbA-suggestions').options[1].value, 'T.Brady');
+  expect('one-game QB is absent from initial suggestions',
+    [...find('#qbA-suggestions').options].some((option) => option.value === 'B.DiNucci'), false);
+  const qbSearch = search('qbA', 'DINUC');
+  expect('partial last name surfaces a one-game QB with a count',
+    [...find('#qbA-suggestions').options].map((option) => [option.value, option.label]), [['B.DiNucci', '1 game']]);
+  qbSearch.dispatchEvent(new regular.KeyboardEvent('keydown', { key: 'Enter' }));
+  expect('pressing Enter on a unique match updates the bucket table', find('[data-side="A"] .js-name').textContent, 'B.DiNucci');
+  search('qbA', 'no matching qb').dispatchEvent(new regular.Event('blur'));
+  expect('leaving unmatched text restores the selected QB', qbSearch.value, 'B.DiNucci');
+  select('qbA', 'P.Manning');
+  search('qbB', '').dispatchEvent(new regular.Event('blur'));
+  expect('clearing QB B removes the comparison card', find('[data-side="B"]').hidden, true);
+  search('qbB', 'T.Brady');
+  expect('selecting an exact QB B suggestion restores comparison', find('[data-side="B"]').hidden, false);
+
+  const thresholds = {
+    net_points: [36, 31, 26, 21, 16, 11, 6, -Infinity],
+    qb_epa: [20, 15, 10, 5, 0, -5, -10, -Infinity],
+  };
+  for (const [metric, column] of Object.entries({ net: 'net_points', net_era: 'net_points_era', epa: 'qb_epa', epa_era: 'qb_epa_era' })) {
+    select('metric', metric);
+    const edges = thresholds[column.replace(/_era$/, '')];
+    for (const [side, qb] of [['A', 'P.Manning'], ['B', 'T.Brady']]) {
+      const expected = edges.map((min, i) => rows.filter((r) => r.qb === qb && r[column] >= min && (i === 0 || r[column] < edges[i - 1])).length);
+      const actual = [...find(`[data-side="${side}"] .js-buckets tbody`).rows].map((r) => +r.cells[1].textContent);
+      expect(`regular-season ${metric} buckets for ${qb}`, actual, expected);
+    }
+  }
+
+  select('qbA', 'M.Vick');
+  select('week', '10');
+  select('result', 'T');
+  const tied = [...find('[data-side="A"] .js-buckets tbody').rows].find((r) => +r.cells[1].textContent);
+  expect('tie contributes a game and neither a win nor a loss',
+    [...tied.cells].slice(1, 6).map((c) => c.textContent), ['1', '0', '0', '1', '0.0%']);
+  find('#nav-log').click();
+  expect('game log shows week and tie', [...find('#log tbody tr').cells].slice(2, 5).map((c) => c.textContent), ['10', 'PIT', 'T']);
+  find('#nav-xwins').click();
+  const total = find('[data-xside="A"] .js-xtable tr.total');
+  expect('expected wins preserves ties when ignoring the result filter', +total.cells[4].textContent, 1);
+  find('#view-all').click();
+  select('week', '');
+  select('result', '');
+  find('#nav-log').click();
+  expect('all-QB game log bounds page size', find('#log tbody').rows.length, 100);
+  find('#log-next').click();
+  expect('regular game log advances to the next page', find('#log-range').textContent.startsWith('101–200'), true);
+  select('result', 'T');
+  expect('changing the filter resets pagination', find('#log tbody').rows.length, rows.filter((r) => r.result === 'T').length);
+  expect('regular-season views request only the regular-season data', requested, [dataFile]);
+  find('#view-one').click();
+  select('qbA', 'B.DiNucci');
+  await sleep(10);
+  const regularOnlyQb = rows.find((r) => r.qb === 'B.DiNucci');
+  const bio = JSON.parse(profiles)[regularOnlyQb.qb_id];
+  expect('regular-only QB displays a full name', find('#qb-profiles h2').textContent, 'Ben DiNucci');
+  expect('regular-only QB loads his headshot', find('#qb-profiles img')?.getAttribute('src'), bio.headshot);
+  expect('QB profiles are fetched when opened', requested, [dataFile, 'data/qb_profiles.json']);
+  regular.close();
+}
+
 (async () => {
+  window.d3 = await import('d3');
+  window.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
   await sleep(200);
   const fails = [];
   const expect = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(`${label}: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); };
@@ -285,6 +392,7 @@ const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data
   expect('returning to comparison keeps bios hidden', window.getComputedStyle($('#qb-profiles')).display, 'none');
   expect('analysis navigation precedes filters and bios',
     [...$('#workspace-panel').children].slice(0, 3).map((el) => el.id), ['analysis-tabs', 'filters', 'qb-profiles']);
+  await checkRegularSeason(expect);
   console.log('title comparison combinations:', Object.keys(combos).length);
   console.log('hash:', window.location.hash);
   console.log('win/loss split rows by metric:', JSON.stringify(counts));

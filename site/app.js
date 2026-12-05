@@ -5,6 +5,8 @@
 (() => {
   'use strict';
 
+  const REGULAR = new URLSearchParams(location.search).get('season') === 'regular';
+
   // ---------- buckets and helpers ----------
   const NET = [
     { k: '36+', min: 36 }, { k: '31-35', min: 31 }, { k: '26-30', min: 26 }, { k: '21-25', min: 21 },
@@ -15,6 +17,7 @@
     { k: '0 to +5', min: 0 }, { k: '-5 to 0', min: -5 }, { k: '-10 to -5', min: -10 }, { k: 'below -10', min: -Infinity },
   ];
   const FIELD = '__ALL__';
+  const FIELD_LABEL = 'All QBs (field)';
   // Unadjusted: net, epa. Era-adjusted: net_era (scaled to a common league scoring level),
   // epa_era (shifted to a common league QB EPA per dropback). See scripts/build_playoff_qb_logs.py.
   const METRICS = ['net', 'epa', 'net_era', 'epa_era'];
@@ -26,8 +29,17 @@
   // top tier = three highest buckets (26+ net / +10 EPA), bottom tier = three lowest (15 or fewer / below 0)
   const tier = (m, r) => { const i = list(m).findIndex((b) => b.k === bucket(m, r)); return i <= 2 ? 'top' : i >= 5 ? 'bottom' : 'mid'; };
   const isQb = (r, qb) => qb === FIELD || r.qb === qb;
-  const qbName = (qb) => (qb === FIELD ? 'All QBs (field)' : qb);
+  const qbName = (qb) => (qb === FIELD ? FIELD_LABEL : qb);
   const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : null);
+  const tallyResults = (rows) => {
+    const wins = rows.filter((r) => r.result === 'W').length;
+    const ties = REGULAR ? rows.filter((r) => r.result === 'T').length : 0;
+    return { games: rows.length, wins, losses: rows.length - wins - ties, ties };
+  };
+  const record = ({ wins, losses, ties }) => `${wins}-${losses}${REGULAR ? `-${ties}` : ''}`;
+  const recordLabel = REGULAR ? 'W-L-T' : 'W-L';
+  const tieHead = REGULAR ? [{ label: 'T', sort: 'ties' }] : [];
+  const tieCell = (row) => REGULAR ? [cell(row.ties)] : [];
   const avg = (a) => (a.length ? Math.round((a.reduce((s, x) => s + x, 0) / a.length) * 10) / 10 : null);
   const fmtPct = (v) => (v === null || v === undefined || Number.isNaN(v) ? '—' : `${v.toFixed(1)}%`);
   const fmtNum = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? '—' : (+v).toFixed(d));
@@ -43,7 +55,7 @@
   // ---------- state (kept in the URL hash so views can be shared) ----------
   let ROWS = [];
   let SEASONS = [1999, 1999];
-  const S = { qbs: null, period: null, qbA: 'P.Manning', qbB: 'T.Brady', round: '', from: null, to: null, result: '', metric: 'net', min: 5, seasonMin: 1, tab: 'tab-buckets',
+  const S = { qbs: null, period: null, qbA: 'P.Manning', qbB: 'T.Brady', round: '', week: '', from: null, to: null, result: '', metric: 'net', min: 5, seasonMin: 1, tab: 'tab-buckets',
     mode: 'A', proj: 'playoff_self', opp: 'bracket' };
   const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: { key: 'season', dir: -1 }, box: { key: 'season', dir: -1 }, seasons: { key: 'season', dir: -1 },
     tboard: { key: 'adj', dir: -1 } };
@@ -52,6 +64,9 @@
   const OPPS = ['bracket', 'pool'];
   const INFO_TABS = ['tab-glossary', 'tab-future-work'];
   const TABS = ['tab-buckets', 'tab-rankings', 'tab-log', 'tab-xwins', 'tab-titles', ...INFO_TABS];
+  const LOG_PAGE_SIZE = 100;
+  let logPage = 0;
+  let logScope;
 
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
@@ -71,11 +86,21 @@
     if (!PROJS.includes(S.proj)) S.proj = 'playoff_self';
     if (!OPPS.includes(S.opp)) S.opp = 'bracket';
     if (!TABS.includes(S.tab)) S.tab = 'tab-buckets';
+    if (REGULAR) {
+      S.round = '';
+      if (!ROWS.some((r) => r.week === Number(S.week))) S.week = '';
+      if (S.tab === 'tab-titles') S.tab = 'tab-buckets';
+    } else {
+      S.week = '';
+      if (S.result === 'T') S.result = '';
+    }
   }
   function writeHash() {
     const h = new URLSearchParams();
     for (const [k, v] of Object.entries(S)) if (v !== '' && v !== null) h.set(k, v);
     history.replaceState(null, '', `#${h}`);
+    $('#dataset-playoffs').href = `?${location.hash}`;
+    $('#dataset-regular').href = `?season=regular${location.hash}`;
   }
   const P = () => ({
     ...S,
@@ -85,15 +110,19 @@
     from: S.period === 'all' ? SEASONS[0] : S.period === 'single' ? S.from : Math.min(S.from, S.to),
     to: S.period === 'all' ? SEASONS[1] : S.period === 'single' ? S.from : Math.max(S.from, S.to),
   });
-  const inScope = (r, p) => inRound(r, p.round) && r.season >= p.from && r.season <= p.to;
+  const inScope = (r, p) => inRound(r, p.round) && (!p.week || r.week === Number(p.week)) && r.season >= p.from && r.season <= p.to;
   const inResult = (r, res) => !res || r.result === res;
 
   // ---------- calculations ----------
   function calcBuckets(p) {
     const L = list(p.metric);
     const field = ROWS.filter((r) => inScope(r, p) && inResult(r, p.result));
-    const tally = (rows) => L.map((b) => { const x = rows.filter((r) => bucket(p.metric, r) === b.k); return { n: x.length, w: x.filter((r) => r.result === 'W').length }; });
-    const sum = (t, a, b) => t.slice(a, b).reduce((acc, c) => ({ n: acc.n + c.n, w: acc.w + c.w }), { n: 0, w: 0 });
+    const tally = (rows) => L.map((b) => tallyResults(rows.filter((r) => bucket(p.metric, r) === b.k)));
+    const sum = (t, a, b) => {
+      const part = t.slice(a, b);
+      return Object.fromEntries(['games', 'wins', 'losses', 'ties'].map((key) => [key, d3.sum(part, (r) => r[key])]));
+    };
+    const winPct = (r) => pct(r.wins, r.games);
     const ft = tally(field), fN = field.length;
     const out = {};
     for (const qb of [p.qbA, p.qbB].filter(Boolean)) {
@@ -101,10 +130,9 @@
       const t = tally(g);
       out[qb] = L.map((b, i) => {
         const up = sum(t, 0, i + 1), dn = sum(t, i, L.length), fup = sum(ft, 0, i + 1), fdn = sum(ft, i, L.length);
-        return { bucket: b.k, games: t[i].n, wins: t[i].w, losses: t[i].n - t[i].w, win_pct: pct(t[i].w, t[i].n),
-          f_win: pct(ft[i].w, ft[i].n), f_rec: `${ft[i].w}-${ft[i].n - ft[i].w}`,
-          up_pct: pct(up.n, g.length), f_up_pct: pct(fup.n, fN), up_rec: `${up.w}-${up.n - up.w}`, up_win: pct(up.w, up.n), f_up_win: pct(fup.w, fup.n),
-          dn_pct: pct(dn.n, g.length), f_dn_pct: pct(fdn.n, fN), dn_rec: `${dn.w}-${dn.n - dn.w}`, dn_win: pct(dn.w, dn.n), f_dn_win: pct(fdn.w, fdn.n) };
+        return { bucket: b.k, ...t[i], win_pct: winPct(t[i]), f_win: winPct(ft[i]), f_rec: record(ft[i]),
+          up_pct: pct(up.games, g.length), f_up_pct: pct(fup.games, fN), up_rec: record(up), up_win: winPct(up), f_up_win: winPct(fup),
+          dn_pct: pct(dn.games, g.length), f_dn_pct: pct(fdn.games, fN), dn_rec: record(dn), dn_win: winPct(dn), f_dn_win: winPct(fdn) };
       });
     }
     return out;
@@ -112,13 +140,13 @@
   function calcSummary(p, qb) {
     const g = ROWS.filter((r) => isQb(r, qb) && inScope(r, p));
     const w = g.filter((r) => r.result === 'W'), l = g.filter((r) => r.result === 'L');
-    return { wins: w.length, losses: l.length, avg_win: avg(w.map((r) => val(r, p.metric))), avg_loss: avg(l.map((r) => val(r, p.metric))) };
+    return { ...tallyResults(g), avg_win: avg(w.map((r) => val(r, p.metric))), avg_loss: avg(l.map((r) => val(r, p.metric))) };
   }
   function calcLeague(p) {
     const g = ROWS.filter((r) => inScope(r, p));
     return list(p.metric).map((b) => {
-      const x = g.filter((r) => bucket(p.metric, r) === b.k), w = x.filter((r) => r.result === 'W').length;
-      return { bucket: b.k, games: x.length, wins: w, losses: x.length - w, win_pct: pct(w, x.length) };
+      const counts = tallyResults(g.filter((r) => bucket(p.metric, r) === b.k));
+      return { bucket: b.k, ...counts, win_pct: pct(counts.wins, counts.games) };
     });
   }
   function calcSplit(p) {
@@ -133,11 +161,9 @@
     const out = [];
     for (const [qb, rows] of d3.group(g, (r) => r.qb)) {
       if (rows.length < p.min) continue;
-      const wins = rows.filter((r) => r.result === 'W').length;
       const top = rows.filter((r) => tier(p.metric, r) === 'top'), bot = rows.filter((r) => tier(p.metric, r) === 'bottom');
-      const tw = top.filter((r) => r.result === 'W').length, bw = bot.filter((r) => r.result === 'W').length;
-      out.push({ qb, games: rows.length, wins, losses: rows.length - wins, top_pct: pct(top.length, rows.length), top_rec: `${tw}-${top.length - tw}`,
-        bottom_pct: pct(bot.length, rows.length), bottom_rec: `${bw}-${bot.length - bw}`,
+      out.push({ qb, ...tallyResults(rows), top_pct: pct(top.length, rows.length), top_rec: record(tallyResults(top)),
+        bottom_pct: pct(bot.length, rows.length), bottom_rec: record(tallyResults(bot)),
         avg_net: avg(rows.map((r) => r.net_points)), avg_epa: avg(rows.map((r) => r.qb_epa)) });
     }
     return out;
@@ -146,7 +172,8 @@
     const out = [];
     for (const qb of [p.qbA, p.qbB].filter(Boolean)) {
       const g = ROWS.filter((r) => isQb(r, qb) && inScope(r, p));
-      for (const [split, rows] of [['All', g], ['Wins', g.filter((r) => r.result === 'W')], ['Losses', g.filter((r) => r.result === 'L')]]) {
+      const results = REGULAR ? [['Wins', 'W'], ['Losses', 'L'], ['Ties', 'T']] : [['Wins', 'W'], ['Losses', 'L']];
+      for (const [split, rows] of [['All', g], ...results.map(([label, code]) => [label, g.filter((r) => r.result === code)])]) {
         const epa = rows.map((r) => r.qb_epa);
         out.push({ qb, split, games: rows.length, avg_net: avg(rows.map((r) => r.net_points)), avg_epa: avg(epa),
           avg_epa_play: rows.length ? Math.round(d3.mean(rows, (r) => r.qb_epa_per_play) * 1000) / 1000 : null,
@@ -168,16 +195,15 @@
   function calcX(p, qb) {
     const fw = fieldWinRates(p);
     const g = ROWS.filter((r) => isQb(r, qb) && inScope(r, p));
-    let tg = 0, tw = 0, tx = 0;
     const rows = list(p.metric).map((b) => {
-      const x = g.filter((r) => bucket(p.metric, r) === b.k), w = x.filter((r) => r.result === 'W').length;
-      const f = fw.get(b.k), xw = x.length ? x.length * f : 0;
-      tg += x.length; tw += w; tx += xw;
-      return { bucket: b.k, games: x.length, wins: w, losses: x.length - w, win_pct: pct(w, x.length),
-        exp_pct: f === null ? null : Math.round(f * 1000) / 10, exp_wins: xw, woe: w - xw };
+      const counts = tallyResults(g.filter((r) => bucket(p.metric, r) === b.k));
+      const f = fw.get(b.k), xw = counts.games ? counts.games * f : 0;
+      return { bucket: b.k, ...counts, win_pct: pct(counts.wins, counts.games),
+        exp_pct: f === null ? null : Math.round(f * 1000) / 10, exp_wins: xw, woe: counts.wins - xw };
     });
     rows.forEach((r) => { r.pct_oe = r.win_pct === null || r.exp_pct === null ? null : r.win_pct - r.exp_pct; });
-    const total = { bucket: 'Total', games: tg, wins: tw, losses: tg - tw, win_pct: pct(tw, tg), exp_pct: tg ? Math.round((tx / tg) * 1000) / 10 : null, exp_wins: tx, woe: tw - tx };
+    const counts = tallyResults(g), tx = d3.sum(rows, (r) => r.exp_wins);
+    const total = { bucket: 'Total', ...counts, win_pct: pct(counts.wins, counts.games), exp_pct: pct(tx, counts.games), exp_wins: tx, woe: counts.wins - tx };
     total.pct_oe = total.win_pct === null || total.exp_pct === null ? null : total.win_pct - total.exp_pct;
     return { rows, total };
   }
@@ -187,10 +213,10 @@
     const out = [];
     for (const [qb, rows] of d3.group(g, (r) => r.qb)) {
       if (rows.length < p.min) continue;
-      const wins = rows.filter((r) => r.result === 'W').length;
+      const counts = tallyResults(rows), wins = counts.wins;
       const xw = d3.sum(rows, (r) => fw.get(bucket(p.metric, r)) || 0);
       const wp = (wins / rows.length) * 100, ewp = (xw / rows.length) * 100;
-      out.push({ qb, games: rows.length, wins, losses: rows.length - wins, exp_wins: xw, wins_over_exp: wins - xw,
+      out.push({ qb, ...counts, exp_wins: xw, wins_over_exp: wins - xw,
         per10: ((wins - xw) / rows.length) * 10, win_pct: wp, exp_win_pct: ewp, pct_oe: wp - ewp });
     }
     return out;
@@ -248,7 +274,7 @@
   // ---------- renderers ----------
   function renderHeadline(p) {
     $('#yearphrase').textContent = p.from === SEASONS[0] && p.to === SEASONS[1] ? `since ${SEASONS[0]}` : p.from === p.to ? `in the ${p.from} season` : `from ${p.from} to ${p.to}`;
-    const rl = ROUND_LABEL[p.round] || ''; $('#roundphrase').textContent = rl ? ` ${rl}` : '';
+    $('#roundphrase').textContent = p.week ? ` in Week ${p.week}` : ROUND_LABEL[p.round] ? ` ${ROUND_LABEL[p.round]}` : '';
     $('#toplabel').textContent = isEpa(p.metric) ? `+10 ${METRIC_LABEL[p.metric]} or better` : `26+ ${METRIC_LABEL[p.metric]}`;
     $('#botlabel').textContent = isEpa(p.metric) ? `negative ${METRIC_LABEL[p.metric]}` : '15 or fewer';
     $('#metricnote').textContent = p.metric.endsWith('_era')
@@ -257,7 +283,7 @@
     const sp = calcSplit(p);
     $('#topwin').textContent = fmtPct(sp[0].win_pct);
     $('#botwin').textContent = fmtPct(sp[1].win_pct);
-    $('#resultnote').textContent = p.result === 'W' ? 'Showing wins only. ' : p.result === 'L' ? 'Showing losses only. ' : '';
+    $('#resultnote').textContent = { W: 'Showing wins only. ', L: 'Showing losses only. ', T: 'Showing ties only. ' }[p.result] || '';
   }
 
   function renderBuckets(p) {
@@ -272,14 +298,14 @@
       if (!qb) continue;
       $('.js-name', card).textContent = qbName(qb);
       const s = qb ? calcSummary(p, qb) : null;
-      $('.js-rec', card).textContent = s ? `${s.wins}-${s.losses}` : '—';
+      $('.js-rec', card).textContent = s ? record(s) : '—';
       const f = (v) => (v === null ? '—' : (isEpa(p.metric) ? fmtSigned(v) : fmtNum(v)) + unit);
       $('.js-avgw', card).textContent = s ? f(s.avg_win) : '—';
       $('.js-avgl', card).textContent = s ? f(s.avg_loss) : '—';
-      const head = [{ label: 'Bucket', cls: 'l' }, { label: 'G' }, { label: 'W' }, { label: 'L' }, { label: 'Win %' }, { label: 'Field win %', field: true },
-        { label: '↑ % of games', cls: 'sep' }, { label: '↑ Field %', field: true }, { label: '↑ W-L' }, { label: '↑ Win %' }, { label: '↑ Field win %', field: true },
-        { label: '↓ % of games', cls: 'sep' }, { label: '↓ Field %', field: true }, { label: '↓ W-L' }, { label: '↓ Win %' }, { label: '↓ Field win %', field: true },
-        { label: 'W / L', cls: 'l' }];
+      const head = [{ label: 'Bucket', cls: 'l' }, { label: 'G' }, { label: 'W' }, { label: 'L' }, ...tieHead, { label: 'Win %' }, { label: 'Field win %', field: true },
+        { label: '↑ % of games', cls: 'sep' }, { label: '↑ Field %', field: true }, { label: `↑ ${recordLabel}` }, { label: '↑ Win %' }, { label: '↑ Field win %', field: true },
+        { label: '↓ % of games', cls: 'sep' }, { label: '↓ Field %', field: true }, { label: `↓ ${recordLabel}` }, { label: '↓ Win %' }, { label: '↓ Field win %', field: true },
+        { label: REGULAR ? 'W / L / T' : 'W / L', cls: 'l' }];
       const showColumn = (_, i) => showField || !head[i].field;
       const rows = qb ? data[qb] : [];
       const has = rows && rows.some((r) => r.games);
@@ -290,7 +316,11 @@
         const w = document.createElement('i'); w.className = 'w'; w.style.width = `${(r.wins / maxG) * 100}%`;
         const l = document.createElement('i'); l.className = 'l'; l.style.width = `${(r.losses / maxG) * 100}%`;
         bar.append(w, l);
-        return { cells: [cell(r.bucket, 'l'), cell(r.games), cell(r.wins), cell(r.losses), cell(r.games ? fmtPct(r.win_pct) : '—', r.games ? vs(r.win_pct, r.f_win) : ''),
+        if (r.ties) {
+          const t = document.createElement('i'); t.className = 't'; t.style.width = `${(r.ties / maxG) * 100}%`;
+          bar.append(t);
+        }
+        return { cells: [cell(r.bucket, 'l'), cell(r.games), cell(r.wins), cell(r.losses), ...tieCell(r), cell(r.games ? fmtPct(r.win_pct) : '—', r.games ? vs(r.win_pct, r.f_win) : ''),
           { text: fmtPct(r.f_win), cls: 'fld', title: `Field: ${r.f_rec}` },
           cell(fmtPct(r.up_pct), 'sep'), cell(fmtPct(r.f_up_pct), 'fld'), cell(r.up_rec), cell(fmtPct(r.up_win), vs(r.up_win, r.f_up_win)), cell(fmtPct(r.f_up_win), 'fld'),
           cell(fmtPct(r.dn_pct), 'sep'), cell(fmtPct(r.f_dn_pct), 'fld'), cell(r.dn_rec), cell(fmtPct(r.dn_win), vs(r.dn_win, r.f_dn_win)), cell(fmtPct(r.f_dn_win), 'fld'),
@@ -307,7 +337,7 @@
     const x = d3.scaleBand().domain(rows.map((r) => r.bucket)).range([m.l, W - m.r]).padding(0.25);
     const y = d3.scaleLinear().domain([0, 100]).range([H - m.b, m.t]);
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
-      .attr('role', 'img').attr('aria-label', 'Win percentage by bucket for all playoff QBs');
+      .attr('role', 'img').attr('aria-label', 'Win percentage by bucket for all QBs');
     svg.append('g').selectAll('line').data(y.ticks(5)).join('line')
       .attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--grid)');
     svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0))
@@ -326,7 +356,7 @@
     svg.append('g').selectAll('rect').data(withGames).join('rect')
       .attr('x', (r) => x(r.bucket)).attr('width', x.bandwidth()).attr('y', (r) => y(r.win_pct)).attr('height', (r) => y(0) - y(r.win_pct))
       .style('fill', 'var(--c0)').style('opacity', 0.55)
-      .on('pointermove', (ev, r) => show(ev, [`All QBs · ${r.bucket}`, `${fmtPct(r.win_pct)} win rate`, `${r.wins}-${r.losses} in ${r.games} games`]))
+      .on('pointermove', (ev, r) => show(ev, [`All QBs · ${r.bucket}`, `${fmtPct(r.win_pct)} win rate`, `${record(r)} in ${r.games} games`]))
       .on('pointerleave', hide);
     svg.append('g').selectAll('text').data(withGames).join('text')
       .attr('x', (r) => x(r.bucket) + x.bandwidth() / 2).attr('y', (r) => y(r.win_pct) - 6).attr('text-anchor', 'middle')
@@ -340,20 +370,19 @@
     if (p.from === p.to) return;
     const qbs = [...new Set([p.qbA, p.qbB].filter(Boolean))];
     const expanded = $('#season-breakdown').open;
-    if (expanded) loadBoxScores();
-    $('#season-box-status').textContent = expanded && !boxScores
+    if (expanded && !REGULAR) loadBoxScores();
+    $('#season-box-status').textContent = !REGULAR && expanded && !boxScores
       ? (boxError ? 'Season box scores are unavailable.' : 'Loading season box scores…') : '';
     const scoped = ROWS.filter((r) => inScope(r, p));
     const rows = qbs.flatMap((qb) => {
       const bySeason = d3.group(scoped.filter((r) => isQb(r, qb)), (r) => r.season);
       return [...bySeason].map(([season, played]) => {
         const games = played.filter((r) => inResult(r, p.result));
-        const wins = games.filter((r) => r.result === 'W').length;
         const boxes = boxScores ? games.map((game) => boxScores.get(boxKey(game))).filter(Boolean) : [];
         const complete = games.length > 0 && boxes.length === games.length;
         const totals = complete ? boxTotals(boxes) : {};
         const team = qb === FIELD ? '—' : [...new Set(played.map((r) => r.team))].join(', ');
-        return { season, qb, team, played, games: games.length, wins, performance: avg(games.map((r) => val(r, p.metric))),
+        return { season, qb, team, played, ...tallyResults(games), performance: avg(games.map((r) => val(r, p.metric))),
           boxCount: boxes.length, ...totals, passing_yards_pg: complete ? totals.passing_yards / games.length : null,
           rushing_yards_pg: complete ? totals.rushing_yards / games.length : null };
       });
@@ -369,20 +398,20 @@
       { label: `Avg ${METRIC_LABEL[p.metric]}`, sort: 'performance' },
       ...boxColumns.map(([label, key]) => ({ label, sort: key }))],
     sorted.map((r) => ({ cells: [cell(r.season), cell(qbName(r.qb), 'l'), cell(r.team, 'l'), cell(r.games),
-      cell(r.games ? `${r.wins}-${r.games - r.wins}` : '—'), cell(fmtNum(r.performance)),
+      cell(r.games ? record(r) : '—'), cell(fmtNum(r.performance)),
       ...boxColumns.map(([, key]) => cell(key.endsWith('_pct') ? fmtPct(r[key]) :
         key.endsWith('_pg') || key === 'yards_per_attempt' ? fmtNum(r[key]) : r[key] ?? '—'))] })),
-    { onSort: (k) => toggleSort('seasons', k, k === 'qb' || k === 'team'), empty: 'No playoff seasons for these filters.' });
-    renderSeasonBaselines(p, rows, expanded);
+    { onSort: (k) => toggleSort('seasons', k, k === 'qb' || k === 'team'), empty: 'No seasons for these filters.' });
+    if (!REGULAR) renderSeasonBaselines(p, rows, expanded);
   }
 
   function renderLeader(p) {
     const rows = sortRows(calcLeader(p), sorts.leader);
     table($('#leader'), [
-      { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'G', sort: 'games' }, { label: 'W', sort: 'wins' }, { label: 'L', sort: 'losses' },
-      { label: '% top tier', sort: 'top_pct' }, { label: 'Top-tier W-L' }, { label: '% bottom tier', sort: 'bottom_pct' }, { label: 'Bottom-tier W-L' },
+      { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'G', sort: 'games' }, { label: 'W', sort: 'wins' }, { label: 'L', sort: 'losses' }, ...tieHead,
+      { label: '% top tier', sort: 'top_pct' }, { label: `Top-tier ${recordLabel}` }, { label: '% bottom tier', sort: 'bottom_pct' }, { label: `Bottom-tier ${recordLabel}` },
       { label: 'Avg net pts', sort: 'avg_net' }, { label: 'Avg QB EPA', sort: 'avg_epa' },
-    ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.games), cell(r.wins), cell(r.losses), cell(fmtPct(r.top_pct)), cell(r.top_rec),
+    ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.games), cell(r.wins), cell(r.losses), ...tieCell(r), cell(fmtPct(r.top_pct)), cell(r.top_rec),
       cell(fmtPct(r.bottom_pct)), cell(r.bottom_rec), cell(fmtNum(r.avg_net)), cell(fmtSigned(r.avg_epa))] })),
     { onSort: (k) => toggleSort('leader', k, k === 'qb'), empty: 'No QB has that many games with these filters. Lower the minimum.' });
   }
@@ -534,14 +563,26 @@
 
   function renderLog(p) {
     const games = logGames(p);
-    if ($('#boxscores').open) renderBoxScores(p, games);
-    const rows = sortGames(games, sorts.log);
+    if (!REGULAR && $('#boxscores').open) renderBoxScores(p, games);
+    let rows = sortGames(games, sorts.log);
+    if (REGULAR) {
+      const scope = JSON.stringify([p.qbA, p.qbB, p.from, p.to, p.week, p.result, sorts.log.key, sorts.log.dir]);
+      if (scope !== logScope) logPage = 0;
+      logScope = scope;
+      const first = logPage * LOG_PAGE_SIZE;
+      const last = Math.min(first + LOG_PAGE_SIZE, rows.length);
+      $('#log-pages').hidden = rows.length <= LOG_PAGE_SIZE;
+      $('#log-range').textContent = rows.length ? `${first + 1}–${last} of ${rows.length.toLocaleString('en-US')}` : '';
+      $('#log-previous').disabled = first === 0;
+      $('#log-next').disabled = last === rows.length;
+      rows = rows.slice(first, last);
+    }
     table($('#log'), [
-      { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'Season', sort: 'season' }, { label: 'Round', cls: 'l', sort: 'round_num' }, { label: 'Opp', cls: 'l', sort: 'opponent' },
+      { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'Season', sort: 'season' }, { label: REGULAR ? 'Week' : 'Round', cls: 'l', sort: 'round_num' }, { label: 'Opp', cls: 'l', sort: 'opponent' },
       { label: 'Result', cls: 'l', sort: 'result' }, { label: 'Pts', sort: 'team_points' }, { label: 'Opp pts', sort: 'opp_points' }, { label: 'Def/ST pts' },
       { label: 'Pick-6', sort: 'pick6' }, { label: 'QB fumble TD', sort: 'qb_fumble6' }, { label: 'Net pts', sort: 'net_points' }, { label: 'Era-adj. net', sort: 'net_points_era' },
       { label: 'QB EPA', sort: 'qb_epa' }, { label: 'Era-adj. EPA', sort: 'qb_epa_era' }, { label: 'EPA/play', sort: 'qb_epa_per_play' },
-    ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.season), cell(r.round, 'l'), cell(r.opponent, 'l'), cell(r.result, `l ${r.result === 'W' ? 'good' : 'poor'}`),
+    ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.season), cell(REGULAR ? r.week : r.round, 'l'), cell(r.opponent, 'l'), cell(r.result, `l ${r.result === 'W' ? 'good' : r.result === 'L' ? 'poor' : ''}`),
       cell(r.team_points), cell(r.opp_points), cell(r.non_offensive_points), cell(r.pick6), cell(r.qb_fumble6), cell(r.net_points), cell(fmtNum(r.net_points_era)),
       cell(fmtSigned(r.qb_epa, 2)), cell(fmtSigned(r.qb_epa_era, 2)), cell(fmtSigned(r.qb_epa_per_play, 3))] })),
     { onSort: (k) => toggleSort('log', k, ['qb', 'result', 'opponent', 'round_num'].includes(k)), empty: 'No games for these QBs with these filters.' });
@@ -573,22 +614,22 @@
         if (r.woe < 0) { i.className = 'l'; i.style.background = 'var(--bad)'; i.style.width = `${w}%`; i.style.marginLeft = `${50 - w}%`; }
         else { i.style.background = 'var(--ok)'; i.style.width = `${w}%`; i.style.marginLeft = '50%'; }
         bar.append(i);
-        return { cells: [cell(r.bucket, 'l'), cell(r.games), cell(r.wins), cell(r.losses), cell(none ? '—' : fmtPct(r.win_pct)), cell(fmtPct(r.exp_pct)),
+        return { cells: [cell(r.bucket, 'l'), cell(r.games), cell(r.wins), cell(r.losses), ...tieCell(r), cell(none ? '—' : fmtPct(r.win_pct)), cell(fmtPct(r.exp_pct)),
           cell(none ? '—' : fmtSigned(r.pct_oe), c), cell(none ? '—' : fmtNum(r.exp_wins, 2)), cell(none ? '—' : fmtSigned(r.woe, 2), c), { node: bar, cls: 'l' }] };
       });
-      body.push({ cls: 'total', cells: [cell('Total', 'l'), cell(total.games), cell(total.wins), cell(total.losses), cell(fmtPct(total.win_pct)), cell(fmtPct(total.exp_pct)),
+      body.push({ cls: 'total', cells: [cell('Total', 'l'), cell(total.games), cell(total.wins), cell(total.losses), ...tieCell(total), cell(fmtPct(total.win_pct)), cell(fmtPct(total.exp_pct)),
         cell(total.pct_oe === null ? '—' : fmtSigned(total.pct_oe), col), cell(fmtNum(total.exp_wins, 2)), cell(fmtSigned(total.woe, 2), col), cell('')] });
-      table($('.js-xtable', card), [{ label: 'Bucket', cls: 'l' }, { label: 'G' }, { label: 'W' }, { label: 'L' }, { label: 'Win %' }, { label: 'Expected win %' },
+      table($('.js-xtable', card), [{ label: 'Bucket', cls: 'l' }, { label: 'G' }, { label: 'W' }, { label: 'L' }, ...tieHead, { label: 'Win %' }, { label: 'Expected win %' },
         { label: 'Win % over exp. (pts)' }, { label: 'Expected W' }, { label: 'W over expected' }, { label: 'Under / over', cls: 'l' }],
       total.games ? body : [], { empty: 'No games for this QB with these filters.' });
     }
     if (!field) return;
     const rows = sortRows(calcXBoard(p), sorts.xboard);
     table($('#xboard'), [
-      { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'G', sort: 'games' }, { label: 'W', sort: 'wins' }, { label: 'L', sort: 'losses' },
+      { label: 'QB', cls: 'l', sort: 'qb' }, { label: 'G', sort: 'games' }, { label: 'W', sort: 'wins' }, { label: 'L', sort: 'losses' }, ...tieHead,
       { label: 'Expected W', sort: 'exp_wins' }, { label: 'W over expected', sort: 'wins_over_exp' }, { label: 'Per 10 games', sort: 'per10' },
       { label: 'Win %', sort: 'win_pct' }, { label: 'Expected win %', sort: 'exp_win_pct' }, { label: 'Win % over exp. (pts)', sort: 'pct_oe' },
-    ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.games), cell(r.wins), cell(r.losses), cell(fmtNum(r.exp_wins)), cell(fmtSigned(r.wins_over_exp), tone(r.wins_over_exp)),
+    ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.games), cell(r.wins), cell(r.losses), ...tieCell(r), cell(fmtNum(r.exp_wins)), cell(fmtSigned(r.wins_over_exp), tone(r.wins_over_exp)),
       cell(fmtSigned(r.per10)), cell(fmtPct(r.win_pct)), cell(fmtPct(r.exp_win_pct)), cell(fmtSigned(r.pct_oe), tone(r.wins_over_exp))] })),
     { onSort: (k) => toggleSort('xboard', k, k === 'qb'), empty: 'No QB has that many games with these filters. Lower the minimum.' });
   }
@@ -602,7 +643,8 @@
   }
 
   function syncControls() {
-    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj', 'opp']) $(`#${id}`).value = S[id] ?? '';
+    for (const id of ['qbA', 'qbB']) $(`#${id}`).value = REGULAR ? qbName(S[id]) : S[id];
+    for (const id of ['round', 'week', 'result', 'metric', 'mode', 'proj', 'opp']) $(`#${id}`).value = S[id] ?? '';
     $('#from').value = String(S.from); $('#to').value = String(S.to);
     $$('.js-min').forEach((el) => { el.value = String(S.period === 'all' ? S.min : S.seasonMin); });
     const titles = S.tab === 'tab-titles';
@@ -621,7 +663,8 @@
     $('#from-label').textContent = S.period === 'single' ? 'Season' : 'First season';
     $('#from-filter').hidden = S.period === 'all';
     $('#to-filter').hidden = S.period !== 'range';
-    $('#round-filter').hidden = titles;
+    $('#round-filter').hidden = REGULAR || titles;
+    $('#week-filter').hidden = !REGULAR;
     $('#result-filter').hidden = titles || S.tab === 'tab-xwins' || (!field && S.tab === 'tab-rankings');
     $('#field-headline').hidden = !field;
     $('#league').hidden = !field;
@@ -633,7 +676,7 @@
     $('#titles-board-section').hidden = !field || S.period !== 'all';
     $('#titles-season-section').hidden = !field || S.period === 'all';
     $('#titles-totalnote').hidden = !field || S.period !== 'all';
-    $('#nav-rankings').textContent = field ? 'Consistency' : 'Win/loss splits';
+    $('#nav-rankings').textContent = field ? 'Consistency' : REGULAR ? 'Result splits' : 'Win/loss splits';
     $('#metric-filter').hidden = titles || S.tab === 'tab-log';
     $('#title-metric-filter').hidden = !titles;
     $('#title-metric').value = simMetric(S.metric);
@@ -693,7 +736,7 @@
       const height = bio.height && `${Math.floor(bio.height / 12)}′ ${bio.height % 12}″`;
       const size = [height, bio.weight && `${bio.weight} lb`].filter(Boolean).join(' · ');
       for (const [label, value] of [['College', bio.college_name], ['Draft', draft], ['Size', size],
-        ['Rookie season', bio.rookie_season], ['Playoff teams', [...teams].join(', ')]]) {
+        ['Rookie season', bio.rookie_season], [REGULAR ? 'Regular-season teams' : 'Playoff teams', [...teams].join(', ')]]) {
         if (!value) continue;
         const term = document.createElement('dt');
         const description = document.createElement('dd');
@@ -871,6 +914,60 @@
   }
 
   // ---------- boot ----------
+  function setupQbSearch(id, counts) {
+    const choices = [[FIELD_LABEL, null], ...counts];
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = id;
+    input.className = 'pq-qb-search';
+    input.placeholder = 'Type a QB name';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    const suggestions = document.createElement('datalist');
+    suggestions.id = `${id}-suggestions`;
+    input.setAttribute('list', suggestions.id);
+    $(`#${id}`).replaceWith(input);
+    input.after(suggestions);
+
+    const matching = (text) => choices.filter(([name]) => name.toLowerCase().includes(text.trim().toLowerCase()));
+    const suggest = (text) => suggestions.replaceChildren(...matching(text).slice(0, 12).map(([name, games]) => {
+      const option = document.createElement('option');
+      option.value = name;
+      if (games !== null) option.label = games === 1 ? '1 game' : `${games} games`;
+      return option;
+    }));
+    const apply = (name) => {
+      const qb = name === FIELD_LABEL ? FIELD : name;
+      if (qb !== S[id]) {
+        S[id] = qb;
+        render();
+      } else input.value = name;
+    };
+    const exact = () => matching(input.value).find(([name]) => name.toLowerCase() === input.value.trim().toLowerCase());
+    const finish = () => {
+      const match = exact();
+      if (match) apply(match[0]);
+      else if (id === 'qbB' && !input.value.trim()) apply('');
+    };
+    suggest('');
+    input.addEventListener('focus', () => { input.select(); suggest(''); });
+    input.addEventListener('input', () => {
+      suggest(input.value);
+      const match = exact();
+      if (match) apply(match[0]);
+    });
+    input.addEventListener('change', finish);
+    input.addEventListener('blur', () => { finish(); input.value = qbName(S[id]); });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') input.value = qbName(S[id]);
+      if (event.key !== 'Enter') return;
+      const matches = matching(input.value);
+      const choice = exact() || (input.value.trim() && matches.length === 1 ? matches[0] : null);
+      if (choice) apply(choice[0]);
+      else finish();
+    });
+  }
+
   function setup() {
     for (const row of ROWS) {
       if (!playersByName.has(row.qb)) playersByName.set(row.qb, { id: row.qb_id, teams: new Set() });
@@ -883,9 +980,14 @@
       if (e.target.open && S.tab === 'tab-log') render();
     });
     const counts = d3.rollups(ROWS, (v) => v.length, (r) => r.qb).sort((a, b) => b[1] - a[1] || d3.ascending(a[0], b[0]));
-    const opts = counts.map(([qb, n]) => new Option(`${qb} (${n})`, qb));
-    $('#qbA').replaceChildren(new Option('All QBs (field)', FIELD), ...opts.map((o) => o.cloneNode(true)));
-    $('#qbB').replaceChildren(new Option('None', ''), new Option('All QBs (field)', FIELD), ...opts.map((o) => o.cloneNode(true)));
+    if (REGULAR) {
+      setupQbSearch('qbA', counts);
+      setupQbSearch('qbB', counts);
+    } else {
+      const opts = counts.map(([qb, n]) => new Option(`${qb} (${n})`, qb));
+      $('#qbA').replaceChildren(new Option(FIELD_LABEL, FIELD), ...opts.map((o) => o.cloneNode(true)));
+      $('#qbB').replaceChildren(new Option('None', ''), new Option(FIELD_LABEL, FIELD), ...opts.map((o) => o.cloneNode(true)));
+    }
     const years = d3.range(SEASONS[0], SEASONS[1] + 1);
     for (const id of ['from', 'to']) $(`#${id}`).replaceChildren(...years.map((y) => new Option(String(y), String(y))));
     $$('.js-min').forEach((el) => el.replaceChildren(...[1, 2, 3, 5, 8, 10, 15].map((n) => new Option(String(n), String(n)))));
@@ -894,7 +996,16 @@
       grp('Unadjusted', [['Net points (raw)', 'net'], ['QB total EPA (raw)', 'epa']]),
       grp('Era-adjusted', [['Net points (era-adjusted)', 'net_era'], ['QB total EPA (era-adjusted)', 'epa_era']]));
 
-    for (const id of ['qbA', 'qbB', 'round', 'result', 'metric', 'mode', 'proj', 'opp']) $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
+    if (REGULAR) {
+      const weeks = [...new Set(ROWS.map((r) => r.week))].sort(d3.ascending);
+      $('#week').replaceChildren(new Option('All weeks', ''), ...weeks.map((week) => new Option(String(week), String(week))));
+      for (const [control, step] of [['#log-previous', -1], ['#log-next', 1]]) {
+        $(control).addEventListener('click', () => { logPage += step; renderLog(P()); });
+      }
+    }
+    const filters = ['round', 'week', 'result', 'metric', 'mode', 'proj', 'opp'];
+    if (!REGULAR) filters.push('qbA', 'qbB');
+    for (const id of filters) $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
     $('#title-metric').addEventListener('change', (e) => {
       S.metric = e.target.value + (S.metric.endsWith('_era') ? '_era' : '');
       render();
@@ -936,7 +1047,7 @@
     $$('.js-min').forEach((el) => el.addEventListener('change', () => { S[S.period === 'all' ? 'min' : 'seasonMin'] = +el.value; render(); }));
     $$('#analysis-tabs [role="tab"]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
     $$('.pq-tabs').forEach((list) => list.addEventListener('keydown', (e) => {
-      const tabs = [...list.querySelectorAll('[role="tab"]')];
+      const tabs = [...list.querySelectorAll('[role="tab"]:not([hidden])')];
       const current = tabs.indexOf(e.target);
       if (current < 0) return;
       const next = {
@@ -956,17 +1067,38 @@
 
   async function boot() {
     try {
-      const res = await fetch('data/playoff_qb_games.json', { cache: 'no-cache' });
+      const dataFile = REGULAR ? 'regular_season_qb_games' : 'playoff_qb_games';
+      const label = REGULAR ? 'regular-season' : 'playoff';
+      if (REGULAR) {
+        document.title = 'NFL Regular-Season QB Performance';
+        $$('[data-regular-text]').forEach((el) => { el.textContent = el.dataset.regularText; });
+        $('#dataset-playoffs').removeAttribute('aria-current');
+        $('#dataset-regular').setAttribute('aria-current', 'page');
+        $('#nav-titles').hidden = true;
+        $('#boxscores').hidden = true;
+        $('#result').add(new Option('Ties only', 'T'));
+      }
+      const res = await fetch(`data/${dataFile}.json`, { cache: 'no-cache' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = await res.json();
-      ROWS = payload.rows;
+      ROWS = REGULAR ? payload.rows.map((values) => {
+        const row = Object.fromEntries(payload.fields.map((key, i) => [key, values[i]]));
+        return { ...row, round_num: row.week };
+      }) : payload.rows;
       SEASONS = payload.seasons || d3.extent(ROWS, (r) => r.season);
       readHash();
-      if (!ROWS.some((r) => r.qb === S.qbA)) S.qbA = FIELD;
+      if (S.qbA !== FIELD && !ROWS.some((r) => r.qb === S.qbA)) {
+        S.qbA = ROWS.find((r) => r.qb === 'P.Manning')?.qb ?? FIELD;
+      }
       if (S.qbB && S.qbB !== FIELD && !ROWS.some((r) => r.qb === S.qbB)) S.qbB = '';
       setup();
       render();
-      $('#footer').textContent = `${ROWS.length} playoff QB-games, ${SEASONS[0]}–${SEASONS[1]} seasons. Data: nflverse play-by-play.`;
+      $('#footer').textContent = `${ROWS.length.toLocaleString('en-US')} ${label} QB-games, ${SEASONS[0]}–${SEASONS[1]} seasons. Data: nflverse play-by-play.`;
+      if (REGULAR && payload.provisional_seasons?.length) {
+        const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
+          .format(new Date(`${payload.provisional_through}T00:00:00Z`));
+        $('#footer').textContent += ` ${payload.provisional_seasons.join(', ')} results through ${date}. Stats and era adjustments are provisional until the annual refresh.`;
+      }
     } catch (err) {
       $('#footer').textContent = `Couldn't load the data (${err.message}). If you opened index.html straight from disk, serve the folder instead: python -m http.server -d site`;
     }

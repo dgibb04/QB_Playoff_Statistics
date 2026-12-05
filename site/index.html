@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NFL Playoff QB Performance</title>
-<meta name="description" content="NFL playoff quarterback performances bucketed by net points and EPA, with win rates, field comparisons and expected wins. 1999 to present, built from nflverse play-by-play.">
-<link rel="stylesheet" href="style.css?v=9">
+<meta name="description" content="NFL regular-season and playoff quarterback performances bucketed by net points and EPA, with win rates, field comparisons and expected wins. 1999 to present, built from nflverse play-by-play.">
+<link rel="stylesheet" href="style.css?v=11">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
-<script src="app.js?v=15" defer></script>
+<script src="app.js?v=18" defer></script>
 </head>
 <body>
 <main class="pq">
   <header id="top">
-    <h1>NFL playoff QB performance</h1>
-    <p class="pq-sub">Compare playoff performances game by game, from scoring tiers to expected championships.</p>
+    <h1 data-regular-text="NFL regular-season QB performance">NFL playoff QB performance</h1>
+    <p class="pq-sub" data-regular-text="Compare regular-season performances game by game, from scoring tiers to expected wins.">Compare playoff performances game by game, from scoring tiers to expected championships.</p>
+    <nav class="pq-datasets" aria-label="Season type">
+      <a id="dataset-playoffs" href="?" aria-current="page">Playoffs</a>
+      <a id="dataset-regular" href="?season=regular">Regular season</a>
+    </nav>
   </header>
 
   <nav class="pq-tabs pq-workspaces" id="workspace-tabs" role="tablist" aria-label="Quarterback views">
@@ -58,9 +62,10 @@
           <option value="4">Super Bowl only</option>
         </select>
       </label>
+      <label id="week-filter" hidden>Regular-season week <select id="week"></select></label>
       <label id="result-filter">Game result
         <select id="result">
-          <option value="">Wins and losses</option>
+          <option value="" data-regular-text="All results">Wins and losses</option>
           <option value="W">Wins only</option>
           <option value="L">Losses only</option>
         </select>
@@ -79,10 +84,10 @@
     <section id="qb-profiles" aria-label="Quarterback bio" hidden></section>
 
     <div id="tab-buckets" class="pq-tab" role="tabpanel" aria-labelledby="nav-buckets" tabindex="0">
-      <p id="field-headline" class="pq-lead">Across every playoff start <span id="yearphrase">—</span><span id="roundphrase"></span>, QBs whose games reached <b id="toplabel">—</b> won <b id="topwin">—</b> of the time; at <b id="botlabel">—</b> they won <b id="botwin">—</b>.</p>
+      <p id="field-headline" class="pq-lead">Across every <span data-regular-text="regular-season QB game">playoff start</span> <span id="yearphrase">—</span><span id="roundphrase"></span>, QBs whose games reached <b id="toplabel">—</b> won <b id="topwin">—</b> of the time; at <b id="botlabel">—</b> they won <b id="botwin">—</b>.</p>
       <section id="head-to-head">
         <h2>Games by performance tier</h2>
-        <p class="pq-note"><span id="metricnote"></span> <span id="resultnote"></span> ↑ includes this bucket and better games. ↓ includes this bucket and worse games. <span id="field-bucket-note">Field columns show the playoff-wide benchmark under the selected filters.</span></p>
+        <p class="pq-note"><span id="metricnote"></span> <span id="resultnote"></span> ↑ includes this bucket and better games. ↓ includes this bucket and worse games. <span id="field-bucket-note" data-regular-text="Field columns show the regular-season benchmark under the selected filters.">Field columns show the playoff-wide benchmark under the selected filters.</span></p>
         <div class="pq-stack">
           <div class="pq-card" data-side="A">
             <h3 class="js-name">—</h3>
@@ -107,9 +112,9 @@
 
       <details id="season-breakdown">
         <summary>Season by season</summary>
-        <p class="pq-note">Playoff stats by year for the selected games. Box-score counts are totals. Passing rates use each year’s combined attempts and sacks.</p>
+        <p class="pq-note" data-regular-text="Regular-season game counts, records, and average performance by year.">Playoff stats by year for the selected games. Box-score counts are totals. Passing rates use each year’s combined attempts and sacks.</p>
         <p class="pq-note" id="season-box-status" role="status"></p>
-        <div class="pq-scroll"><table id="season-table" aria-label="Playoff season stats"></table></div>
+        <div class="pq-scroll"><table id="season-table" aria-label="Stats by season"></table></div>
         <section id="season-baselines" hidden>
           <h3>Regular-season baseline</h3>
           <p class="pq-note">The simulation uses era- and opponent-adjusted team performance in regular-season games where the QB took at least half the dropbacks. The weight shows how much of that average the model keeps before pulling it toward the league average. With zero qualifying games it uses the league average. Round and result filters apply to the playoff stats above.</p>
@@ -120,7 +125,7 @@
 
       <section id="league">
         <h2>What each tier is worth: win rate by bucket, all QBs</h2>
-        <p class="pq-note">Win rates use both wins and losses for the selected seasons and rounds.</p>
+        <p class="pq-note" data-regular-text="Win rates divide wins by all games in the selected seasons, including ties.">Win rates use both wins and losses for the selected seasons and rounds.</p>
         <div class="pq-chart" id="leaguechart"></div>
       </section>
 
@@ -135,8 +140,8 @@
       </section>
 
       <section id="splits">
-        <h2>Wins vs losses: how each QB actually played</h2>
-        <p class="pq-note">Each selected QB's games split by result, for the selected rounds and seasons. Top and bottom tier use the bucketing metric chosen above.</p>
+        <h2 data-regular-text="Performance by result">Wins vs losses: how each QB actually played</h2>
+        <p class="pq-note" data-regular-text="Each selected QB’s games split by result. Top and bottom tier use the bucketing metric chosen above.">Each selected QB's games split by result, for the selected rounds and seasons. Top and bottom tier use the bucketing metric chosen above.</p>
         <div class="pq-scroll"><table id="splitstable"></table></div>
       </section>
 
@@ -145,8 +150,13 @@
     <div id="tab-log" class="pq-tab" role="tabpanel" aria-labelledby="nav-log" tabindex="0" hidden>
       <section id="gamelog">
         <h2>Game log by performance metric</h2>
-        <p class="pq-note">Playoff games matching the selected quarterbacks, seasons, rounds, and results. Click a column to sort. Season keeps rounds in sequence within each year. Round groups the same round across years. Both performance metrics and their era-adjusted values are shown. Net points subtracts seven from offensive points for each pick-six or QB fumble returned for a touchdown.</p>
+        <p class="pq-note" data-regular-text="Click a column to sort. Season keeps weeks in sequence within each year. Week groups the same week across years. Net points subtracts seven from offensive points for each pick-six or QB fumble returned for a touchdown.">Playoff games matching the selected quarterbacks, seasons, rounds, and results. Click a column to sort. Season keeps rounds in sequence within each year. Round groups the same round across years. Both performance metrics and their era-adjusted values are shown. Net points subtracts seven from offensive points for each pick-six or QB fumble returned for a touchdown.</p>
         <div class="pq-scroll"><table id="log"></table></div>
+        <div id="log-pages" class="pq-controls pq-log-pages" hidden>
+          <button type="button" id="log-previous">Previous</button>
+          <span id="log-range" role="status"></span>
+          <button type="button" id="log-next">Next</button>
+        </div>
       </section>
 
       <details id="boxscores">
@@ -162,7 +172,7 @@
 
     <div id="tab-xwins" class="pq-tab" role="tabpanel" aria-labelledby="nav-xwins" tabindex="0" hidden>
       <section id="xwins">
-        <h2>Expected wins: separating the QB from his defense, special teams and luck</h2>
+        <h2 data-regular-text="Expected wins by performance bucket">Expected wins: separating the QB from his defense, special teams and luck</h2>
         <p class="pq-note">Expected wins applies the field win rate for each performance bucket to the QB’s games in that bucket. The Glossary explains how to interpret the gap between actual and expected wins.</p>
         <div class="pq-stack">
           <div class="pq-card" data-xside="A">
@@ -281,7 +291,7 @@
         <dt>Bucket and tier</dt>
         <dd>A bucket is a range of game scores under the selected metric. The top tier is 26+ net points or +10 QB EPA and above. The bottom tier is 15 or fewer net points or QB EPA below zero.</dd>
         <dt>Field win percentage</dt>
-        <dd>The win rate for all playoff QB games in the same bucket under the selected season and round filters.</dd>
+        <dd data-regular-text="The win rate for all regular-season QB games in the same bucket under the selected filters. Ties count as games and contribute zero wins.">The win rate for all playoff QB games in the same bucket under the selected season and round filters.</dd>
         <dt>Expected wins</dt>
         <dd>Multiply a QB’s game count in each bucket by the field’s win rate for that bucket, then add the results. Expected win percentage divides that total by games played.</dd>
         <dt>Wins over expected</dt>
@@ -309,7 +319,7 @@
       <h2>Data and interpretation</h2>
       <p>The dashboard uses nflverse play-by-play from the 1999 season onward. The player with the most dropbacks represents each team in a game. Net points and QB EPA still depend on the quarterback’s receivers, offensive line, and scheme. Both metrics capture the results of plays those people help create. Stronger supporting casts can make a QB’s individual play look better than it was, while weaker supporting casts can make it look worse.</p>
       <p>After each completed postseason, the refresh rebuilds the game logs and era baselines, refits the win models, and reruns the title simulations.</p>
-      <p><a href="https://github.com/nflverse/nflverse-data">nflverse data</a> · <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/simulation_spec.md">Simulation design</a> · <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/validation.md">Validation report</a></p>
+      <p><a href="https://github.com/nflverse/nflverse-data">nflverse data</a> · <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/simulation_spec.md">Simulation design</a> · <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/validation.md">Validation report</a> · <a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/qb_forecasts.md">QB forecasting backtests</a></p>
     </section>
   </div>
 

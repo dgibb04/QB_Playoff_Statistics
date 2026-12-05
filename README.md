@@ -4,6 +4,8 @@
 
 **Live dashboard:** https://dgibb04.github.io/QB_Playoff_Statistics/
 
+The dashboard has **Playoffs** and **Regular season** views. Both offer QB-by-QB bucket tables, raw and era-adjusted net points and QB EPA, consistency splits, game logs, and bucket-based expected wins.
+
 ## Why I built this
 
 Arguments about quarterbacks in the playoffs, Peyton Manning vs. Tom Brady above all, usually lean on averages: points per game, passer rating, EPA per play across a playoff career. In a single-elimination format that framing is flawed. A 40-point game in the Divisional round doesn't carry over to the Conference Championship; if the next week is a 13-point game, the season is over. Averaging the two produces a respectable number that describes neither game and hides the one that ended the run. The best game of all time followed by a stinker is still a playoff exit.
@@ -79,7 +81,9 @@ The bucket counts reproduce the original hand-built tables exactly, for example:
 
 ## The dashboard
 
-QB Profile shows NFL headshots and short bios from nflverse player data, matched by player ID. Playoff teams come from this project’s game log.
+Use **Regular season** at the top of the dashboard to select the regular-season game log. Type a QB's last name in the quarterback fields to search, including QBs with a single game. The regular-season view uses the same bucket edges and field calculations, with a week filter and explicit ties. Its win percentages divide wins by all games, so ties contribute zero wins. The regular-season game log is paginated. Expected titles and standard passing and rushing box scores are available in the playoff view.
+
+QB Profile shows NFL headshots and short bios from nflverse player data, matched by player ID. Each refresh looks up bios for QBs in both game logs. The profile uses initials when a headshot is unavailable and lists teams from the selected season type.
 
 The URL captures the selected view, quarterbacks, and filters. Open QB profile, QB comparison, Single season, Multi-season, or All QBs from the top navigation. The season tabs let you choose one QB, two QBs, or the whole field. Each view shows the controls it uses. League charts and leaderboards appear in the all-QB scope. Player views show the selected QB or comparison, with bios only on QB Profile.
 
@@ -114,6 +118,8 @@ The top-level **Glossary** tab explains the stats, era adjustments, win model, a
 
 ```
 scripts/build_playoff_qb_logs.py   builds the data from nflverse (Python)
+scripts/build_regular_season_dashboard.py  packs regular-season rows from data/team_games.csv for the dashboard
+scripts/run_qb_forecasts.py        backtests regular-season averages and bucket shares against future wins
 scripts/nflverse_cache.py          downloads nflverse files once into data/cache/ (gitignored)
 scripts/sim/                       expected-titles simulation modules (data, seeds, ratings, validation)
 scripts/run_simulation.py          simulation entry point; writes docs/validation.md
@@ -136,6 +142,7 @@ docs/validation.md                 generated validation report
 site/                              the static dashboard deployed to GitHub Pages
   index.html, style.css, app.js
   data/playoff_qb_games.json       same rows the dashboard reads
+  data/regular_season_qb_games.json  compact regular-season rows, loaded when that view opens
 tests/smoke.js                     headless check of the dashboard (Node + jsdom)
 .github/workflows/pages.yml        test + deploy on push; yearly data refresh
 ```
@@ -148,12 +155,16 @@ tests/smoke.js                     headless check of the dashboard (Node + jsdom
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/build_playoff_qb_logs.py            # defaults to 1999 → latest completed season
+python scripts/build_regular_season_dashboard.py  # use the checked-in team games to build without downloads
 python scripts/build_qb_profiles.py                # refresh profile metadata from nflverse
 python scripts/build_qb_boxscores.py               # match nflverse box scores to playoff QB-games
 
 # expected-titles simulation (~1 minute): writes docs/validation.md, data/winprob_*, data/projections.csv,
 # data/simulation_*.csv and site/data/simulation_{bracket,pool}.json; exits non-zero only on a hard failure
 python scripts/run_simulation.py
+
+# Compare averages and bucket shares on held-out seasons using the checked-in game logs
+python scripts/run_qb_forecasts.py
 
 # view the dashboard (it fetches its JSON, so it needs a local server)
 python -m http.server -d site 8000                  # then open http://localhost:8000
@@ -164,7 +175,9 @@ cd tests && npm install && npm test
 
 ## Deployment and data refresh
 
-`.github/workflows/pages.yml` runs on every push to `main`: it smoke-tests the site and deploys `site/` to GitHub Pages. On a yearly schedule (Feb 25 and Mar 10) it also rebuilds the data from nflverse, commits any changes, and redeploys. You can trigger a refresh by hand from the Actions tab (*Run workflow*). The script picks up the newest season automatically once its Super Bowl is final.
+`.github/workflows/pages.yml` smoke-tests and deploys `site/` on pushes to `main`. The Thursday refresh runs at 15:17 UTC, after nflverse's midweek corrections. It rebuilds the games from seasons newer than the archive using completed regular-season scores and fresh play-by-play, updates QB bios, and redeploys when those files change. The weekly build reuses the archived seasons and their era reference. The dashboard marks the newer seasons as provisional while their league averages and stats can still change.
+
+The full refresh on February 25 and March 10 moves newly completed seasons into the archive once the Super Bowl is final and rebuilds the playoff data and models. In GitHub Actions, select **Run workflow** with **Refresh the regular-season dashboard and QB bios only** for a manual Thursday-style update. With the regular-season-only option off, **Rebuild the data from nflverse before deploying** runs the full refresh.
 
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 
@@ -188,6 +201,12 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 ---
 
 ## Future work
+
+### Regular-season forecasting backtests
+
+The [forecast report](docs/qb_forecasts.md) compares mean performance, complete bucket distributions, and the share of low- or high-tier games for net points, QB total EPA, and QB EPA per play. It tests same-season playoff matchups and following-year regular-season matchups, always training on earlier seasons. Use `--predictions` with an output CSV path to inspect individual held-out predictions.
+
+In the initial backtest, prior-season averages improved next-year win forecasts over venue alone. Adding the share of low-tier games produced no clear improvement over the average on either target. In the smaller playoff backtest, venue and seed difference had the lowest Brier score. The results apply to games where both eventual primary QBs had enough regular-season history to build a profile.
 
 ### Expected titles simulation (built; on the dashboard's Expected titles tab)
 How many titles each QB "should" have won given how he played, separating his play from his **defense, special teams and luck** (not from his receivers, line or scheme). Design and every decision: [`docs/simulation_spec.md`](docs/simulation_spec.md); checks and numbers: [`docs/validation.md`](docs/validation.md). In short:

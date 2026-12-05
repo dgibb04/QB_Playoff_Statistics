@@ -9,10 +9,16 @@ on:
         description: "Rebuild the data from nflverse before deploying"
         type: boolean
         default: true
+      regular_season_only:
+        description: "Refresh the regular-season dashboard and QB bios only"
+        type: boolean
+        default: false
   schedule:
     # Yearly refresh after the Super Bowl (late Feb / early Mar), 12:00 UTC.
     - cron: "0 12 25 2 *"
     - cron: "0 12 10 3 *"
+    # Thursdays after nflverse's midweek stat corrections.
+    - cron: "17 15 * * 4"
 
 permissions:
   contents: write   # commit refreshed data back to main
@@ -26,24 +32,38 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      REGULAR_ONLY: ${{ github.event.schedule == '17 15 * * 4' || (github.event_name == 'workflow_dispatch' && inputs.regular_season_only) }}
+      REFRESH_DATA: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.refresh_data || inputs.regular_season_only)) }}
+    outputs:
+      publish: ${{ env.REGULAR_ONLY != 'true' || steps.commit.outputs.changed == 'true' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Python
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+        if: env.REFRESH_DATA == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Rebuild data from nflverse
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+        if: env.REFRESH_DATA == 'true' && env.REGULAR_ONLY != 'true'
         run: |
           pip install -r requirements.txt
           python scripts/build_playoff_qb_logs.py
-          python scripts/build_qb_profiles.py
           python scripts/build_qb_boxscores.py
           python scripts/run_simulation.py   # fails only on hard errors; writes docs/validation.md
+          python scripts/run_qb_forecasts.py
+          python scripts/build_regular_season_dashboard.py --include-current
+          python scripts/build_qb_profiles.py
+
+      - name: Refresh regular-season dashboard from nflverse
+        if: env.REGULAR_ONLY == 'true'
+        run: |
+          pip install -r requirements.txt
+          python scripts/build_regular_season_dashboard.py --include-current
+          python scripts/build_qb_profiles.py
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -59,25 +79,31 @@ jobs:
           npm test
 
       - name: Commit refreshed data
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+        id: commit
+        if: env.REFRESH_DATA == 'true'
         run: |
-          if git diff --quiet -- data site/data docs; then
+          git add data site/data docs/validation.md docs/qb_forecasts.md
+          if git diff --cached --quiet; then
             echo "Data unchanged."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data site/data docs/validation.md
-            git commit -m "Refresh playoff QB data from nflverse"
+            git commit -m "Refresh QB data from nflverse"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/configure-pages@v5
+        if: env.REGULAR_ONLY != 'true' || steps.commit.outputs.changed == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: env.REGULAR_ONLY != 'true' || steps.commit.outputs.changed == 'true'
         with:
           path: site
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
