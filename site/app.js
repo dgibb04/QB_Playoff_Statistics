@@ -25,9 +25,10 @@
   const isEpa = (m) => m === 'epa' || m === 'epa_era';
   const list = (m) => (isEpa(m) ? EPA : NET);
   const val = (r, m) => ({ net: r.net_points, net_era: r.net_points_era, epa: r.qb_epa, epa_era: r.qb_epa_era })[m];
-  const bucket = (m, r) => { const v = val(r, m); return list(m).find((b) => v >= b.min).k; };
+  const bucketIndex = (m, r) => { const v = val(r, m); return list(m).findIndex((b) => v >= b.min); };
+  const bucket = (m, r) => list(m)[bucketIndex(m, r)].k;
   // top tier = three highest buckets (26+ net / +10 EPA), bottom tier = three lowest (15 or fewer / below 0)
-  const tier = (m, r) => { const i = list(m).findIndex((b) => b.k === bucket(m, r)); return i <= 2 ? 'top' : i >= 5 ? 'bottom' : 'mid'; };
+  const tier = (m, r) => { const i = bucketIndex(m, r); return i <= 2 ? 'top' : i >= 5 ? 'bottom' : 'mid'; };
   const isQb = (r, qb) => qb === FIELD || r.qb === qb;
   const qbName = (qb) => (qb === FIELD ? FIELD_LABEL : qb);
   const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : null);
@@ -52,18 +53,28 @@
     return String(round).endsWith('+') ? r.round_num >= n : r.round_num === n;
   };
 
+  const TRAIT_RULES = {
+    above: { label: 'Above', matches: (value, cutoff) => value > cutoff },
+    atLeast: { label: 'At least', matches: (value, cutoff) => value >= cutoff },
+    below: { label: 'Below', matches: (value, cutoff) => value < cutoff },
+    atMost: { label: 'At most', matches: (value, cutoff) => value <= cutoff },
+  };
+  const cutoffKey = (metric) => isEpa(metric) ? 'epaCutoff' : 'netCutoff';
+  const validCutoff = (value) => value.trim() && Number.isFinite(Number(value)) ? String(Number(value)) : '';
+  const validMinimum = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : 5;
+
   // ---------- state (kept in the URL hash so views can be shared) ----------
   let ROWS = [];
   let SEASONS = [1999, 1999];
   const S = { qbs: null, period: null, qbA: 'P.Manning', qbB: 'T.Brady', round: '', week: '', from: null, to: null, result: '', metric: 'net', min: 5, seasonMin: 1, tab: 'tab-buckets',
-    mode: 'A', proj: 'playoff_self', opp: 'bracket' };
+    mode: 'A', proj: 'playoff_self', opp: 'bracket', traitMode: 'buckets', traitRule: 'above', netCutoff: '', epaCutoff: '', traitMin: 5 };
   const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: { key: 'season', dir: -1 }, box: { key: 'season', dir: -1 }, seasons: { key: 'season', dir: -1 },
-    tboard: { key: 'adj', dir: -1 } };
+    tboard: { key: 'adj', dir: -1 }, traitCutoff: { key: 'share', dir: -1 }, traitBuckets: { key: 'share', dir: -1 } };
   const MODES = ['A', 'B'];
   const PROJS = ['playoff_self', 'season_form', 'own_games'];
   const OPPS = ['bracket', 'pool'];
   const INFO_TABS = ['tab-glossary', 'tab-future-work'];
-  const TABS = ['tab-buckets', 'tab-rankings', 'tab-log', 'tab-xwins', 'tab-titles', ...INFO_TABS];
+  const TABS = ['tab-buckets', 'tab-rankings', 'tab-traits', 'tab-log', 'tab-xwins', 'tab-titles', ...INFO_TABS];
   const LOG_PAGE_SIZE = 100;
   let logPage = 0;
   let logScope;
@@ -86,6 +97,12 @@
     if (!PROJS.includes(S.proj)) S.proj = 'playoff_self';
     if (!OPPS.includes(S.opp)) S.opp = 'bracket';
     if (!TABS.includes(S.tab)) S.tab = 'tab-buckets';
+    if (S.tab === 'tab-traits') S.qbs = 'all';
+    if (S.traitMode !== 'cutoff') S.traitMode = 'buckets';
+    if (!Object.hasOwn(TRAIT_RULES, S.traitRule)) S.traitRule = 'above';
+    S.netCutoff = validCutoff(S.netCutoff);
+    S.epaCutoff = validCutoff(S.epaCutoff);
+    S.traitMin = validMinimum(S.traitMin);
     if (REGULAR) {
       S.round = '';
       if (!ROWS.some((r) => r.week === Number(S.week))) S.week = '';
@@ -105,6 +122,7 @@
   const P = () => ({
     ...S,
     min: S.period === 'all' ? S.min : S.seasonMin,
+    cutoff: Number(S[cutoffKey(S.metric)] || (isEpa(S.metric) ? 5 : 25)),
     qbA: S.qbs === 'all' ? FIELD : S.qbA,
     qbB: S.qbs === 'compare' ? S.qbB : '',
     from: S.period === 'all' ? SEASONS[0] : S.period === 'single' ? S.from : Math.min(S.from, S.to),
@@ -227,7 +245,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const tone = (v, eps = 0.05) => (v > eps ? 'good' : v < -eps ? 'poor' : '');
   function table(el, head, rows, opts = {}) {
-    // head: [{label, cls, sort}], rows: [[{text, cls}...]] ; opts.sortKey / onSort for sortable headers
+    // head: [{label, cls, sort}], rows: [{cells: [{text, cls}]}]
     el.replaceChildren();
     const thead = el.createTHead(), hr = thead.insertRow();
     for (const h of head) {
@@ -235,6 +253,8 @@
       if (h.cls) th.className = h.cls;
       if (h.sort && opts.onSort) {
         const b = document.createElement('button'); b.textContent = h.label; b.type = 'button';
+        b.dataset.sort = h.sort;
+        if (opts.sort?.key === h.sort) th.setAttribute('aria-sort', opts.sort.dir < 0 ? 'descending' : 'ascending');
         b.addEventListener('click', () => opts.onSort(h.sort));
         th.append(b);
       } else th.textContent = h.label;
@@ -414,6 +434,54 @@
     ], rows.map((r) => ({ cells: [cell(r.qb, 'l'), cell(r.games), cell(r.wins), cell(r.losses), ...tieCell(r), cell(fmtPct(r.top_pct)), cell(r.top_rec),
       cell(fmtPct(r.bottom_pct)), cell(r.bottom_rec), cell(fmtNum(r.avg_net)), cell(fmtSigned(r.avg_epa))] })),
     { onSort: (k) => toggleSort('leader', k, k === 'qb'), empty: 'No QB has that many games with these filters. Lower the minimum.' });
+  }
+
+  function shareCell(matches, games) {
+    const node = document.createElement('span');
+    const share = 100 * matches / games;
+    node.className = 'pq-share';
+    node.style.setProperty('--share', `${share}%`);
+    node.textContent = fmtPct(share);
+    return { node, title: `${matches} of ${games} games` };
+  }
+
+  function renderTraits(p) {
+    const cutoffOnly = p.traitMode === 'cutoff';
+    const rule = TRAIT_RULES[p.traitRule];
+    const bands = list(p.metric);
+    const sortName = cutoffOnly ? 'traitCutoff' : 'traitBuckets';
+    const selectedGames = ROWS.filter((r) => inScope(r, p) && inResult(r, p.result));
+    const leaderboard = [];
+    for (const games of d3.group(selectedGames, (r) => r.qb_id).values()) {
+      if (games.length < p.traitMin) continue;
+      const matches = games.filter((r) => rule.matches(val(r, p.metric), p.cutoff)).length;
+      const row = { qb: games[0].qb, games: games.length, matches, share: matches / games.length };
+      if (!cutoffOnly) {
+        row.buckets = Array(bands.length).fill(0);
+        for (const r of games) row.buckets[bucketIndex(p.metric, r)] += 1;
+        row.buckets.forEach((count, i) => { row[`bucket${i}`] = count / row.games; });
+      }
+      leaderboard.push(row);
+    }
+
+    const cutoffLabel = `% ${rule.label.toLowerCase()} ${p.cutoff}`;
+    const headers = [{ label: 'QB', cls: 'l', sort: 'qb' }, { label: 'Games', sort: 'games' }, { label: cutoffLabel, sort: 'share' }];
+    headers.push(...(cutoffOnly ? [{ label: 'Matching games', sort: 'matches' }]
+      : bands.map((b, index) => ({ label: b.k, sort: `bucket${index}` }))));
+    const rows = sortRows(leaderboard, sorts[sortName]).map((r) => ({
+      cells: [cell(r.qb, 'l'), cell(r.games), shareCell(r.matches, r.games),
+        ...(cutoffOnly ? [cell(r.matches)] : r.buckets.map((count) => shareCell(count, r.games)))],
+    }));
+    const output = $('#trait-table');
+    output.setAttribute('aria-label', `Quarterback performance shares for ${METRIC_LABEL[p.metric]}`);
+    table(output, headers, rows, {
+      sort: sorts[sortName],
+      onSort: (key) => {
+        toggleSort(sortName, key, key === 'qb');
+        $(`button[data-sort="${key}"]`, output).focus();
+      },
+      empty: 'No QB meets the minimum games for these filters.',
+    });
   }
 
   function renderSplits(p) {
@@ -642,9 +710,11 @@
     });
   }
 
-  function syncControls() {
+  function syncControls(p) {
     for (const id of ['qbA', 'qbB']) $(`#${id}`).value = REGULAR ? qbName(S[id]) : S[id];
-    for (const id of ['round', 'week', 'result', 'metric', 'mode', 'proj', 'opp']) $(`#${id}`).value = S[id] ?? '';
+    for (const id of ['round', 'week', 'result', 'metric', 'mode', 'proj', 'opp', 'traitMode', 'traitRule']) $(`#${id}`).value = S[id] ?? '';
+    $('#traitMin').value = S.traitMin;
+    $('#trait-cutoff').value = p.cutoff;
     $('#from').value = String(S.from); $('#to').value = String(S.to);
     $$('.js-min').forEach((el) => { el.value = String(S.period === 'all' ? S.min : S.seasonMin); });
     const titles = S.tab === 'tab-titles';
@@ -655,7 +725,7 @@
     const panel = $('#workspace-panel');
     panel.hidden = infoView;
     panel.setAttribute('aria-labelledby', `view-${workspace}`);
-    $('#qbs-filter').hidden = S.period === 'all';
+    $('#qbs-filter').hidden = S.period === 'all' || S.tab === 'tab-traits';
     syncTabs($$('#workspace-tabs [role="tab"]'), 'view', infoView ? S.tab.slice('tab-'.length) : workspace);
     $('#qbA-filter').hidden = S.qbs === 'all';
     $('#qbB-filter').hidden = S.qbs !== 'compare';
@@ -752,7 +822,7 @@
 
   function render() {
     const p = P();
-    syncControls();
+    syncControls(p);
     renderProfiles(p);
     if (S.tab === 'tab-buckets') {
       renderHeadline(p);
@@ -763,6 +833,7 @@
       if (p.qbs === 'all') renderLeader(p);
       else renderSplits(p);
     }
+    else if (S.tab === 'tab-traits') renderTraits(p);
     else if (S.tab === 'tab-log') renderLog(p);
     else if (S.tab === 'tab-xwins') renderX(p);
     else if (S.tab === 'tab-titles') renderTitles(p);
@@ -995,6 +1066,9 @@
     $('#metric').replaceChildren(
       grp('Unadjusted', [['Net points (raw)', 'net'], ['QB total EPA (raw)', 'epa']]),
       grp('Era-adjusted', [['Net points (era-adjusted)', 'net_era'], ['QB total EPA (era-adjusted)', 'epa_era']]));
+    $('#traitRule').replaceChildren(...Object.entries(TRAIT_RULES).map(([key, { label }]) => new Option(label, key)));
+    $('#traitMin').addEventListener('change', (e) => { S.traitMin = validMinimum(e.target.value); render(); });
+    $('#trait-cutoff').addEventListener('change', (e) => { S[cutoffKey(S.metric)] = validCutoff(e.target.value); render(); });
 
     if (REGULAR) {
       const weeks = [...new Set(ROWS.map((r) => r.week))].sort(d3.ascending);
@@ -1003,7 +1077,7 @@
         $(control).addEventListener('click', () => { logPage += step; renderLog(P()); });
       }
     }
-    const filters = ['round', 'week', 'result', 'metric', 'mode', 'proj', 'opp'];
+    const filters = ['round', 'week', 'result', 'metric', 'mode', 'proj', 'opp', 'traitMode', 'traitRule'];
     if (!REGULAR) filters.push('qbA', 'qbB');
     for (const id of filters) $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
     $('#title-metric').addEventListener('change', (e) => {
@@ -1025,7 +1099,8 @@
         render();
         return;
       }
-      S.tab = view === 'all' || (view === 'single' && S.qbs === 'all') ? 'tab-rankings' : 'tab-buckets';
+      const keepTraits = S.tab === 'tab-traits' && ['single', 'range', 'all'].includes(view);
+      if (!keepTraits) S.tab = view === 'all' || (view === 'single' && S.qbs === 'all') ? 'tab-rankings' : 'tab-buckets';
       if (view === 'single') {
         if (S.period === 'all' && S.from === SEASONS[0]) S.from = SEASONS[1];
         S.period = 'single';
@@ -1045,7 +1120,11 @@
       render();
     });
     $$('.js-min').forEach((el) => el.addEventListener('change', () => { S[S.period === 'all' ? 'min' : 'seasonMin'] = +el.value; render(); }));
-    $$('#analysis-tabs [role="tab"]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
+    $$('#analysis-tabs [role="tab"]').forEach((b) => b.addEventListener('click', () => {
+      S.tab = b.dataset.tab;
+      if (S.tab === 'tab-traits') S.qbs = 'all';
+      render();
+    }));
     $$('.pq-tabs').forEach((list) => list.addEventListener('keydown', (e) => {
       const tabs = [...list.querySelectorAll('[role="tab"]:not([hidden])')];
       const current = tabs.indexOf(e.target);

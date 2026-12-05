@@ -133,6 +133,48 @@ async function checkRegularSeason(expect) {
   expect('regular game log advances to the next page', find('#log-range').textContent.startsWith('101–200'), true);
   select('result', 'T');
   expect('changing the filter resets pagination', find('#log tbody').rows.length, rows.filter((r) => r.result === 'T').length);
+
+  select('result', '');
+  select('metric', 'net');
+  find('#nav-traits').click();
+  find('#view-range').click();
+  select('from', '2010');
+  select('to', '2015');
+  select('traitMin', '20');
+  expect('trait rankings remain active when switching to a multi-season range', find('#tab-traits').hidden, false);
+  expect('trait table shows cutoff plus eight sortable bucket shares', find('#trait-table thead tr').cells.length, 11);
+  const traitRows = () => [...find('#trait-table tbody').rows];
+  const bradyTraits = () => traitRows().find((tr) => tr.cells[0].textContent === 'T.Brady').cells;
+  const bradyGames = rows.filter((r) => r.qb === 'T.Brady' && r.season >= 2010 && r.season <= 2015);
+  const traitCount = (matches) => `${matches} of ${bradyGames.length} games`;
+  expect('cutoff ranks by exact share in the selected years',
+    [bradyTraits()[1].textContent, bradyTraits()[2].title],
+    [String(bradyGames.length), traitCount(bradyGames.filter((r) => r.net_points > 25).length)]);
+  expect('individual bucket cells count games in their band',
+    [bradyTraits()[3].title, bradyTraits()[4].title],
+    [traitCount(bradyGames.filter((r) => r.net_points >= 36).length),
+      traitCount(bradyGames.filter((r) => r.net_points >= 31 && r.net_points < 36).length)]);
+  const scopedCounts = window.d3.rollup(rows.filter((r) => r.season >= 2010 && r.season <= 2015), (games) => games.length, (r) => r.qb);
+  expect('minimum applies to in-range games', traitRows().map((tr) => tr.cells[0].textContent).sort(),
+    [...scopedCounts].filter(([, n]) => n >= 20).map(([qb]) => qb).sort());
+  find('#trait-table button[data-sort="bucket0"]').click();
+  expect('a bucket share column sorts in descending order',
+    traitRows().map((tr) => parseFloat(tr.cells[3].textContent)),
+    traitRows().map((tr) => parseFloat(tr.cells[3].textContent)).sort((a, b) => b - a));
+  expect('the active bucket sort is marked', find('#trait-table button[data-sort="bucket0"]').parentElement.getAttribute('aria-sort'), 'descending');
+  select('traitMode', 'cutoff');
+  select('traitRule', 'atLeast');
+  expect('inclusive custom cutoff includes games exactly at 25', bradyTraits()[3].textContent,
+    String(bradyGames.filter((r) => r.net_points >= 25).length));
+  select('traitRule', 'above');
+  select('metric', 'epa_era');
+  expect('EPA defaults to a cutoff of 5', find('#trait-cutoff').value, '5');
+  expect('custom cutoff uses era-adjusted EPA when selected', bradyTraits()[3].textContent,
+    String(bradyGames.filter((r) => r.qb_epa_era > 5).length));
+  select('trait-cutoff', '-5.5');
+  select('traitRule', 'below');
+  expect('cutoff supports negative, fractional EPA', bradyTraits()[3].textContent,
+    String(bradyGames.filter((r) => r.qb_epa_era < -5.5).length));
   expect('regular-season views request only the regular-season data', requested, [dataFile]);
   find('#view-one').click();
   select('qbA', 'B.DiNucci');
@@ -392,6 +434,16 @@ async function checkRegularSeason(expect) {
   expect('returning to comparison keeps bios hidden', window.getComputedStyle($('#qb-profiles')).display, 'none');
   expect('analysis navigation precedes filters and bios',
     [...$('#workspace-panel').children].slice(0, 3).map((el) => el.id), ['analysis-tabs', 'filters', 'qb-profiles']);
+  $('#nav-traits').click();
+  $('#view-range').click();
+  change('from', '2010'); change('to', '2015');
+  change('metric', 'epa'); change('traitMode', 'cutoff');
+  const playoffBrady = gameRows.filter((r) => r.qb === 'T.Brady' && r.season >= 2010 && r.season <= 2015);
+  const playoffTraits = [...$('#trait-table tbody').rows].find((r) => r.cells[0].textContent === 'T.Brady');
+  expect('playoff multi-season traits use only playoff games in range',
+    [...playoffTraits.cells].slice(1).map((c) => c.textContent),
+    [String(playoffBrady.length), `${(100 * playoffBrady.filter((r) => r.qb_epa > 5).length / playoffBrady.length).toFixed(1)}%`,
+      String(playoffBrady.filter((r) => r.qb_epa > 5).length)]);
   await checkRegularSeason(expect);
   console.log('title comparison combinations:', Object.keys(combos).length);
   console.log('hash:', window.location.hash);

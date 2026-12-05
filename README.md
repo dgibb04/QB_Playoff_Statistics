@@ -96,6 +96,10 @@ The URL captures the selected view, quarterbacks, and filters. Open QB profile, 
 - **Leaderboard:** share of each QB's games in the top and bottom tiers, and his record in each.
 - **Wins vs losses:** averages, pick-sixes, tier shares and best/worst games, split by result.
 
+**Trait rankings tab**
+- Rank QBs by the share of games above a custom cutoff or in any individual bucket. The table shows all eight bucket shares alongside the cutoff share. **Cutoff only** shows a compact ranking with matching game counts.
+- Use **Multi-season** to rank QBs across a range such as 2010–2015. Choose regular-season or playoff games, raw or era-adjusted net points or EPA, and a minimum game count.
+
 **Game log tab**
 - Sortable raw and era-adjusted net points and QB EPA, with conventional passing and rushing box scores, per-game averages, and passing rates in a collapsed section.
 

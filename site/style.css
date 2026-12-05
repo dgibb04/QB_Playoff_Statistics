@@ -47,7 +47,8 @@ a { color: var(--c1); }
 .pq-log-pages { align-items: center; justify-content: flex-end; margin-top: 12px; font-size: 13px; }
 .pq-log-pages button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
 .pq-log-pages button:disabled { opacity: 0.5; cursor: default; }
-select, .pq-qb-search { font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
+select, .pq-qb-search, .pq-number { font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
+.pq-number { width: 7rem; }
 .pq-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
 .pq-tabbtn { font: inherit; background: none; border: none; cursor: pointer; padding: 8px 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .pq-tabbtn[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
@@ -69,6 +70,10 @@ tr.empty td { color: var(--muted); text-align: left; }
 tr.total td { font-weight: 600; }
 th button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
 th button:hover { color: var(--fg); }
+th[aria-sort="descending"] button::after { content: ' ↓'; }
+th[aria-sort="ascending"] button::after { content: ' ↑'; }
+.pq-share { display: block; min-width: 4rem; padding: 2px 4px; border-radius: 3px; background: linear-gradient(to right, var(--line) var(--share), transparent var(--share)); }
+#trait-table .l { position: sticky; left: 0; z-index: 1; background: var(--bg); border-right: 1px solid var(--line); }
 .good { color: var(--ok); }
 .poor { color: var(--bad); }
 .wl { display: flex; height: 10px; min-width: 60px; }

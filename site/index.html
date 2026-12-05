@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NFL Playoff QB Performance</title>
 <meta name="description" content="NFL regular-season and playoff quarterback performances bucketed by net points and EPA, with win rates, field comparisons and expected wins. 1999 to present, built from nflverse play-by-play.">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
-<script src="app.js?v=18" defer></script>
+<script src="app.js?v=19" defer></script>
 </head>
 <body>
 <main class="pq">
@@ -34,6 +34,7 @@
     <nav id="analysis-tabs" class="pq-tabs" role="tablist" aria-label="Analysis views">
       <button type="button" class="pq-tabbtn" id="nav-buckets" role="tab" data-tab="tab-buckets" aria-controls="tab-buckets" aria-selected="true" tabindex="0">Game buckets</button>
       <button type="button" class="pq-tabbtn" id="nav-rankings" role="tab" data-tab="tab-rankings" aria-controls="tab-rankings" aria-selected="false" tabindex="-1">Consistency</button>
+      <button type="button" class="pq-tabbtn" id="nav-traits" role="tab" data-tab="tab-traits" aria-controls="tab-traits" aria-selected="false" tabindex="-1">Trait rankings</button>
       <button type="button" class="pq-tabbtn" id="nav-log" role="tab" data-tab="tab-log" aria-controls="tab-log" aria-selected="false" tabindex="-1">Game log</button>
       <button type="button" class="pq-tabbtn" id="nav-xwins" role="tab" data-tab="tab-xwins" aria-controls="tab-xwins" aria-selected="false" tabindex="-1">Expected wins</button>
       <button type="button" class="pq-tabbtn" id="nav-titles" role="tab" data-tab="tab-titles" aria-controls="tab-titles" aria-selected="false" tabindex="-1">Expected titles</button>
@@ -145,6 +146,27 @@
         <div class="pq-scroll"><table id="splitstable"></table></div>
       </section>
 
+    </div>
+
+    <div id="tab-traits" class="pq-tab" role="tabpanel" aria-labelledby="nav-traits" tabindex="0" hidden>
+      <section>
+        <h2>QB performance shares</h2>
+        <p class="pq-note">Shares use each QB’s games under the selected filters. Click a column to rank QBs by that share.</p>
+        <div class="pq-controls pq-mini">
+          <label>View
+            <select id="traitMode">
+              <option value="buckets">Cutoff and bucket shares</option>
+              <option value="cutoff">Cutoff only</option>
+            </select>
+          </label>
+          <label>Comparison
+            <select id="traitRule"></select>
+          </label>
+          <label>Cutoff <input id="trait-cutoff" class="pq-number" type="number" step="any"></label>
+          <label>Minimum games <input id="traitMin" class="pq-number" type="number" min="1" step="1" value="5"></label>
+        </div>
+        <div class="pq-scroll"><table id="trait-table" aria-label="Quarterback performance shares"></table></div>
+      </section>
     </div>
 
     <div id="tab-log" class="pq-tab" role="tabpanel" aria-labelledby="nav-log" tabindex="0" hidden>
