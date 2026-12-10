@@ -23,6 +23,12 @@ REPRESENTATIONS = {
 MIN_GAMES = 8
 TRAIN_SEASONS = 8
 PENALTY = 0.01
+DRIVE_RATES = {
+    "points": ("points", "drives"),
+    "offense EPA": ("team_epa", "team_epa_drives"),
+    "QB EPA/drive": ("qb_epa", "qb_drives"),
+    "QB EPA/play": ("qb_epa", "qb_plays"),
+}
 
 
 def season_features(regular, keys):
@@ -43,6 +49,16 @@ def season_features(regular, keys):
     combined = pd.concat(stats, axis=1)
     combined.columns = ["|".join(parts) for parts in combined.columns]
     return combined.reset_index()
+
+
+def drive_features(drives, keys):
+    totals = drives.groupby(keys).sum(numeric_only=True)
+    rates = {}
+    for sample in ("full", "scoring"):
+        for label, (numerator, denominator) in DRIVE_RATES.items():
+            count = totals[f"{sample}_{denominator}"]
+            rates[f"Drive {sample}|{label}"] = totals[f"{sample}_{numerator}"] / count.where(count.gt(0))
+    return pd.DataFrame(rates).reset_index()
 
 
 def matchups(games):
@@ -94,6 +110,12 @@ def backtest(games, base, task):
     for metric in METRICS:
         for representation, features in REPRESENTATIONS.items():
             models[metric, representation] = base + [f"{metric}|{feature}" for feature in features]
+    game_means = base + [f"{metric}|mean" for metric in METRICS]
+    models["Game and drive rates", "Mean"] = game_means
+    for sample, label in [("full", "Full"), ("scoring", "Scoring-focused")]:
+        models["Game and drive rates", f"Mean + {label.lower()} drive rates"] = (
+            game_means + [f"Drive {sample}|{key}" for key in DRIVE_RATES]
+        )
     seasons = sorted(games.season.unique())[TRAIN_SEASONS:]
     if not seasons:
         raise ValueError(f"{task} needs at least {TRAIN_SEASONS + 1} seasons.")
@@ -150,6 +172,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--team-games", type=Path, default=Path("data/team_games.csv"))
     parser.add_argument("--playoff-games", type=Path, default=Path("data/playoff_qb_games.csv"))
+    parser.add_argument("--drive-totals", type=Path, default=Path("data/qb_drive_features.csv"))
     parser.add_argument("--report", type=Path, default=Path("docs/qb_forecasts.md"))
     parser.add_argument("--predictions", type=Path, help="Optional CSV with every held-out prediction")
     args = parser.parse_args()
@@ -165,9 +188,12 @@ def main():
         raise ValueError("Playoff matchups need seeds for both teams.")
 
     playoff_keys = ["season", "team", "qb_id"]
-    playoff_profile = season_features(regular, playoff_keys)
+    drive_totals = pd.read_csv(args.drive_totals)
+    playoff_profile = season_features(regular, playoff_keys).merge(
+        drive_features(drive_totals, playoff_keys), on=playoff_keys, how="left", validate="one_to_one")
     annual_keys = ["season", "qb_id"]
-    prior_profile = season_features(regular, annual_keys)
+    prior_profile = season_features(regular, annual_keys).merge(
+        drive_features(drive_totals, annual_keys), on=annual_keys, how="left", validate="one_to_one")
     prior_profile["season"] += 1
     tasks = [
         (
@@ -203,6 +229,12 @@ def main():
         "EPA/play uses the total EPA edges divided by 35 QB plays. The bottom tier is under 16 net "
         "points or negative EPA. The top tier is at least 26 net points, +10 total EPA, or 10/35 EPA/play. "
         "Raw values keep the cutoffs independent of later seasons.",
+        "",
+        "Game and drive models compare the three game means with and without four drive rates: "
+        "points per drive, offensive EPA per drive, QB EPA per drive and QB EPA per play. "
+        "The full sample includes kneels in offensive EPA. The scoring-focused sample removes "
+        "kneel EPA, kneel-only possessions and possessions starting in a clock-out situation. "
+        "Drive rates use observed values from the profile window.",
         "",
         f"Ridge logistic regression fits one row per matchup, using differences between the teams' "
         f"features. Each held-out season trains on all earlier eligible seasons after an initial "

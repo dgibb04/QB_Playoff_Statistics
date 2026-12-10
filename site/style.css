@@ -241,6 +241,52 @@ body { font-size: 1rem; }
 .pq-bio dt { color: var(--muted); }
 .pq-bio dd { margin: 0; }
 
+.pq-run-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pq-run-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.pq-run-charts h3 { margin-bottom: 8px; }
+.pq-run-bar-row {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr) 7ch;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.pq-run-opponent { font-weight: 600; }
+.pq-run-value { text-align: right; }
+.pq-run-track {
+  position: relative;
+  height: 12px;
+  background: var(--grid);
+}
+.pq-run-track::after {
+  content: '';
+  position: absolute;
+  inset-block: -2px;
+  left: var(--zero);
+  border-left: 1px solid var(--muted);
+}
+.pq-run-bar {
+  position: absolute;
+  inset-block: 0;
+  background: var(--c1);
+}
+.pq-run-bar.negative { background: var(--bad); }
+.pq-scroll:focus-visible { outline: 2px solid var(--c1); }
+
 .pq-glossary dl { display: grid; gap: 4px; max-width: 80ch; margin: 0; }
 .pq-glossary dt { font-weight: 650; }
 .pq-glossary dd { margin: 0 0 10px; color: var(--muted); }

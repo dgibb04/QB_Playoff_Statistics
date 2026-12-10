@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NFL Playoff QB Performance</title>
 <meta name="description" content="NFL regular-season and playoff quarterback performances bucketed by net points and EPA, with win rates, field comparisons and expected wins. 1999 to present, built from nflverse play-by-play.">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
-<script src="app.js?v=20" defer></script>
+<script src="app.js?v=22" defer></script>
 </head>
 <body>
 <main class="pq">
@@ -34,9 +34,11 @@
   <div id="workspace-panel" role="tabpanel" aria-labelledby="view-compare">
     <nav id="analysis-tabs" class="pq-tabs" role="tablist" aria-label="Analysis views">
       <button type="button" class="pq-tabbtn" id="nav-buckets" role="tab" data-tab="tab-buckets" aria-controls="tab-buckets" aria-selected="true" tabindex="0">Game buckets</button>
+      <button type="button" class="pq-tabbtn" id="nav-runs" role="tab" data-tab="tab-runs" aria-controls="tab-runs" aria-selected="false" tabindex="-1" hidden>Playoff runs</button>
       <button type="button" class="pq-tabbtn" id="nav-rankings" role="tab" data-tab="tab-rankings" aria-controls="tab-rankings" aria-selected="false" tabindex="-1">Consistency</button>
       <button type="button" class="pq-tabbtn" id="nav-traits" role="tab" data-tab="tab-traits" aria-controls="tab-traits" aria-selected="false" tabindex="-1">Trait rankings</button>
       <button type="button" class="pq-tabbtn" id="nav-log" role="tab" data-tab="tab-log" aria-controls="tab-log" aria-selected="false" tabindex="-1">Game log</button>
+      <button type="button" class="pq-tabbtn" id="nav-drives" role="tab" data-tab="tab-drives" aria-controls="tab-drives" aria-selected="false" tabindex="-1">Drive efficiency</button>
       <button type="button" class="pq-tabbtn" id="nav-xwins" role="tab" data-tab="tab-xwins" aria-controls="tab-xwins" aria-selected="false" tabindex="-1">Expected wins</button>
       <button type="button" class="pq-tabbtn" id="nav-titles" role="tab" data-tab="tab-titles" aria-controls="tab-titles" aria-selected="false" tabindex="-1">Expected titles</button>
     </nav>
@@ -84,6 +86,66 @@
     </section>
 
     <section id="qb-profiles" aria-label="Quarterback bio" hidden></section>
+
+    <div id="tab-drives" class="pq-tab" role="tabpanel" aria-labelledby="nav-drives" tabindex="0" hidden>
+      <section>
+        <h2>Drive efficiency</h2>
+        <div class="pq-controls pq-mini">
+          <label>Drive starts in <select id="driveQuarter">
+            <option value="">Any quarter</option><option value="1">First quarter</option><option value="2">Second quarter</option>
+            <option value="3">Third quarter</option><option value="4">Fourth quarter</option><option value="ot">Overtime</option>
+          </select></label>
+          <label>Starting win probability <select id="driveWp">
+            <option value="">All situations</option><option value="0">5% or less</option><option value="1">Over 5% to under 20%</option>
+            <option value="2">20% to under 80%</option><option value="3">80% to under 95%</option>
+            <option value="4">95% or more</option><option value="-1">Unknown</option>
+          </select></label>
+        </div>
+        <p id="drive-status" class="pq-note" role="status"></p>
+        <div id="drive-results" hidden>
+          <p class="pq-note">Scoring-focused drives omit kneel EPA, kneel-only drives, and possessions that started with enough downs and time to run out the clock while ahead. Adjusted figures compare each drive to the expected result for its starting situation and opposing defense, then put the difference on the league scale.</p>
+          <div class="pq-scroll" tabindex="0" role="region" aria-label="Drive efficiency by sample"><table id="drive-summary" aria-label="Drive efficiency by sample"></table></div>
+        </div>
+      </section>
+      <section id="drive-distributions" hidden>
+        <h2>Drive performance buckets</h2>
+        <div class="pq-controls pq-mini">
+          <label>Drive sample <select id="driveSample"><option value="full">Full</option><option value="scoring">Scoring-focused</option></select></label>
+          <label>Metric <select id="driveMetric"></select></label>
+          <label id="drive-min-filter" hidden>Minimum eligible drives <select id="driveMin">
+            <option value="1">1</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+          </select></label>
+        </div>
+        <p class="pq-note">Buckets use observed results. For QB metrics, eligible drives have an identifiable QB with a recorded EPA play. Each EPA/play bucket counts drives, while the summary average weights by QB plays.</p>
+        <div class="pq-scroll" tabindex="0" role="region" aria-label="Drive buckets by quarterback"><table id="drive-buckets" aria-label="Drive buckets by quarterback"></table></div>
+      </section>
+    </div>
+
+    <div id="tab-runs" class="pq-tab" role="tabpanel" aria-labelledby="nav-runs" tabindex="0" hidden>
+      <section>
+        <div class="pq-run-header">
+          <h2>Playoff runs</h2>
+          <div class="pq-controls"><label>Playoff season <select id="runSeason"></select></label></div>
+        </div>
+        <p id="run-empty" class="pq-note" hidden>Select a quarterback to see their playoff runs.</p>
+        <div id="run-details" hidden>
+          <div class="pq-stats" id="run-summary" aria-live="polite">
+            <div class="pq-stat"><span>Team</span><b id="run-team"></b></div>
+            <div class="pq-stat"><span>Record</span><b id="run-record"></b></div>
+            <div class="pq-stat"><span>Run total QB EPA</span><b id="run-epa"></b></div>
+            <div class="pq-stat"><span>Run total net points</span><b id="run-net"></b></div>
+          </div>
+          <div class="pq-run-charts" aria-hidden="true">
+            <div class="pq-card"><h3>QB total EPA by game</h3><div id="run-epa-chart"></div></div>
+            <div class="pq-card"><h3>Net points by game</h3><div id="run-net-chart"></div></div>
+          </div>
+          <p id="run-win-note" class="pq-note">Each bucket win % shows how often teams in the playoff archive won with that level of QB EPA or net points. Both stats reflect the supporting cast. The run includes games where the QB led his team in dropbacks.</p>
+          <div class="pq-scroll" tabindex="0" role="region" aria-label="Playoff run game results">
+            <table id="run-games" aria-label="Playoff run game results" aria-describedby="run-win-note"></table>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <div id="tab-buckets" class="pq-tab" role="tabpanel" aria-labelledby="nav-buckets" tabindex="0">
       <p id="field-headline" class="pq-lead">Across every <span data-regular-text="regular-season QB game">playoff start</span> <span id="yearphrase">—</span><span id="roundphrase"></span>, QBs whose games reached <b id="toplabel">—</b> won <b id="topwin">—</b> of the time; at <b id="botlabel">—</b> they won <b id="botwin">—</b>.</p>

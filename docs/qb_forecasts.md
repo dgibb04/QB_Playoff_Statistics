@@ -6,6 +6,8 @@ Both QBs need 8 regular-season games in the profile window in which they were th
 
 The mean is the arithmetic average of game values. The bucket model uses the shares of games in eight fixed bands, with the dashboard edges for raw net points and total QB EPA. EPA/play uses the total EPA edges divided by 35 QB plays. The bottom tier is under 16 net points or negative EPA. The top tier is at least 26 net points, +10 total EPA, or 10/35 EPA/play. Raw values keep the cutoffs independent of later seasons.
 
+Game and drive models compare the three game means with and without four drive rates: points per drive, offensive EPA per drive, QB EPA per drive and QB EPA per play. The full sample includes kneels in offensive EPA. The scoring-focused sample removes kneel EPA, kneel-only possessions and possessions starting in a clock-out situation. Drive rates use observed values from the profile window.
+
 Ridge logistic regression fits one row per matchup, using differences between the teams' features. Each held-out season trains on all earlier eligible seasons after an initial 8-season training window. All models within each task score the same games. Feature scales are fitted on training games, and the ridge penalty is fixed at 0.01. Tied target games are excluded from this win/loss backtest.
 
 Lower Brier score and log loss are better. Negative deltas favor the listed model. Intervals resample entire held-out seasons in paired comparisons against the same metric's mean model. Treat them as exploratory given the small postseason sample, repeat QB appearances across seasons, and the number of comparisons.
@@ -32,6 +34,9 @@ Benchmark features are venue and playoff seed difference. Scored 195 of 221 deci
 | QB EPA/play | Mean + bottom tier | 0.2412 | 0.6761 | +0.0032 | +0.0014 [-0.0004, +0.0036] |
 | QB EPA/play | Mean + top tier | 0.2428 | 0.6805 | +0.0048 | +0.0030 [-0.0011, +0.0082] |
 | QB EPA/play | Mean + buckets | 0.2610 | 0.7357 | +0.0230 | +0.0213 [+0.0075, +0.0386] |
+| Game and drive rates | Mean | 0.2405 | 0.6749 | +0.0026 | — |
+| Game and drive rates | Mean + full drive rates | 0.2425 | 0.6793 | +0.0046 | +0.0020 [-0.0021, +0.0070] |
+| Game and drive rates | Mean + scoring-focused drive rates | 0.2415 | 0.6772 | +0.0035 | +0.0009 [-0.0041, +0.0065] |
 
 ## Regular-season wins from the previous season
 
@@ -55,3 +60,6 @@ The benchmark uses venue. Each QB's profile follows him if he changes teams. Sco
 | QB EPA/play | Mean + bottom tier | 0.2372 | 0.6671 | -0.0104 | +0.0001 [-0.0001, +0.0003] |
 | QB EPA/play | Mean + top tier | 0.2374 | 0.6675 | -0.0102 | +0.0003 [-0.0007, +0.0014] |
 | QB EPA/play | Mean + buckets | 0.2385 | 0.6696 | -0.0091 | +0.0013 [-0.0001, +0.0028] |
+| Game and drive rates | Mean | 0.2360 | 0.6644 | -0.0116 | — |
+| Game and drive rates | Mean + full drive rates | 0.2362 | 0.6650 | -0.0114 | +0.0002 [-0.0013, +0.0016] |
+| Game and drive rates | Mean + scoring-focused drive rates | 0.2361 | 0.6647 | -0.0115 | +0.0001 [-0.0015, +0.0016] |

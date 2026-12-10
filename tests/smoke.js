@@ -3,6 +3,7 @@
 // mode/projection/metric on the Expected titles tab (spec section 11).
 const fs = require('fs');
 const path = require('path');
+const { gunzipSync } = require('node:zlib');
 const { JSDOM } = require('jsdom');
 
 const SITE = process.argv[2] || path.join(__dirname, '..', 'site');
@@ -23,9 +24,12 @@ const profiles = fs.readFileSync(path.join(SITE, 'data/qb_profiles.json'), 'utf8
 const simJson = { bracket: fs.readFileSync(path.join(SITE, 'data/simulation_bracket.json'), 'utf8'),
   pool: fs.readFileSync(path.join(SITE, 'data/simulation_pool.json'), 'utf8') };
 const fetched = [];
+const driveResponse = (url) => new Response(fs.readFileSync(path.join(SITE, url)));
+Object.assign(window, { Response, DecompressionStream });
 window.fetch = async (url) => {
   fetched.push(String(url));
   const u = String(url);
+  if (u === 'data/qb_drives_playoff.json.gz') return driveResponse(u);
   const v = u.includes('simulation_bracket') ? 'bracket' : u.includes('simulation_pool') ? 'pool' : null;
   if (u.includes('simulation') && !v) return { ok: false, status: 404, json: async () => ({}) };
   return { ok: true, json: async () => JSON.parse(v ? simJson[v] : u.includes('qb_profiles') ? profiles : u.includes('qb_boxscores') ? boxScores : u.includes('qb_season_baselines') ? seasonBaselines : json) };
@@ -34,6 +38,9 @@ Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get() { ret
 
 const $ = (s) => window.document.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitForDriveResults(doc) {
+  for (let i = 0; i < 100 && doc.querySelector('#drive-results').hidden; i++) await sleep(25);
+}
 const change = (id, v) => { const el = $(`#${id}`); el.value = v; el.dispatchEvent(new window.Event('change')); };
 const bucketRows = (side) => [...window.document.querySelectorAll(`.pq-card[data-side="${side}"] .js-buckets tbody tr`)]
   .map((tr) => [...tr.cells].slice(0, 4).map((td) => td.textContent));
@@ -44,6 +51,7 @@ async function checkRegularSeason(expect) {
     url: 'https://example.test/QB_Playoff_Statistics/?season=regular#tab=tab-titles&round=4',
   });
   const regular = regularDom.window;
+  Object.assign(regular, { Response, DecompressionStream });
   const find = (selector) => regular.document.querySelector(selector);
   const select = (id, value) => {
     const control = find(`#${id}`);
@@ -60,13 +68,14 @@ async function checkRegularSeason(expect) {
     requested.push(String(url));
     if (url === dataFile) return { ok: true, json: async () => data };
     if (url === 'data/qb_profiles.json') return { ok: true, json: async () => JSON.parse(profiles) };
+    if (url === 'data/qb_drives_regular.json.gz') return driveResponse(url);
     throw new Error(`Unexpected regular-season fetch: ${url}`);
   };
   regular.eval(fs.readFileSync(path.join(SITE, 'app.js'), 'utf8'));
   await sleep(50);
   expect('regular season falls back from playoff-only tab', find('#tab-buckets').hidden, false);
   expect('regular season exposes weeks and hides playoff controls',
-    ['#week-filter', '#round-filter', '#nav-titles'].map((id) => find(id).hidden), [false, true, true]);
+    ['#week-filter', '#round-filter', '#nav-titles', '#nav-runs'].map((id) => find(id).hidden), [false, true, true, true]);
   expect('regular-season tab is marked current', find('#dataset-regular').getAttribute('aria-current'), 'page');
   if (data.provisional_seasons?.length) {
     expect('regular season marks unarchived stats as provisional', find('#footer').textContent.includes('provisional'), true);
@@ -184,6 +193,11 @@ async function checkRegularSeason(expect) {
   expect('regular-only QB displays a full name', find('#qb-profiles h2').textContent, 'Ben DiNucci');
   expect('regular-only QB loads his headshot', find('#qb-profiles img')?.getAttribute('src'), bio.headshot);
   expect('QB profiles are fetched when opened', requested, [dataFile, 'data/qb_profiles.json']);
+  find('#view-all').click();
+  find('#nav-drives').click();
+  await waitForDriveResults(regular.document);
+  expect('regular drive data is loaded only when opened', requested.at(-1), 'data/qb_drives_regular.json.gz');
+  expect('regular field includes an individual QB leaderboard', find('#drive-buckets tbody').rows.length > 100, true);
   regular.close();
 }
 
@@ -219,6 +233,36 @@ async function checkRegularSeason(expect) {
   expect('switching back to comparison hides the bio', window.getComputedStyle($('#qb-profiles')).display, 'none');
 
   const gameRows = JSON.parse(json).rows;
+  expect('playoff runs are hidden in comparison', isHidden('#nav-runs'), true);
+  $('#view-one').click();
+  change('round', '4');
+  change('result', 'L');
+  $('#nav-runs').click();
+  change('runSeason', '2006');
+  expect('run shows the full postseason with its own controls',
+    ['#tab-runs', '#round-filter', '#result-filter', '#metric-filter'].map(isHidden), [false, true, true, true]);
+  expect('Manning 2006 run record and totals',
+    ['#run-team', '#run-record', '#run-epa', '#run-net'].map((id) => $(id).textContent), ['IND', '4-0', '+1.17', '91']);
+  const runGames = [...$('#run-games tbody').rows].map((r) => [...r.cells].map((c) => c.textContent));
+  expect('2006 run games are in bracket order', runGames.map((cells) => cells.slice(0, 3)),
+    [['Wild Card', 'KC', 'W 23–8'], ['Divisional', 'BAL', 'W 15–6'], ['Conference', 'NE', 'W 38–34'], ['Super Bowl', 'CHI', 'W 29–17']]);
+  const historicalRate = (key, min, max) => {
+    const peers = gameRows.filter((r) => r[key] >= min && r[key] < max);
+    return (100 * peers.filter((r) => r.result === 'W').length / peers.length).toFixed(1) + '%';
+  };
+  expect('Wild Card EPA and net points use separate archive win rates', runGames[0].slice(3),
+    ['-1.46', historicalRate('qb_epa', -5, 0), '23', historicalRate('net_points', 21, 26)]);
+  expect('EPA chart shows negative and positive games',
+    [$('#run-epa-chart').querySelectorAll('.pq-run-bar.negative').length, $('#run-epa-chart').querySelectorAll('.pq-run-bar').length], [2, 4]);
+  const runHash = new URLSearchParams(window.location.hash.slice(1));
+  expect('run selection is shareable', [runHash.get('tab'), runHash.get('runSeason')], ['tab-runs', '2006']);
+  change('qbA', 'J.Allen');
+  const allenLatest = Math.max(...gameRows.filter((r) => r.qb === 'J.Allen').map((r) => r.season));
+  expect('changing QBs selects their latest available run', $('#runSeason').value, String(allenLatest));
+  change('qbA', 'P.Manning');
+  change('round', '');
+  change('result', '');
+  $('#view-compare').click();
   expect('net points charges both types of turnover touchdowns',
     gameRows.every((r) => r.net_points === r.offensive_points - 7 * (r.pick6 + r.qb_fumble6)), true);
   const allenMiami = gameRows.find((r) => r.qb === 'J.Allen' && r.season === 2022 && r.opponent === 'MIA');
@@ -452,6 +496,25 @@ async function checkRegularSeason(expect) {
     [...playoffTraits.cells].slice(1).map((c) => c.textContent),
     [String(playoffBrady.length), `${(100 * playoffBrady.filter((r) => r.qb_epa > 5).length / playoffBrady.length).toFixed(1)}%`,
       String(playoffBrady.filter((r) => r.qb_epa > 5).length)]);
+  expect('drive data is deferred', fetched.some((url) => url.includes('qb_drives')), false);
+  $('#view-single').click();
+  change('qbs', 'all');
+  change('from', '2025');
+  $('#nav-drives').click();
+  await waitForDriveResults(window.document);
+  change('driveQuarter', '4');
+  change('driveWp', '4');
+  expect('playoff drive dataset is loaded on demand', fetched.at(-1), 'data/qb_drives_playoff.json.gz');
+  const driveData = JSON.parse(gunzipSync(fs.readFileSync(path.join(SITE, 'data/qb_drives_playoff.json.gz'))));
+  const lateLead = driveData.rows.filter((r) => r[0] === 2025 && r[2] === 4 && r[3] === 4);
+  const scoringDrives = lateLead.filter((r) => r[4]);
+  expect('late lead summary includes full and scoring-focused possessions',
+    [...$('#drive-summary tbody').rows].map((r) => r.cells[2].textContent), [String(lateLead.length), String(scoringDrives.length)]);
+  expect('points buckets count each eligible drive once', [...$('#drive-buckets tbody tr').cells].slice(4)
+    .reduce((sum, td) => sum + Number(td.title.split(' ')[0]), 0), scoringDrives.length);
+  change('driveMetric', 'play');
+  expect('QB EPA/play counts drives with QB plays',
+    $('#drive-buckets tbody tr').cells[1].textContent, String(scoringDrives.filter((r) => r[9] > 0).length));
   await checkRegularSeason(expect);
   console.log('title comparison combinations:', Object.keys(combos).length);
   console.log('hash:', window.location.hash);

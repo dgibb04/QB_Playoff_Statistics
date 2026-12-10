@@ -52,6 +52,7 @@ jobs:
         run: |
           pip install -r requirements.txt
           python scripts/build_playoff_qb_logs.py
+          python scripts/build_drive_dashboard.py
           python scripts/build_qb_boxscores.py
           python scripts/run_simulation.py   # fails only on hard errors; writes docs/validation.md
           python scripts/run_qb_forecasts.py
