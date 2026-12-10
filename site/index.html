@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NFL Playoff QB Performance</title>
 <meta name="description" content="NFL regular-season and playoff quarterback performances bucketed by net points and EPA, with win rates, field comparisons and expected wins. 1999 to present, built from nflverse play-by-play.">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
-<script src="app.js?v=23" defer></script>
+<script src="app.js?v=24" defer></script>
 </head>
 <body>
 <main class="pq">
@@ -39,6 +39,7 @@
       <button type="button" class="pq-tabbtn" id="nav-traits" role="tab" data-tab="tab-traits" aria-controls="tab-traits" aria-selected="false" tabindex="-1">Trait rankings</button>
       <button type="button" class="pq-tabbtn" id="nav-log" role="tab" data-tab="tab-log" aria-controls="tab-log" aria-selected="false" tabindex="-1">Game log</button>
       <button type="button" class="pq-tabbtn" id="nav-drives" role="tab" data-tab="tab-drives" aria-controls="tab-drives" aria-selected="false" tabindex="-1">Drive efficiency</button>
+      <button type="button" class="pq-tabbtn" id="nav-graphs" role="tab" data-tab="tab-graphs" aria-controls="tab-graphs" aria-selected="false" tabindex="-1">Graph explorer</button>
       <button type="button" class="pq-tabbtn" id="nav-xwins" role="tab" data-tab="tab-xwins" aria-controls="tab-xwins" aria-selected="false" tabindex="-1">Expected wins</button>
       <button type="button" class="pq-tabbtn" id="nav-titles" role="tab" data-tab="tab-titles" aria-controls="tab-titles" aria-selected="false" tabindex="-1">Expected titles</button>
     </nav>
@@ -87,9 +88,7 @@
 
     <section id="qb-profiles" aria-label="Quarterback bio" hidden></section>
 
-    <div id="tab-drives" class="pq-tab" role="tabpanel" aria-labelledby="nav-drives" tabindex="0" hidden>
-      <section>
-        <h2>Drive efficiency</h2>
+    <section id="drive-context" class="pq-card" aria-label="Drive and game filters" hidden>
         <div class="pq-controls pq-mini">
           <label>Drive starts in <select id="driveQuarter">
             <option value="">Any quarter</option><option value="1">First quarter</option><option value="2">Second quarter</option>
@@ -98,26 +97,58 @@
           <label>Starting win probability <select id="driveWp">
             <option value="">All situations</option><option value="0">5% or less</option><option value="1">Over 5% to under 20%</option>
             <option value="2">20% to under 80%</option><option value="3">80% to under 95%</option>
-            <option value="4">95% or more</option><option value="-1">Unknown</option>
+            <option value="4">95% or more</option><option value="-1">Unknown</option><option value="custom">Custom range</option>
           </select></label>
+          <label class="drive-wp-bound" hidden>Min starting WP (%) <input class="pq-number" id="driveWpMin" type="number" min="0" max="100" step="any"></label>
+          <label class="drive-wp-bound" hidden>Max starting WP (%) <input class="pq-number" id="driveWpMax" type="number" min="0" max="100" step="any"></label>
+          <label>Age on game day <select id="driveAge">
+            <option value="">Any age</option><option value="0">Under 25</option><option value="1">25–29</option>
+            <option value="2">30–34</option><option value="3">35–39</option><option value="4">40+</option>
+            <option value="-1">Unknown</option><option value="custom">Custom range</option>
+          </select></label>
+          <label class="drive-age-bound" hidden>Min age <input class="pq-number" id="driveAgeMin" type="number" min="18" max="60"></label>
+          <label class="drive-age-bound" hidden>Max age <input class="pq-number" id="driveAgeMax" type="number" min="18" max="60"></label>
+          <label>Drive sample <select id="driveSample"><option value="full">Full</option><option value="scoring">Scoring-focused</option></select></label>
+          <label id="drive-min-filter" hidden>Minimum QB-games <input class="pq-number" id="driveMin" type="number" min="1" step="1"></label>
+          <label>Minimum drives per game <input class="pq-number" id="driveMinMatching" type="number" min="1" step="1"></label>
         </div>
         <p id="drive-status" class="pq-note" role="status"></p>
+    </section>
+
+    <div id="tab-drives" class="pq-tab" role="tabpanel" aria-labelledby="nav-drives" tabindex="0" hidden>
+      <section>
+        <h2>Drive efficiency</h2>
         <div id="drive-results" hidden>
           <p class="pq-note">Scoring-focused drives omit kneel EPA, kneel-only drives, and possessions that started with enough downs and time to run out the clock while ahead. Adjusted figures compare each drive to the expected result for its starting situation and opposing defense, then put the difference on the league scale.</p>
           <div class="pq-scroll" tabindex="0" role="region" aria-label="Drive efficiency by sample"><table id="drive-summary" aria-label="Drive efficiency by sample"></table></div>
         </div>
       </section>
       <section id="drive-distributions" hidden>
-        <h2>Game buckets by drive efficiency</h2>
+        <h2>Drive efficiency leaderboard</h2>
         <div class="pq-controls pq-mini">
-          <label>Drive sample <select id="driveSample"><option value="full">Full</option><option value="scoring">Scoring-focused</option></select></label>
           <label>Metric <select id="driveMetric"></select></label>
-          <label id="drive-min-filter" hidden>Minimum QB-games <select id="driveMin">
-            <option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
-          </select></label>
+          <label>Rank by <select id="driveRank"><option value="adjusted">Adjusted rate</option><option value="observed">Observed rate</option></select></label>
+          <button class="pq-action" id="drive-export" type="button">Export leaderboard CSV</button>
         </div>
         <p class="pq-note">Each QB-game counts once, using the selected rate across that quarterback’s matching drives in the game. For EPA/play, the game rate is total QB EPA divided by QB plays. The bucket columns use observed rates and the average columns weight eligible games equally.</p>
         <div class="pq-scroll" tabindex="0" role="region" aria-label="Game buckets by drive efficiency"><table id="drive-buckets" aria-label="Game buckets by drive efficiency"></table></div>
+      </section>
+    </div>
+
+    <div id="tab-graphs" class="pq-tab" role="tabpanel" aria-labelledby="nav-graphs" tabindex="0" hidden>
+      <section>
+        <h2>Graph explorer</h2>
+        <div class="pq-controls pq-mini">
+          <label>X-axis <select id="graphX"></select></label>
+          <label>Y-axis <select id="graphY"></select></label>
+          <label>Drive rates <select id="graphRate"><option value="observed">Observed</option><option value="adjusted">Situation and defense adjusted</option></select></label>
+          <button class="pq-action" id="graph-export" type="button" disabled>Export graph CSV</button>
+          <button class="pq-action" id="graph-image" type="button" disabled>Download graph SVG</button>
+        </div>
+        <p class="pq-note">Each dot is a QB. Both axes use the same qualifying games. Win percentage and full-game stats use the final game result or full-game value, even when the drive filters select part of a game.</p>
+        <div id="graph-scatter" class="pq-chart"></div>
+        <p id="graph-point" class="pq-note" aria-live="polite"></p>
+        <div class="pq-scroll" tabindex="0" role="region" aria-label="Graph values by quarterback"><table id="graph-values" aria-label="Graph values by quarterback"></table></div>
       </section>
     </div>
 

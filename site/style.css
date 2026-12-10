@@ -85,6 +85,13 @@ th[aria-sort="ascending"] button::after { content: ' ↑'; }
 .div i { display: block; height: 100%; }
 .pq-chart { position: relative; min-height: 300px; }
 .pq-chart svg { display: block; width: 100%; }
+.pq-graph-axis { text-anchor: middle; fill: var(--fg); font-size: 13px; font-weight: 600; }
+.pq-graph-dot { fill: var(--c1); fill-opacity: .68; stroke: var(--panel); stroke-width: 1px; cursor: pointer; }
+.pq-graph-dot:hover { fill-opacity: 1; stroke: var(--fg); }
+.pq-action { font: inherit; font-size: .875rem; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 42px; cursor: pointer; }
+.pq-action:hover { border-color: var(--c1); }
+.pq-action:disabled { opacity: .5; cursor: default; }
+#drive-status { margin-bottom: 0; }
 .pq-chart .tick text { fill: var(--muted); font-size: 12px; }
 .pq-chart .domain, .pq-chart .tick line { stroke: var(--line); }
 .pq-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 12px; white-space: nowrap; }

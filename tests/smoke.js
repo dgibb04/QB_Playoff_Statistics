@@ -528,6 +528,55 @@ async function checkRegularSeason(expect) {
     [epaRates.filter((v) => v < -0.25).length, epaRates.filter((v) => v >= -0.25 && v < 0).length,
       epaRates.filter((v) => v >= 0 && v < 0.25).length, epaRates.filter((v) => v >= 0.25 && v < 0.5).length,
       epaRates.filter((v) => v >= 0.5).length]);
+  change('driveAge', 'custom');
+  change('driveAgeMin', '28');
+  change('driveAgeMax', '29');
+  change('driveWp', 'custom');
+  change('driveWpMin', '20');
+  change('driveWpMax', '70');
+  change('driveMin', '1');
+  const ageColumn = driveData.fields.indexOf('age');
+  const wpColumn = driveData.fields.indexOf('start_wp');
+  const custom = driveData.rows.filter((r) => r[0] === 2025 && r[2] === 4 && r[ageColumn] >= 28 && r[ageColumn] <= 29
+    && r[wpColumn] >= 0.2 && r[wpColumn] <= 0.7);
+  expect('age and custom win-probability filters compose in the summary',
+    $('#drive-summary tbody tr').cells[2].textContent, String(custom.length));
+  $('#nav-graphs').click();
+  const sourceGames = new Map(gameRows.map((r) => [`${r.game_id}:${r.team}`, r]));
+  const graphGroups = window.d3.group(custom.filter((r) => r[4] && r[1] !== null && r[8] !== null), (r) => r[1], (r) => r[gameColumn]);
+  const expectedGraph = [...graphGroups].map(([qb, games]) => {
+    const rates = [...games].map(([game, drives]) => ({
+      win: sourceGames.get(driveData.games[game].join(':')).result === 'W' ? 100 : 0,
+      epa: window.d3.mean(drives, (r) => r[8]),
+    }));
+    const epa = window.d3.mean(rates, (r) => r.epa);
+    return { name: driveData.names[qb], count: rates.length, win: window.d3.mean(rates, (r) => r.win), epa };
+  }).sort((a, b) => window.d3.descending(a.epa, b.epa) || window.d3.ascending(a.name, b.name));
+  expect('graph draws a point per QB with known results and charts the same qualifying games on both axes',
+    $('#graph-scatter').querySelectorAll('circle').length, expectedGraph.length);
+  expect('graph table reports actual win rate and game-averaged EPA per drive',
+    [...$('#graph-values tbody').rows].map((r) => [...r.cells].map((c) => c.textContent)),
+    expectedGraph.map((r) => [r.name, String(r.count), r.win.toFixed(1) + '%', r.epa.toFixed(2)]));
+  let exportedBlob, exportedName;
+  window.Blob = Blob;
+  window.URL.createObjectURL = (blob) => { exportedBlob = blob; return 'blob:qb-test'; };
+  window.URL.revokeObjectURL = () => {};
+  const originalClick = window.HTMLAnchorElement.prototype.click;
+  window.HTMLAnchorElement.prototype.click = function () { exportedName = this.download; };
+  $('#graph-export').click();
+  expect('graph CSV contains the selected axes and rows', [exportedName, (await exportedBlob.text()).includes('"X: Actual win %","Y: QB EPA/drive"')],
+    ['qb-graph-explorer.csv', true]);
+  $('#graph-image').click();
+  const svgExport = new window.DOMParser().parseFromString(await exportedBlob.text(), 'image/svg+xml');
+  expect('SVG export includes the chart points and embedded styles',
+    [exportedName, svgExport.querySelectorAll('circle').length, Boolean(svgExport.querySelector('style'))],
+    ['qb-graph-explorer.svg', expectedGraph.length, true]);
+  $('#nav-drives').click();
+  $('#drive-export').click();
+  expect('leaderboard CSV includes selected metric and game-count buckets',
+    [exportedName, (await exportedBlob.text()).includes('"Eligible QB-games","Observed","Adjusted","Below −0.25"')],
+    ['qb-drive-leaderboard.csv', true]);
+  window.HTMLAnchorElement.prototype.click = originalClick;
   await checkRegularSeason(expect);
   console.log('title comparison combinations:', Object.keys(combos).length);
   console.log('hash:', window.location.hash);
