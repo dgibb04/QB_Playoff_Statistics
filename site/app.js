@@ -73,7 +73,7 @@
   const MODES = ['A', 'B'];
   const PROJS = ['playoff_self', 'season_form', 'own_games'];
   const OPPS = ['bracket', 'pool'];
-  const INFO_TABS = ['tab-glossary', 'tab-future-work'];
+  const INFO_TABS = ['tab-glossary', 'tab-future-work', 'tab-ml-explorations'];
   const TABS = ['tab-buckets', 'tab-rankings', 'tab-traits', 'tab-log', 'tab-xwins', 'tab-titles', ...INFO_TABS];
   const LOG_PAGE_SIZE = 100;
   let logPage = 0;
@@ -1114,6 +1114,13 @@
       }
       render();
     }));
+    $('#open-ml-explorations').addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const tab = $('#nav-ml-explorations');
+      tab.click();
+      tab.focus();
+    });
     for (const id of ['from', 'to']) $(`#${id}`).addEventListener('change', (e) => {
       S[id] = +e.target.value;
       if (S.period === 'all') S.period = 'range';

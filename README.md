@@ -114,7 +114,7 @@ The URL captures the selected view, quarterbacks, and filters. Open QB profile, 
 - The career leaderboard is sorted by **schedule-adjusted expected win %** (each game restated against an average playoff defense, neutral site), with as-played and actual win %, wins over expected, expected and actual titles, and the chance of at least his actual titles.
 - The “How to interpret the simulation” section covers limitations: not separated from receivers / line / scheme; the playoff gap doesn't repeat (playoff self describes, season form predicts); opponents drawn from a pool rather than that season's bracket; own team set to an average playoff team; independent simulations can yield expected-title totals that differ from the number of seasons.
 
-The top-level **Glossary** tab explains the stats, era adjustments, win model, and simulation settings. **Future work** summarizes proposed supporting-cast adjustments, bracket simulation, and uncertainty estimates.
+The top-level **Glossary** tab explains the stats, era adjustments, win model, and simulation settings. **ML explorations** records the planned QB consistency and playoff forecasting experiments. **Future work** also covers supporting-cast adjustments, bracket simulation, and uncertainty estimates.
 
 ---
 
@@ -211,6 +211,15 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 The [forecast report](docs/qb_forecasts.md) compares mean performance, complete bucket distributions, and the share of low- or high-tier games for net points, QB total EPA, and QB EPA per play. It tests same-season playoff matchups and following-year regular-season matchups, always training on earlier seasons. Use `--predictions` with an output CSV path to inspect individual held-out predictions.
 
 In the initial backtest, prior-season averages improved next-year win forecasts over venue alone. Adding the share of low-tier games produced no clear improvement over the average on either target. In the smaller playoff backtest, venue and seed difference had the lowest Brier score. The results apply to games where both eventual primary QBs had enough regular-season history to build a profile.
+
+### Planned ML explorations
+
+1. **Is consistency a repeatable career trait?** Split each QB's career regular-season games across the archived seasons into two roughly equal sets. Keep both sides of each NFL matchup in the same set. Build two profiles from the first half, one using the QB's average and one using his bucket shares. Compare how well they predict bottom-tier games in the same held-out half, then swap halves and rebuild the profiles. Also test the average plus the bottom-tier share to see whether a QB's bad-game rate carries over beyond what his average already predicts. Exclude each game's own performance from its predictors. Use earlier and later career games as a chronological check, and report uncertainty so a small or noisy difference stays inconclusive. A repeatable signal may include effects from the QB's team and supporting cast.
+2. **Do regular-season buckets improve playoff forecasts?** Build each pregame QB profile from that season's completed regular-season games and freeze it before the playoffs. Train on earlier postseasons and score later ones. Use the same league sample, matchups, model family, and venue and seed controls for each version.
+
+**Comparison.** Freeze a versioned dataset of completed seasons and save the split assignments. For net points and QB EPA, compare the average, a distribution of bucket shares, and the average plus the bottom-tier share. The last comparison tests whether bad-game frequency adds information once the average is known. Report Brier score and log loss on the same held-out games, with uncertainty across seasons.
+
+**Bucket width.** Start with three broad tiers and the dashboard's eight buckets. Include a single bottom-tier share as the simplest consistency feature. Try narrower bands as a sensitivity check and choose any tuned cutoffs on training seasons. Keep the dashboard's display buckets available for descriptive analysis.
 
 ### Expected titles simulation (built; on the dashboard's Expected titles tab)
 How many titles each QB "should" have won given how he played, separating his play from his **defense, special teams and luck** (not from his receivers, line or scheme). Design and every decision: [`docs/simulation_spec.md`](docs/simulation_spec.md); checks and numbers: [`docs/validation.md`](docs/validation.md). In short:

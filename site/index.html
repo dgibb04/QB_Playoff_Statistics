@@ -7,7 +7,7 @@
 <meta name="description" content="NFL regular-season and playoff quarterback performances bucketed by net points and EPA, with win rates, field comparisons and expected wins. 1999 to present, built from nflverse play-by-play.">
 <link rel="stylesheet" href="style.css?v=12">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
-<script src="app.js?v=19" defer></script>
+<script src="app.js?v=20" defer></script>
 </head>
 <body>
 <main class="pq">
@@ -26,6 +26,7 @@
     <button type="button" class="pq-tabbtn" id="view-single" role="tab" data-view="single" aria-controls="workspace-panel" aria-selected="false" tabindex="-1">Single season</button>
     <button type="button" class="pq-tabbtn" id="view-range" role="tab" data-view="range" aria-controls="workspace-panel" aria-selected="false" tabindex="-1">Multi-season</button>
     <button type="button" class="pq-tabbtn" id="view-all" role="tab" data-view="all" aria-controls="workspace-panel" aria-selected="false" tabindex="-1">All QBs</button>
+    <button type="button" class="pq-tabbtn" id="nav-ml-explorations" role="tab" data-view="ml-explorations" aria-controls="tab-ml-explorations" aria-selected="false" tabindex="-1">ML explorations</button>
     <button type="button" class="pq-tabbtn" id="nav-glossary" role="tab" data-view="glossary" aria-controls="tab-glossary" aria-selected="false" tabindex="-1">Glossary</button>
     <button type="button" class="pq-tabbtn" id="nav-future-work" role="tab" data-view="future-work" aria-controls="tab-future-work" aria-selected="false" tabindex="-1">Future work</button>
   </nav>
@@ -345,7 +346,29 @@
     </section>
   </div>
 
+  <div id="tab-ml-explorations" class="pq-tab pq-glossary" role="tabpanel" aria-labelledby="nav-ml-explorations" tabindex="0" hidden>
+    <section>
+      <h2>Is regular-season consistency repeatable?</h2>
+      <p>Split each QB's career regular-season games into two roughly equal halves, keeping both sides of each NFL matchup together. Use one half to build two profiles, one with the QB's average and one with his bucket shares. Test which profile better predicts bottom-tier games in the other half, then swap the halves and repeat.</p>
+      <p>Compare the average alone with the average plus the bottom-tier share. This tests whether a QB's bad-game rate is a repeatable career trait after accounting for his average. A split between earlier and later career games checks whether it carries forward. Report uncertainty and account for the role of the supporting cast when interpreting results.</p>
+    </section>
+    <section>
+      <h2>Do regular-season buckets improve playoff forecasts?</h2>
+      <p>Build each QB's profile from his completed regular season before the playoffs begin. Train on earlier postseasons and test on later ones. Give every model the same venue and seed controls, and score them on the same playoff games.</p>
+    </section>
+    <section>
+      <h2>Planned model comparisons</h2>
+      <p>Compare the average, bucket shares, and the average plus the bottom-tier share for net points and QB EPA. Start with three broad tiers and the dashboard's eight buckets. Treat narrower bands as a sensitivity check and tune cutoffs on training seasons.</p>
+      <p>Freeze the dataset and save the splits. Build every profile from games available to the model at that point. Compare Brier score and log loss on the same held-out games.</p>
+      <p><a href="https://github.com/dgibb04/QB_Playoff_Statistics/blob/main/docs/qb_forecasts.md">Read the completed forecasting backtests</a></p>
+    </section>
+  </div>
+
   <div id="tab-future-work" class="pq-tab pq-glossary" role="tabpanel" aria-labelledby="nav-future-work" tabindex="0" hidden>
+    <section>
+      <h2>Test QB consistency and playoff forecasts</h2>
+      <p>Test whether bad-game rates are repeatable across a QB's regular-season career and whether regular-season bucket shares improve playoff forecasts beyond averages. <a id="open-ml-explorations" href="#tab=tab-ml-explorations">See the ML explorations plan</a>.</p>
+    </section>
     <section>
       <h2>Adjust for the supporting cast</h2>
       <p>Explore how to separate quarterback play from receiver quality, pass protection, and scheme. An adjustment should reduce the credit a QB gets from strong support and account for the cost of weak support.</p>

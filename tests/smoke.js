@@ -350,6 +350,14 @@ async function checkRegularSeason(expect) {
   expect('top-level keyboard opens Future work', $('#tab-future-work').hidden, false);
   expect('Future work hides analysis filters and results', isHidden('#workspace-panel'), true);
   expect('Future work describes supporting-cast research', $('#tab-future-work').textContent.includes('pass protection'), true);
+  $('#open-ml-explorations').click();
+  expect('Future work opens the dedicated ML tab', $('#nav-ml-explorations').getAttribute('aria-selected'), 'true');
+  expect('ML explorations shows both planned experiments',
+    [...$('#tab-ml-explorations').querySelectorAll('h2')].slice(0, 2).map((h) => h.textContent),
+    ['Is regular-season consistency repeatable?', 'Do regular-season buckets improve playoff forecasts?']);
+  expect('ML explorations is visible and hides analysis filters', [isHidden('#tab-ml-explorations'), isHidden('#workspace-panel')], [false, true]);
+  expect('ML explorations has a shareable URL', new URLSearchParams(window.location.hash.slice(1)).get('tab'), 'tab-ml-explorations');
+  $('#nav-future-work').click();
   $('#nav-future-work').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
   expect('moving to Glossary hides Future work', $('#tab-future-work').hidden, true);
   expect('top-level keyboard opens glossary', $('#tab-glossary').hidden, false);
