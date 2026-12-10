@@ -104,11 +104,25 @@ def game_ages(drives, roster, schedule):
     return ages.where(ages.between(18, 60)).astype("Int64")
 
 
-def write_dashboard(drives, names, folder):
+def career_teams(drives):
+    """Find the franchise with the most career regular-season QB appearances."""
+    appearances = drives.dropna(subset=["qb_id"])[["qb_id", "game_id", "posteam", "season_type"]].drop_duplicates()
+    appearances["team"] = appearances.posteam.replace({
+        "OAK": "LV", "SD": "LAC", "STL": "LA", "LAR": "LA", "JAC": "JAX", "WSH": "WAS",
+    })
+    counts = appearances.groupby(["qb_id", "team", "season_type"]).size().unstack(fill_value=0)
+    counts = counts.reindex(columns=["REG", "POST"], fill_value=0).reset_index()
+    return (counts.sort_values(["REG", "POST", "team"], ascending=[False, False, True])
+            .drop_duplicates("qb_id").set_index("qb_id").team.to_dict())
+
+
+def write_dashboard(drives, names, teams, folder):
     ids = sorted(drives.qb_id.dropna().unique())
     player_index = {qb: i for i, qb in enumerate(ids)}
     reference = {sample: [round(x, 4) for x in sample_reference(drives, sample)]
                  for sample in ("full", "scoring")}
+    primary = career_teams(drives)
+    palette = teams.set_index("team_abbr")[["team_color", "team_color2"]].fillna("").to_dict(orient="index")
     for season_type, suffix in [("REG", "regular"), ("POST", "playoff")]:
         subset = drives.loc[drives.season_type.eq(season_type)]
         # Encode each side of a matchup separately to keep opponent drives apart.
@@ -123,6 +137,7 @@ def write_dashboard(drives, names, folder):
         for row in packed:
             row[10:18] = [row[10:14], row[14:18]]
         payload = {"players": ids, "names": [names.get(qb, qb) for qb in ids],
+                   "primary_teams": [primary.get(qb) for qb in ids], "team_colors": palette,
                    "reference": reference, "games": list(game_keys), "fields": FIELDS, "rows": packed}
         output = folder / f"qb_drives_{suffix}.json.gz"
         output.write_bytes(gzip.compress(json.dumps(payload, separators=(",", ":"), allow_nan=False).encode(), mtime=0))
@@ -152,7 +167,7 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "site" / "data")
     parser.add_argument("--forecast-totals", type=Path, default=ROOT / "data" / "qb_drive_features.csv")
     args = parser.parse_args()
-    from nflverse_cache import pbp_season, players, schedules
+    from nflverse_cache import pbp_season, players, schedules, teams
 
     with (ROOT / "site" / "data" / "playoff_qb_games.json").open(encoding="utf-8") as f:
         first, last = json.load(f)["seasons"]
@@ -176,7 +191,7 @@ def main():
         print(f"{year}: {len(drives):,} drives", flush=True)
     archive = pd.concat(seasons, ignore_index=True)
     archive["age"] = game_ages(archive, roster, schedules())
-    write_dashboard(archive, names, args.out)
+    write_dashboard(archive, names, teams(), args.out)
     write_forecast_totals(archive, args.forecast_totals)
 
 

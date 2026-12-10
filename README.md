@@ -85,7 +85,7 @@ Use **Regular season** at the top of the dashboard to select the regular-season 
 
 QB Profile shows NFL headshots and short bios from nflverse player data, matched by player ID. Each refresh looks up bios for QBs in both game logs. The profile uses initials when a headshot is unavailable and lists teams from the selected season type.
 
-In the playoff QB profile, open **Playoff runs** and pick a season to see the run record, total QB EPA and net points, and charts and scores in round order. Each game's two bucket win rates use the full playoff archive and show how often teams won with that level of raw QB EPA or net points. The selected run is saved in the URL.
+The playoff QB profile opens **Playoff runs**. Compare seasons by recency, wins, QB EPA per game, net points per game, or the current simulation’s modeled title chance. The title leaderboard links directly to a run. The game chart supports raw and era-adjusted EPA and net points, plus QB EPA per play. Expand archive win rates in the game table to see how often teams won with that level of raw QB EPA or net points. The selected season and chart metric are saved in the URL.
 
 The URL captures the selected view, quarterbacks, and filters. Open QB profile, QB comparison, Single season, Multi-season, or All QBs from the top navigation. The season tabs let you choose one QB, two QBs, or the whole field. Each view shows the controls it uses. League charts and leaderboards appear in the all-QB scope. Player views show the selected QB or comparison, with bios only on QB Profile.
 
@@ -109,10 +109,10 @@ The URL captures the selected view, quarterbacks, and filters. Open QB profile, 
 - Per-bucket actual vs expected wins and win %, with totals.
 - Leaderboard sorted by expected win % (how good his play was), with wins over expected, per 10 games and win % over expected (what his team and luck added; not a QB ranking).
 
-**Expected titles tab** (loads `data/simulation_bracket.json` or `simulation_pool.json` only when opened or selected)
+**Expected titles tab** (the simulation data loads when this tab opens or when ordering a profile by modeled title chance)
 - The simulation metric selector offers era-adjusted net points and era-adjusted QB EPA. The other selectors control which rounds to project, how to project performance, and how to draw opponents. The default uses actual games when available, playoff self, and bracket-aware draws.
 - QB A vs QB B: schedule-adjusted and as-played expected win %, expected vs actual titles and Super Bowl trips, chance of at least his actual titles, ring-distribution bars, and a season-by-season table of round win chances (actual vs projected rounds marked).
-- A single season or year range shows the matching playoff runs. All seasons also offers the career leaderboard.
+- The playoff run leaderboard covers the selected season, range, or full archive. It opens with the highest title chances first. Sort by any column and filter by actual title outcome. All seasons also offers the career leaderboard.
 - The career leaderboard is sorted by **schedule-adjusted expected win %** (each game restated against an average playoff defense, neutral site), with as-played and actual win %, wins over expected, expected and actual titles, and the chance of at least his actual titles.
 - The “How to interpret the simulation” section covers limitations: not separated from receivers / line / scheme; the playoff gap doesn't repeat (playoff self describes, season form predicts); opponents drawn from a pool rather than that season's bracket; own team set to an average playoff team; independent simulations can yield expected-title totals that differ from the number of seasons.
 
@@ -216,9 +216,9 @@ In the initial backtest, prior-season averages improved next-year win forecasts 
 
 ### Drive EPA exploration
 
-Open **Drive efficiency** in the playoff or regular-season dashboard. Pick **All QBs** for the league distribution and a per-QB bucket table, or select one or two quarterbacks. Each bucket counts QB-games using the rate across the quarterback’s matching drives in that game. The drive archive covers completed seasons. It loads when the tab opens.
+Open **Drive research** in the playoff or regular-season dashboard. Pick **All QBs** for the league distribution and a per-QB bucket table, or select one or two quarterbacks. Each bucket counts QB-games using the rate across the quarterback’s matching drives in that game. The drive archive covers completed seasons. It loads when the workspace opens.
 
-**Graph explorer** uses the same quarterback, season, quarter, age, starting-win-probability, and sample filters. Choose preset age or win-probability brackets, or enter inclusive custom bounds. Age is measured in completed years on game day. A numeric age filter excludes unknown ages. Use the two axes to compare drive rates, full-game net points or QB EPA, actual win percentage, or scoring margin. Each point averages the same qualifying QB-games for both axes. Win percentage and scoring margin use final results from those games. Export the drive leaderboard or the plotted rows as a CSV with the active filters, or download the graph as an SVG. The browser aggregates the archived data after it loads. The adjusted drive benchmarks are fitted offline.
+**Graph explorer** has its own workspace and shares the drive and game filters. Choose preset age or starting-win-probability brackets, or enter inclusive custom bounds. Age is measured in completed years on game day. A numeric age filter excludes unknown ages. Either axis can show drive efficiency, touchdown or scoring-drive percentage, drive volume, full-game performance, or final results. Each point averages the same qualifying QB-games for both axes. Colors use the franchise with the most regular-season appearances in the archive. QB names, game-count sizing, and the unweighted linear fit can be toggled. The table sorts by either axis, sample size, team, or name. Export the drive leaderboard or plotted data as CSV, or download the graph as an SVG. The browser aggregates archived data and the adjusted drive benchmarks are fitted offline.
 
 The full and scoring-focused summaries show points per drive, offensive EPA per drive, QB EPA per drive, and QB EPA per play. Offensive points cover touchdowns, their successful conversions, and made field goals. A kick-only possession is included and has zero scrimmage EPA. QB metrics use recorded EPA on plays attributed to rostered QBs or primary QBs in the game archive. For the team metrics, a handoff-only drive can be attributed when the team used one identifiable QB in the game. The league row includes unattributed possessions.
 

@@ -68,11 +68,14 @@
   let SEASONS = [1999, 1999];
   const S = { qbs: null, period: null, qbA: 'P.Manning', qbB: 'T.Brady', round: '', week: '', from: null, to: null, result: '', metric: 'net', min: 5, seasonMin: 1, tab: 'tab-buckets',
     mode: 'A', proj: 'playoff_self', opp: 'bracket', traitMode: 'buckets', traitRule: 'above', netCutoff: '', epaCutoff: '', traitMin: 5, runSeason: '',
+    runOrder: 'season', runMetric: 'epa', runBenchmarks: '0', runShowAll: '0',
     driveQuarter: '', driveWp: '', driveWpMin: '', driveWpMax: '', driveAge: '', driveAgeMin: '', driveAgeMax: '',
     driveMetric: 'points', driveSample: 'scoring', driveRank: 'adjusted', driveMin: '5', driveMinMatching: '1',
-    graphX: 'win', graphY: 'qb', graphRate: 'observed' };
+    graphX: 'win', graphY: 'qb', graphRate: 'observed', graphLabels: '1', graphSize: '1', graphTrend: '1',
+    titleRunOutcome: '', titleRunLimit: '25' };
   const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: { key: 'season', dir: -1 }, box: { key: 'season', dir: -1 }, seasons: { key: 'season', dir: -1 },
-    tboard: { key: 'adj', dir: -1 }, traitCutoff: { key: 'share', dir: -1 }, traitBuckets: { key: 'share', dir: -1 } };
+    tboard: { key: 'adj', dir: -1 }, titleRuns: { key: 'title', dir: -1 }, titleQbRuns: { key: 'season', dir: -1 }, graph: { key: 'y', dir: -1 },
+    traitCutoff: { key: 'share', dir: -1 }, traitBuckets: { key: 'share', dir: -1 } };
   const MODES = ['A', 'B'];
   const PROJS = ['playoff_self', 'season_form', 'own_games'];
   const OPPS = ['bracket', 'pool'];
@@ -106,13 +109,17 @@
     S.netCutoff = validCutoff(S.netCutoff);
     S.epaCutoff = validCutoff(S.epaCutoff);
     S.traitMin = validMinimum(S.traitMin);
-    for (const id of DRIVE_SELECTS) {
+    for (const id of [...DRIVE_SELECTS, 'titleRunOutcome', 'titleRunLimit']) {
       if (!Array.from($(`#${id}`).options, (option) => option.value).includes(S[id])) S[id] = $(`#${id}`).value;
     }
     for (const id of DRIVE_INPUTS) S[id] = driveNumber(id, S[id]);
     if (!Object.hasOwn(DRIVE_METRICS, S.driveMetric)) S.driveMetric = 'points';
+    if (!['season', 'wins', 'epa', 'net', 'title'].includes(S.runOrder)) S.runOrder = 'season';
+    if (!Object.hasOwn(RUN_METRICS, S.runMetric)) S.runMetric = 'epa';
+    for (const id of ['runBenchmarks', 'runShowAll']) S[id] = S[id] === '1' ? '1' : '0';
     if (!Object.hasOwn(GRAPH_METRICS, S.graphX)) S.graphX = 'win';
     if (!Object.hasOwn(GRAPH_METRICS, S.graphY)) S.graphY = 'qb';
+    for (const id of GRAPH_TOGGLES) S[id] = S[id] === '0' ? '0' : '1';
     if (REGULAR) {
       S.round = '';
       if (!ROWS.some((r) => r.week === Number(S.week))) S.week = '';
@@ -126,10 +133,13 @@
       }
     }
   }
-  function writeHash() {
+  function hashFor(state) {
     const h = new URLSearchParams();
-    for (const [k, v] of Object.entries(S)) if (v !== '' && v !== null) h.set(k, v);
-    history.replaceState(null, '', `#${h}`);
+    for (const [k, v] of Object.entries(state)) if (v !== '' && v !== null) h.set(k, v);
+    return `#${h}`;
+  }
+  function writeHash() {
+    history.replaceState(null, '', hashFor(S));
     $('#dataset-playoffs').href = `?${location.hash}`;
     $('#dataset-regular').href = `?season=regular${location.hash}`;
   }
@@ -260,6 +270,7 @@
   const tone = (v, eps = 0.05) => (v > eps ? 'good' : v < -eps ? 'poor' : '');
   function table(el, head, rows, opts = {}) {
     // head: [{label, cls, sort}], rows: [{cells: [{text, cls}]}]
+    const activeSort = el.contains(document.activeElement) ? document.activeElement.dataset.sort : undefined;
     el.replaceChildren();
     const thead = el.createTHead(), hr = thead.insertRow();
     for (const h of head) {
@@ -271,6 +282,7 @@
         if (opts.sort?.key === h.sort) th.setAttribute('aria-sort', opts.sort.dir < 0 ? 'descending' : 'ascending');
         b.addEventListener('click', () => opts.onSort(h.sort));
         th.append(b);
+        if (h.sort === activeSort) b.focus({ preventScroll: true });
       } else th.textContent = h.label;
       hr.append(th);
     }
@@ -733,26 +745,58 @@
     $$('.js-min').forEach((el) => { el.value = String(S.period === 'all' ? S.min : S.seasonMin); });
     const titles = S.tab === 'tab-titles';
     const runs = S.tab === 'tab-runs';
-    const drives = S.tab === 'tab-drives' || S.tab === 'tab-graphs';
-    $('#drive-context').hidden = !drives;
+    const graphs = S.tab === 'tab-graphs';
+    const research = S.tab === 'tab-drives' || graphs;
+    const driveContext = $('#drive-context');
+    if (research && driveContext.dataset.tab !== S.tab) driveContext.open = true;
+    driveContext.dataset.tab = S.tab;
+    driveContext.hidden = !research;
+    $('#drive-status').hidden = !research;
+    $('.pq').classList.toggle('pq-graph-workspace', graphs);
+    $('#analysis-tabs').hidden = research;
+    $('#research-period-filter').hidden = !research;
+    $('#research-period').value = S.period;
     const field = S.qbs === 'all';
     const infoView = INFO_TABS.includes(S.tab);
     $('#qbs').value = S.qbs;
     const workspace = S.period === 'all' ? S.qbs : S.period;
     const panel = $('#workspace-panel');
+    const filters = $('#filters');
+    const graphFilters = $('#graph-filter-body');
+    if (graphs && filters.parentElement !== graphFilters) graphFilters.append(filters, driveContext);
+    if (!graphs && filters.parentElement === graphFilters) {
+      panel.insertBefore(filters, $('#qb-profiles'));
+      panel.insertBefore(driveContext, $('#graph-filters'));
+    }
+    $('#graph-filters').hidden = !graphs;
+    if (graphs) {
+      const period = p.period === 'all' ? 'All seasons' : p.from === p.to ? p.from : `${p.from}–${p.to}`;
+      const scope = field ? 'All QBs' : [p.qbA, p.qbB].filter(Boolean).map(qbName).join(' vs ');
+      $('#graph-filter-caption').textContent = `· ${period} · ${scope}`;
+    }
+    filters.hidden = titles && field && p.period === 'all';
     panel.hidden = infoView;
-    panel.setAttribute('aria-labelledby', `view-${workspace}`);
-    $('#qbs-filter').hidden = S.period === 'all' || S.tab === 'tab-traits';
-    syncTabs($$('#workspace-tabs [role="tab"]'), 'view', infoView ? S.tab.slice('tab-'.length) : workspace);
+    panel.setAttribute('aria-labelledby', research ? `nav-${S.tab.slice('tab-'.length)}` : `view-${workspace}`);
+    $('#qbs-filter').hidden = !research && (S.period === 'all' || S.tab === 'tab-traits');
+    syncTabs($$('#workspace-tabs [role="tab"]'), 'view', infoView || research ? S.tab.slice('tab-'.length) : workspace);
+    if (research && panel.dataset.currentTab !== S.tab) {
+      const nav = $('#workspace-tabs');
+      const active = $('[aria-selected="true"]', nav).getBoundingClientRect();
+      const strip = nav.getBoundingClientRect();
+      if (active.right > strip.right || active.left < strip.left) {
+        nav.scrollLeft += (active.left + active.right - strip.left - strip.right) / 2;
+      }
+    }
+    panel.dataset.currentTab = S.tab;
     $('#qbA-filter').hidden = S.qbs === 'all';
     $('#qbB-filter').hidden = S.qbs !== 'compare';
     $('#qbA-label').textContent = S.qbs === 'one' ? 'Quarterback' : 'Quarterback A';
     $('#from-label').textContent = S.period === 'single' ? 'Season' : 'First season';
     $('#from-filter').hidden = S.period === 'all';
     $('#to-filter').hidden = S.period !== 'range';
-    $('#round-filter').hidden = REGULAR || titles || runs || drives;
-    $('#week-filter').hidden = !REGULAR || drives;
-    $('#result-filter').hidden = titles || runs || drives || S.tab === 'tab-xwins' || (!field && S.tab === 'tab-rankings');
+    $('#round-filter').hidden = REGULAR || titles || runs || research;
+    $('#week-filter').hidden = !REGULAR || research;
+    $('#result-filter').hidden = titles || runs || research || S.tab === 'tab-xwins' || (!field && S.tab === 'tab-rankings');
     $('#field-headline').hidden = !field;
     $('#league').hidden = !field;
     $('#leaderboard').hidden = !field;
@@ -761,11 +805,10 @@
     $('#xboard-section').hidden = !field;
     $('#titles-h2h').hidden = field;
     $('#titles-board-section').hidden = !field || S.period !== 'all';
-    $('#titles-season-section').hidden = !field || S.period === 'all';
+    $('#titles-season-section').hidden = !field;
     $('#titles-totalnote').hidden = !field || S.period !== 'all';
     $('#nav-rankings').textContent = field ? 'Consistency' : REGULAR ? 'Result splits' : 'Win/loss splits';
-    $('#metric-filter').hidden = titles || runs || drives || S.tab === 'tab-log';
-    $('#title-metric-filter').hidden = !titles;
+    $('#metric-filter').hidden = titles || runs || research || S.tab === 'tab-log';
     $('#title-metric').value = simMetric(S.metric);
     $('#nav-runs').hidden = REGULAR || workspace !== 'one';
     syncTabs($$('#analysis-tabs [role="tab"]'), 'tab', S.tab);
@@ -779,7 +822,8 @@
 
   function renderProfiles(p) {
     const section = $('#qb-profiles');
-    const showBio = p.period === 'all' && p.qbs === 'one' && !INFO_TABS.includes(p.tab) && p.qbA && p.qbA !== FIELD;
+    const showBio = p.period === 'all' && p.qbs === 'one' && !INFO_TABS.includes(p.tab)
+      && p.tab !== 'tab-graphs' && p.tab !== 'tab-drives' && p.qbA && p.qbA !== FIELD;
     const names = showBio ? [p.qbA] : [];
     section.hidden = !names.length;
     if (!names.length) return;
@@ -818,13 +862,16 @@
       const body = document.createElement('div');
       const heading = document.createElement('h2');
       heading.textContent = name;
+      const teamLine = document.createElement('p');
+      teamLine.className = 'pq-note pq-bio-teams';
+      teamLine.textContent = [...teams].join(' · ');
       const details = document.createElement('dl');
       const draft = bio.draft_year && [bio.draft_year, bio.draft_team,
         bio.draft_round && `Round ${bio.draft_round}`, bio.draft_pick && `Pick ${bio.draft_pick}`].filter(Boolean).join(' · ');
       const height = bio.height && `${Math.floor(bio.height / 12)}′ ${bio.height % 12}″`;
       const size = [height, bio.weight && `${bio.weight} lb`].filter(Boolean).join(' · ');
       for (const [label, value] of [['College', bio.college_name], ['Draft', draft], ['Size', size],
-        ['Rookie season', bio.rookie_season], [REGULAR ? 'Regular-season teams' : 'Playoff teams', [...teams].join(', ')]]) {
+        ['Rookie season', bio.rookie_season]]) {
         if (!value) continue;
         const term = document.createElement('dt');
         const description = document.createElement('dd');
@@ -832,64 +879,152 @@
         description.textContent = value;
         details.append(term, description);
       }
-      body.append(heading, details);
+      body.append(heading, teamLine);
+      if (details.childElementCount) {
+        const bioDetails = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Player bio';
+        bioDetails.append(summary, details);
+        body.append(bioDetails);
+      }
       card.append(portrait, body);
       return card;
     }));
   }
 
-  function renderRunChart(selector, games, career, metric, format) {
-    const [min, max] = d3.extent(career, (r) => val(r, metric));
-    const scale = d3.scaleLinear().domain([Math.min(0, min), Math.max(1, max)]).range([0, 100]);
+  const RUN_METRICS = {
+    epa: { label: 'QB total EPA', value: (r) => r.qb_epa, format: (v) => fmtSigned(v, 2) },
+    epa_play: { label: 'QB EPA per play', value: (r) => r.qb_epa_per_play, format: (v) => fmtSigned(v, 3) },
+    epa_era: { label: 'Era-adjusted QB EPA', value: (r) => r.qb_epa_era, format: (v) => fmtSigned(v, 2) },
+    net: { label: 'Net points', value: (r) => r.net_points, format: String },
+    net_era: { label: 'Era-adjusted net points', value: (r) => r.net_points_era, format: (v) => fmtNum(v, 1) },
+  };
+  const runSimWatches = new Set();
+
+  function playoffRunLink(qb, season, text, selected = false) {
+    const target = { qbs: 'one', period: 'all', qbA: qb, tab: 'tab-runs', runSeason: String(season) };
+    if (S.tab === 'tab-titles') Object.assign(target, { runOrder: 'title', runShowAll: '0' });
+    const link = document.createElement('a');
+    link.href = hashFor({ ...S, ...target });
+    link.textContent = text;
+    link.setAttribute('aria-label', `${qb} ${season} playoff run`);
+    if (selected) link.setAttribute('aria-current', 'true');
+    link.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      Object.assign(S, target);
+      render();
+      $('#run-heading').focus();
+    });
+    return { node: link, cls: 'l' };
+  }
+
+  function renderRunChart(games, career, metric) {
+    const [min, max] = d3.extent(career, metric.value);
+    const scale = d3.scaleLinear().domain([Math.min(0, min), Math.max(0, max)]).range([0, 100]);
     const zero = scale(0);
-    const rows = d3.select($(selector)).style('--zero', `${zero}%`)
+    const rows = d3.select($('#run-game-chart')).style('--zero', `${zero}%`)
       .selectAll('.pq-run-bar-row').data(games).join('div').attr('class', 'pq-run-bar-row');
-    rows.selectAll('.pq-run-opponent').data((r) => [r]).join('span').attr('class', 'pq-run-opponent').text((r) => r.opponent);
+    rows.selectAll('.pq-run-opponent').data((r) => [r]).join('span').attr('class', 'pq-run-opponent')
+      .text((r) => `${r.round} · ${r.opponent}`);
     const tracks = rows.selectAll('.pq-run-track').data((r) => [r]).join('span').attr('class', 'pq-run-track');
-    tracks.selectAll('.pq-run-bar').data((r) => [val(r, metric)]).join('span')
+    tracks.selectAll('.pq-run-bar').data((r) => [metric.value(r)]).join('span')
       .attr('class', (value) => value < 0 ? 'pq-run-bar negative' : 'pq-run-bar')
       .style('left', (value) => `${Math.min(zero, scale(value))}%`)
       .style('width', (value) => `${Math.abs(scale(value) - zero)}%`);
-    rows.selectAll('.pq-run-value').data((r) => [val(r, metric)]).join('span').attr('class', 'pq-run-value').text(format);
+    rows.selectAll('.pq-run-value').data((r) => [metric.value(r)]).join('span').attr('class', 'pq-run-value').text(metric.format);
   }
 
   function renderPlayoffRuns(p) {
     const career = ROWS.filter((r) => r.qb === p.qbA);
+    const titleMode = p.runOrder === 'title';
+    const model = SIMS[p.opp];
+    const titleChances = new Map(titleMode && model ? model.seasonRows.filter((r) =>
+      r.qb_id === career[0]?.qb_id && r.metric === simMetric(p.metric) && r.mode === p.mode && r.projection === p.proj
+    ).map((r) => [`${r.season}|${r.team}`, r.title]) : []);
+    if (titleMode && !model && career.length && !runSimWatches.has(p.opp)) {
+      runSimWatches.add(p.opp);
+      loadSim(p.opp).then(() => { if (S.tab === 'tab-runs' && S.opp === p.opp) render(); });
+    }
     const runs = d3.group(career, (r) => String(r.season));
-    const years = [...runs.keys()].sort(d3.descending);
+    const ranked = [...runs].map(([year, games]) => ({
+      year, season: +year, team: games[0].team, ...tallyResults(games),
+      epa: d3.mean(games, (r) => r.qb_epa), net: d3.mean(games, (r) => r.net_points),
+      title: titleChances.get(`${year}|${games[0].team}`) ?? null,
+    }));
+    const ordered = sortRows(ranked, { key: p.runOrder, dir: -1 }, [], (a, b) => b.season - a.season);
+    const years = ordered.map((r) => r.year);
     const select = $('#runSeason');
     S.runSeason = runs.has(S.runSeason) ? S.runSeason : years[0] ?? '';
-    if (select.dataset.qb !== p.qbA) {
-      select.replaceChildren(...years.map((year) => new Option(`${year} · ${runs.get(year)[0].team}`, year)));
-      select.dataset.qb = p.qbA;
+    const optionsKey = `${p.qbA}|${years.join(',')}`;
+    if (select.dataset.options !== optionsKey) {
+      select.replaceChildren(...ordered.map((r) => new Option(`${r.year} · ${r.team}`, r.year)));
+      select.dataset.options = optionsKey;
     }
     select.value = S.runSeason;
+    $('#runOrder').value = p.runOrder;
     select.disabled = !years.length;
     $('#run-empty').hidden = years.length > 0;
+    $('#run-list').hidden = !years.length;
     $('#run-details').hidden = !years.length;
     if (!years.length) return;
 
+    const modelNote = $('#run-model-note');
+    modelNote.hidden = !titleMode;
+    if (titleMode) {
+      if (model) {
+        const settings = ['title-metric', 'mode', 'proj', 'opp'].map((id) => $(`#${id}`).selectedOptions[0].textContent).join(' · ');
+        modelNote.textContent = ordered.some((r) => r.title !== null) ? settings : `No title chances for this QB under these settings. ${settings}`;
+      } else {
+        modelNote.textContent = simErrors[p.opp] ? 'Title chances are unavailable. Runs are listed by season.' : 'Loading modeled title chances…';
+      }
+    }
+    const visible = p.runShowAll === '1' ? ordered : ordered.slice(0, 6);
+    const more = $('#run-more');
+    more.hidden = ordered.length <= 6;
+    more.textContent = p.runShowAll === '1' ? 'Show first 6 runs' : `Show all ${ordered.length} runs`;
+    more.setAttribute('aria-expanded', String(p.runShowAll === '1'));
+    table($('#run-career'), [
+      { label: 'Season', cls: 'l' }, { label: 'Team', cls: 'l' }, { label: 'Record' },
+      { label: 'QB EPA/game' }, { label: 'Net points/game' }, ...(titleMode ? [{ label: 'Modeled title chance' }] : []),
+    ], visible.map((r) => ({ cls: r.year === S.runSeason ? 'pq-run-selected' : '', cells: [
+      playoffRunLink(p.qbA, r.year, r.year, r.year === S.runSeason), cell(r.team, 'l'), cell(record(r)),
+      cell(fmtSigned(r.epa, 2)), cell(fmtNum(r.net)), ...(titleMode ? [cell(fmtPct(pct100(r.title)))] : []),
+    ] })));
     const games = runs.get(S.runSeason).sort((a, b) => d3.ascending(a.round_num, b.round_num));
+    const showBenchmarks = p.runBenchmarks === '1';
     const fieldScope = { from: SEASONS[0], to: SEASONS[1] };
-    const netRates = fieldWinRates({ ...fieldScope, metric: 'net' });
-    const epaRates = fieldWinRates({ ...fieldScope, metric: 'epa' });
+    const netRates = showBenchmarks ? fieldWinRates({ ...fieldScope, metric: 'net' }) : null;
+    const epaRates = showBenchmarks ? fieldWinRates({ ...fieldScope, metric: 'epa' }) : null;
     const formatEpa = (value) => fmtSigned(value, 2);
+    $('#run-heading').textContent = `${S.runSeason} playoff run`;
+    $('#runMetric').value = p.runMetric;
+    $('#runBenchmarks').checked = showBenchmarks;
+    $('#run-win-note').hidden = !showBenchmarks;
+    const hasPartial = games.some((r) => r.partial_game);
+    $('#run-partial-note').hidden = !hasPartial;
+    const description = [showBenchmarks && 'run-win-note', hasPartial && 'run-partial-note'].filter(Boolean).join(' ');
+    const gameTable = $('#run-games');
+    if (description) gameTable.setAttribute('aria-describedby', description);
+    else gameTable.removeAttribute('aria-describedby');
     $('#run-team').textContent = games[0].team;
     $('#run-record').textContent = record(tallyResults(games));
     $('#run-epa').textContent = formatEpa(d3.sum(games, (r) => r.qb_epa));
     $('#run-net').textContent = d3.sum(games, (r) => r.net_points);
-    renderRunChart('#run-epa-chart', games, career, 'epa', formatEpa);
-    renderRunChart('#run-net-chart', games, career, 'net', String);
-    table($('#run-games'), [
+    renderRunChart(games, career, RUN_METRICS[p.runMetric]);
+    table(gameTable, [
       { label: 'Round', cls: 'l' }, { label: 'Opponent', cls: 'l' }, { label: 'Result' },
-      { label: 'QB total EPA' }, { label: 'EPA bucket win %' },
-      { label: 'Net points' }, { label: 'Net points bucket win %' },
+      { label: 'QB plays' }, { label: 'QB total EPA' }, { label: 'QB EPA/play' }, { label: 'Net points' },
+      ...(showBenchmarks ? [{ label: 'EPA bucket win %' }, { label: 'Net points bucket win %' }] : []),
     ], games.map((r) => ({
       cells: [
         cell(r.round, 'l'), cell(r.opponent, 'l'),
         cell(`${r.result} ${r.team_points}–${r.opp_points}`, r.result === 'W' ? 'good' : 'poor'),
-        cell(formatEpa(r.qb_epa)), cell(fmtPct(pct100(epaRates.get(bucket('epa', r))))),
-        cell(r.net_points), cell(fmtPct(pct100(netRates.get(bucket('net', r))))),
+        cell(`${r.qb_plays}${r.partial_game ? ' †' : ''}`), cell(formatEpa(r.qb_epa)),
+        cell(fmtSigned(r.qb_epa_per_play, 3)), cell(r.net_points),
+        ...(showBenchmarks ? [
+          cell(fmtPct(pct100(epaRates.get(bucket('epa', r))))), cell(fmtPct(pct100(netRates.get(bucket('net', r))))),
+        ] : []),
       ],
     })));
   }
@@ -902,16 +1037,30 @@
   };
   const GRAPH_METRICS = {
     ...DRIVE_METRICS,
-    win: { label: 'Actual win %', value: (game) => game ? Number(game.result === 'W') * 100 : null },
+    tdDrives: { label: 'Touchdown drives %', percent: true, drive: (rows) => d3.mean(rows, (r) => r.points >= 6 ? 100 : 0) },
+    scoringDrives: { label: 'Scoring drives %', percent: true, drive: (rows) => d3.mean(rows, (r) => r.points > 0 ? 100 : 0) },
+    positiveDrives: { label: 'Positive EPA drives %', percent: true, drive: (rows, p) => {
+      const field = p.driveSample === 'full' ? 'full_epa' : 'offense_epa';
+      return d3.mean(rows, (r) => Number.isFinite(r[field]) ? (r[field] > 0 ? 100 : 0) : null);
+    } },
+    drivesGame: { label: 'Matching drives per game', drive: (rows) => rows.length },
+    qbPlaysDrive: { label: 'QB plays per drive', drive: (rows) => d3.mean(rows, (r) => r.qb_plays ?? 0) },
+    win: { label: 'Actual win %', percent: true, team: true, value: (game) => game ? Number(game.result === 'W') * 100 : null },
+    margin: { label: 'Final scoring margin', team: true, value: (game) => game ? game.team_points - game.opp_points : null },
+    pointsFor: { label: 'Final points scored', team: true, value: (game) => game?.team_points },
+    pointsAgainst: { label: 'Final points allowed', team: true, value: (game) => game?.opp_points },
     netGame: { label: 'Full-game net points', value: (game) => game?.net_points },
     epaGame: { label: 'Full-game QB EPA', value: (game) => game?.qb_epa },
-    margin: { label: 'Final scoring margin', value: (game) => game ? game.team_points - game.opp_points : null },
+    netEra: { label: 'Era-adjusted net points/game', value: (game) => game?.net_points_era },
+    epaEra: { label: 'Era-adjusted QB EPA/game', value: (game) => game?.qb_epa_era },
+    epaGamePlay: { label: 'Full-game QB EPA/play', value: (game) => game?.qb_epa_per_play },
   };
   const DRIVE_SELECTS = ['driveQuarter', 'driveWp', 'driveAge', 'driveSample', 'driveRank', 'graphRate'];
   const DRIVE_INPUTS = ['driveWpMin', 'driveWpMax', 'driveAgeMin', 'driveAgeMax', 'driveMin', 'driveMinMatching'];
+  const GRAPH_TOGGLES = ['graphLabels', 'graphSize', 'graphTrend'];
   const AGE_EDGES = [25, 30, 35, 40];
   let driveData, driveRequest, driveError;
-  let driveCsv, graphCsv;
+  let driveCsv, graphCsv, graphPlot;
   const driveMetricValue = (r, m, sample) => [
     r.points, sample === 'full' ? r.full_epa : r.offense_epa, r.qb_epa,
     r.qb_plays ? r.qb_epa / r.qb_plays : null,
@@ -1113,8 +1262,13 @@
       text { font-family: system-ui, sans-serif; }
       .tick text { fill: ${color('--muted')}; font-size: 12px; }
       .domain, .tick line { stroke: ${color('--line')}; }
+      .pq-graph-grid line { stroke: ${color('--grid')}; }
+      .pq-graph-grid .domain { display: none; }
       .pq-graph-axis { text-anchor: middle; fill: ${color('--fg')}; font-size: 13px; font-weight: 600; }
-      .pq-graph-dot { fill: ${color('--c1')}; fill-opacity: .68; stroke: ${color('--panel')}; stroke-width: 1px; }
+      .pq-graph-dot { fill-opacity: .85; stroke: ${color('--panel')}; stroke-width: 1px; }
+      .pq-graph-trend { stroke: ${color('--muted')}; stroke-width: 2px; stroke-dasharray: 7 4; }
+      .pq-graph-name { fill: ${color('--fg')}; stroke: ${color('--panel')}; stroke-width: 3px; paint-order: stroke; }
+      .pq-graph-leader { stroke: ${color('--muted')}; stroke-opacity: .5; }
     `;
     const background = document.createElementNS(svg.namespaceURI, 'rect');
     background.setAttribute('width', width);
@@ -1124,8 +1278,9 @@
     downloadBlob('qb-graph-explorer.svg', new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
   }
 
-  function graphGameValue(drives, game, metric, p) {
-    if (metric.value) return metric.value(game);
+  function graphGameValue(drives, teamGame, playerGame, metric, p) {
+    if (metric.drive) return metric.drive(drives, p);
+    if (metric.value) return metric.value(metric.team ? teamGame : playerGame);
     const stats = driveStats(drives, metric, p.driveSample);
     return stats.count >= +p.driveMinMatching ? stats[p.graphRate] : null;
   }
@@ -1134,65 +1289,160 @@
     const games = selectedDrives(p);
     if (!games) return;
     const x = GRAPH_METRICS[p.graphX], y = GRAPH_METRICS[p.graphY];
+    $('#graph-rate-filter').hidden = x.index === undefined && y.index === undefined;
+    for (const id of GRAPH_TOGGLES) $(`#${id}`).checked = p[id] === '1';
     const field = p.qbs === 'all' || [p.qbA, p.qbB].includes(FIELD);
     $('#drive-min-filter').hidden = false;
     const ids = new Set([p.qbA, p.qbB].filter(Boolean).map((name) => driveData.playerIndex.get(playersByName.get(name)?.id)));
     const included = games.filter((r) => r.qb !== null && (field || ids.has(r.qb)) && (p.driveSample === 'full' || r.scoring));
     const byPlayer = d3.group(included, (r) => r.qb, (r) => r.game);
-    const chartRows = [];
+    const qualifying = [];
     for (const [qb, byGame] of byPlayer) {
       const points = [];
       for (const [game, drives] of byGame) {
         if (drives.length < +p.driveMinMatching) continue;
         const result = driveData.gameResults[game];
         const playerGame = result?.qb_id === driveData.players[qb] ? result : null;
-        const vx = graphGameValue(drives, ['win', 'margin'].includes(p.graphX) ? result : playerGame, x, p);
-        const vy = graphGameValue(drives, ['win', 'margin'].includes(p.graphY) ? result : playerGame, y, p);
+        const vx = graphGameValue(drives, result, playerGame, x, p);
+        const vy = graphGameValue(drives, result, playerGame, y, p);
         if (Number.isFinite(vx) && Number.isFinite(vy)) points.push({ x: vx, y: vy });
       }
       if (points.length >= +p.driveMin) {
-        chartRows.push({ name: driveData.names[qb], games: points.length, x: d3.mean(points, (r) => r.x), y: d3.mean(points, (r) => r.y) });
+        qualifying.push({ name: driveData.names[qb], team: driveData.primary_teams?.[qb] || '', games: points.length,
+          x: d3.mean(points, (r) => r.x), y: d3.mean(points, (r) => r.y) });
       }
     }
-    chartRows.sort((a, b) => d3.descending(a.y, b.y) || d3.ascending(a.name, b.name));
-    const format = (value, axis) => axis === 'win' ? fmtPct(value) : fmtNum(value, 2);
-    table($('#graph-values'), [{ label: 'QB', cls: 'l' }, { label: 'QB-games' }, { label: x.label }, { label: y.label }],
-      chartRows.map((r) => ({ cells: [cell(r.name, 'l'), cell(r.games), cell(format(r.x, p.graphX)), cell(format(r.y, p.graphY))] })),
-      { empty: 'No QBs qualify with these metrics and filters.' });
+    const chartRows = sortRows(qualifying, sorts.graph, ['name', 'team'],
+      (a, b) => d3.descending(a.y, b.y) || d3.ascending(a.name, b.name));
+    const format = (value, metric) => metric.percent ? fmtPct(value) : fmtNum(value, 2);
+    table($('#graph-values'), [{ label: 'QB', cls: 'l', sort: 'name' }, { label: 'QB-games', sort: 'games' },
+      { label: x.label, sort: 'x' }, { label: y.label, sort: 'y' }, { label: 'Career team', cls: 'l', sort: 'team' }],
+      chartRows.map((r) => ({ cells: [cell(r.name, 'l'), cell(r.games), cell(format(r.x, x)), cell(format(r.y, y)), cell(r.team || '—', 'l')] })),
+      { sort: sorts.graph, onSort: (key) => toggleSort('graph', key, key === 'name' || key === 'team'),
+        empty: 'No QBs qualify with these metrics and filters.' });
     const settings = exportSettings(p);
-    graphCsv = [[...settings.headers, 'Drive rates', 'QB', 'QB-games', `X: ${x.label}`, `Y: ${y.label}`],
-      ...chartRows.map((r) => [...settings.values, p.graphRate, r.name, r.games, r.x, r.y])];
+    graphCsv = [[...settings.headers, 'Drive rates', 'QB', 'QB-games', `X: ${x.label}`, `Y: ${y.label}`, 'Career team'],
+      ...chartRows.map((r) => [...settings.values, p.graphRate, r.name, r.games, r.x, r.y, r.team])];
     $('#graph-export').disabled = !chartRows.length;
     $('#graph-image').disabled = !chartRows.length;
-    renderGraphPlot(chartRows, x.label, y.label, (r) =>
-      `${r.name} · ${r.games} games · ${x.label} ${format(r.x, p.graphX)} · ${y.label} ${format(r.y, p.graphY)}`);
+    graphPlot = { rows: chartRows, x, y, describe: (r) =>
+      `${r.name}${r.team ? ` (${r.team})` : ''} · ${r.games} games · ${x.label} ${format(r.x, x)} · ${y.label} ${format(r.y, y)}` };
+    redrawGraph();
   }
 
-  function renderGraphPlot(rows, xLabel, yLabel, describe) {
+  function redrawGraph() {
+    if (graphPlot) renderGraphPlot(graphPlot.rows, graphPlot.x, graphPlot.y, S, graphPlot.describe);
+  }
+
+  function graphTeamColor(team, dark) {
+    const palette = driveData.team_colors?.[team];
+    const primary = d3.hsl(palette?.team_color || '#58738d');
+    const accent = d3.hsl(palette?.team_color2 || '#58738d');
+    const color = primary.s < 0.24 && accent.s >= 0.24 ? accent : primary;
+    color.l = Math.min(dark ? .78 : .58, Math.max(dark ? .53 : .29, color.l));
+    return color.formatHex();
+  }
+
+  function graphFit(rows) {
+    if (rows.length < 2) return null;
+    const x = d3.mean(rows, (r) => r.x), y = d3.mean(rows, (r) => r.y);
+    const xx = d3.sum(rows, (r) => (r.x - x) ** 2);
+    if (xx === 0) return null;
+    const yy = d3.sum(rows, (r) => (r.y - y) ** 2);
+    const xy = d3.sum(rows, (r) => (r.x - x) * (r.y - y));
+    const slope = xy / xx;
+    return { slope, at: (value) => y + slope * (value - x), r2: yy ? Math.min(1, xy * xy / (xx * yy)) : null };
+  }
+
+  function graphLabels(points, bounds, font) {
+    const labels = [];
+    const priority = points.slice().sort((a, b) => b.games - a.games || d3.ascending(a.name, b.name));
+    for (const point of priority) {
+      const size = font(point.games);
+      const w = point.name.length * size * .60 + 5, h = size + 4;
+      const gap = point.r + 4;
+      const positions = [[gap, -h / 2], [-w - gap, -h / 2], [gap, -h - 3], [-w - gap, -h - 3],
+        [gap, 3], [-w - gap, 3], [-w / 2, -h - gap], [-w / 2, gap]];
+      for (const [dx, dy] of positions) {
+        const x = point.px + dx, y = point.py + dy;
+        if (x < bounds.left || x + w > bounds.right || y < bounds.top || y + h > bounds.bottom) continue;
+        if (labels.some((label) => x < label.x + label.w && x + w > label.x && y < label.y + label.h && y + h > label.y)) continue;
+        if (points.some((other) => other !== point && other.px + other.r > x && other.px - other.r < x + w
+          && other.py + other.r > y && other.py - other.r < y + h)) continue;
+        labels.push({ x, y, w, h, size, point, leader: Math.abs(dy) > h / 2 + 2 });
+        break;
+      }
+    }
+    return labels;
+  }
+
+  function renderGraphPlot(rows, xMetric, yMetric, p, describe) {
     const host = $('#graph-scatter');
     host.replaceChildren();
     host.hidden = !rows.length;
     $('#graph-point').textContent = '';
+    $('#graph-key').hidden = !rows.length;
     if (!rows.length) return;
-    const width = Math.max(320, host.clientWidth || 700), height = 360;
-    const m = { left: 60, right: 18, top: 20, bottom: 52 };
+    const width = Math.max(300, host.clientWidth || 950);
+    const available = window.innerHeight - Math.max(0, host.getBoundingClientRect().top) - 20;
+    const height = Math.round(Math.min(780, Math.max(width <= 500 ? 380 : 470, Math.min(available, window.innerHeight * .66))));
+    const m = { left: 68, right: 34, top: 25, bottom: 56 };
+    const bounds = { left: m.left, right: width - m.right, top: m.top, bottom: height - m.bottom };
     const domain = (key) => {
       const [lo, hi] = d3.extent(rows, (r) => r[key]);
       const pad = (hi - lo || Math.max(1, Math.abs(lo))) * 0.08;
       return [lo - pad, hi + pad];
     };
-    const x = d3.scaleLinear().domain(xLabel === 'Actual win %' ? [0, 100] : domain('x')).nice().range([m.left, width - m.right]);
-    const y = d3.scaleLinear().domain(yLabel === 'Actual win %' ? [0, 100] : domain('y')).nice().range([height - m.bottom, m.top]);
+    const x = d3.scaleLinear().domain(xMetric.percent ? [0, 100] : domain('x')).nice().range([bounds.left, bounds.right]);
+    const y = d3.scaleLinear().domain(yMetric.percent ? [0, 100] : domain('y')).nice().range([bounds.bottom, bounds.top]);
     const svg = d3.select(host).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('height', height)
-      .attr('role', 'img').attr('aria-label', `${yLabel} versus ${xLabel} by quarterback`);
-    svg.append('g').attr('transform', `translate(0,${height - m.bottom})`).call(d3.axisBottom(x).ticks(width > 500 ? 7 : 4));
-    svg.append('g').attr('transform', `translate(${m.left},0)`).call(d3.axisLeft(y).ticks(6));
-    svg.append('text').attr('class', 'pq-graph-axis').attr('x', (width + m.left - m.right) / 2).attr('y', height - 8).text(xLabel);
-    svg.append('text').attr('class', 'pq-graph-axis').attr('transform', `translate(14,${(height + m.top - m.bottom) / 2}) rotate(-90)`).text(yLabel);
-    svg.append('g').selectAll('circle').data(rows).join('circle').attr('class', 'pq-graph-dot')
-      .attr('cx', (r) => x(r.x)).attr('cy', (r) => y(r.y)).attr('r', 5)
+      .attr('role', 'img').attr('aria-label', `${yMetric.label} versus ${xMetric.label} by quarterback`);
+    const xTicks = width > 600 ? 8 : 4;
+    const tickPercent = (value) => `${value}%`;
+    const xAxis = d3.axisBottom(x).ticks(xTicks);
+    const yAxis = d3.axisLeft(y).ticks(7);
+    if (xMetric.percent) xAxis.tickFormat(tickPercent);
+    if (yMetric.percent) yAxis.tickFormat(tickPercent);
+    svg.append('g').attr('class', 'pq-graph-grid').attr('transform', `translate(${bounds.left},0)`)
+      .call(d3.axisLeft(y).ticks(7).tickSize(bounds.left - bounds.right).tickFormat(''));
+    svg.append('g').attr('transform', `translate(0,${bounds.bottom})`).call(xAxis);
+    svg.append('g').attr('transform', `translate(${bounds.left},0)`).call(yAxis);
+    svg.append('text').attr('class', 'pq-graph-axis').attr('x', (bounds.left + bounds.right) / 2).attr('y', height - 10).text(xMetric.label);
+    svg.append('text').attr('class', 'pq-graph-axis').attr('transform', `translate(15,${(bounds.top + bounds.bottom) / 2}) rotate(-90)`).text(yMetric.label);
+    const fit = p.graphTrend === '1' ? graphFit(rows) : null;
+    $('#graph-fit').textContent = fit
+      ? `${rows.length} QBs · Slope ${fmtSigned(fit.slope, 3)} · R² ${fmtNum(fit.r2, 2)}`
+      : `${rows.length} QBs${p.graphTrend === '1' ? ' · Trend line needs different X values' : ''}`;
+    if (fit) {
+      const [lo, hi] = d3.extent(rows, (r) => r.x);
+      svg.append('defs').append('clipPath').attr('id', 'graph-plot-clip').append('rect')
+        .attr('x', bounds.left).attr('y', bounds.top).attr('width', bounds.right - bounds.left).attr('height', bounds.bottom - bounds.top);
+      svg.append('line').attr('class', 'pq-graph-trend').attr('clip-path', 'url(#graph-plot-clip)')
+        .attr('x1', x(lo)).attr('x2', x(hi)).attr('y1', y(fit.at(lo))).attr('y2', y(fit.at(hi)));
+    }
+    const dark = d3.hsl(getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#ffffff').l < .5;
+    const maxGames = d3.max(rows, (r) => r.games);
+    const radius = d3.scaleSqrt().domain([0, maxGames]).range([3.5, 13]);
+    const font = d3.scaleSqrt().domain([0, maxGames]).range([10, 13]);
+    const teams = [...new Set(rows.map((r) => r.team))].sort(d3.ascending);
+    const colors = new Map(teams.map((team) => [team, graphTeamColor(team, dark)]));
+    d3.select($('#graph-team-legend')).selectAll('span.pq-graph-team').data(teams).join('span')
+      .attr('class', 'pq-graph-team').style('--team-color', (team) => colors.get(team)).text((team) => team || 'Unknown team');
+    const points = rows.map((r) => ({ ...r, px: x(r.x), py: y(r.y), r: p.graphSize === '1' ? radius(r.games) : 6 }));
+    svg.append('g').selectAll('circle').data(points).join('circle').attr('class', 'pq-graph-dot')
+      .attr('cx', (r) => r.px).attr('cy', (r) => r.py).attr('r', (r) => r.r)
+      .attr('fill', (r) => colors.get(r.team)).attr('data-team', (r) => r.team)
       .on('pointerenter click', function (_, r) { $('#graph-point').textContent = describe(r); })
       .append('title').text(describe);
+    if (p.graphLabels === '1') {
+      const labels = graphLabels(points, bounds, p.graphSize === '1' ? font : () => 11);
+      const layer = svg.append('g').attr('aria-hidden', 'true');
+      layer.selectAll('line').data(labels.filter((r) => r.leader)).join('line').attr('class', 'pq-graph-leader')
+        .attr('x1', (r) => r.point.px).attr('y1', (r) => r.point.py)
+        .attr('x2', (r) => Math.max(r.x, Math.min(r.point.px, r.x + r.w))).attr('y2', (r) => r.y + r.h / 2);
+      layer.selectAll('text').data(labels).join('text').attr('class', 'pq-graph-name')
+        .attr('x', (r) => r.x).attr('y', (r) => r.y + r.size).attr('font-size', (r) => r.size).text((r) => r.point.name);
+    }
   }
 
   function render() {
@@ -1219,8 +1469,8 @@
   }
 
   // ---------- expected titles (simulation_<opponents>.json, each loaded on first use) ----------
-  let SIM = null, simError = null;
-  const SIMS = {}, simPromises = {};
+  let SIM = null;
+  const SIMS = {}, simPromises = {}, simErrors = {};
   const RN = ['WC', 'DIV', 'CON', 'SB'];
   const RFULL = { WC: 'Wild Card', DIV: 'Divisional', CON: 'Conference', SB: 'Super Bowl' };
   function loadSim(version) {
@@ -1234,7 +1484,7 @@
           for (const q of j.qbs) if (!j.byName.has(q.qb)) j.byName.set(q.qb, q.qb_id);
           SIMS[version] = j;
         })
-        .catch((e) => { simError = e; });
+        .catch((e) => { simErrors[version] = e; });
     }
     return simPromises[version];
   }
@@ -1260,6 +1510,7 @@
   function renderTitles(p) {
     SIM = SIMS[p.opp] || null;
     if (!SIM) {
+      const simError = simErrors[p.opp];
       $('#titles-status').textContent = simError ? `Couldn't load the simulation (${simError.message}).` : 'Loading the simulation…';
       if (!simError) loadSim(p.opp).then(() => { if (S.tab === 'tab-titles') render(); });
       return;
@@ -1267,16 +1518,30 @@
     const m = simMetric(p.metric);
     $('#titles-status').textContent = '';
     const scoped = p.period !== 'all';
+    const loggedRuns = new Map(ROWS.map((r) => [`${r.qb_id}|${r.team}|${r.season}`, r.qb]));
+    const runCell = (row, label) => {
+      const qb = loggedRuns.get(`${row.qb_id}|${row.team}|${row.season}`);
+      return qb ? playoffRunLink(qb, row.season, label) : cell(label, 'l');
+    };
     const seasons = SIM.seasonRows.filter((x) => x.season >= p.from && x.season <= p.to &&
       x.metric === m && x.mode === p.mode && x.projection === p.proj);
-    if (scoped && p.qbs === 'all') {
+    $('#titleRunOutcome').value = p.titleRunOutcome;
+    $('#titleRunLimit').value = p.titleRunLimit;
+    const sortTitleRuns = (rows, sort) => sortRows(rows, sorts[sort], ['qb', 'team'],
+      (a, b) => d3.descending(a.season, b.season) || d3.descending(a.title ?? -1, b.title ?? -1) || d3.ascending(a.qb, b.qb));
+    if (p.qbs === 'all') {
       const names = new Map([...SIM.byName].map(([name, id]) => [id, name]));
-      const rows = seasons.slice().sort((a, b) => b.season - a.season || (b.title ?? -1) - (a.title ?? -1));
-      table($('#titles-season-table'), [{ label: 'Season' }, { label: 'QB', cls: 'l' }, { label: 'Team', cls: 'l' },
-        { label: 'Title chance' }, { label: 'Won title' }], rows.map((x) => ({ cells: [
-        cell(x.season), cell(names.get(x.qb_id) || x.qb_id, 'l'), cell(x.team, 'l'),
+      const eligible = seasons.filter((x) => !p.titleRunOutcome || Boolean(x.actual_title) === (p.titleRunOutcome === 'won'))
+        .map((x) => ({ ...x, qb: names.get(x.qb_id) || x.qb_id }));
+      const rows = sortTitleRuns(eligible, 'titleRuns').slice(0, p.titleRunLimit === 'all' ? eligible.length : +p.titleRunLimit);
+      $('#titles-run-status').textContent = `Showing ${rows.length} of ${eligible.length} runs · ${p.from === p.to ? p.from : `${p.from}–${p.to}`}`;
+      table($('#titles-season-table'), [{ label: 'Season', sort: 'season' }, { label: 'QB', cls: 'l', sort: 'qb' },
+        { label: 'Team', cls: 'l', sort: 'team' }, { label: 'Title chance', sort: 'title' }, { label: 'Won title', sort: 'actual_title' }],
+      rows.map((x) => ({ cells: [
+        cell(x.season), runCell(x, x.qb), cell(x.team, 'l'),
         cell(fmtPct(pct100(x.title))), cell(x.actual_title ? 'Yes' : 'No'),
-      ] })), { empty: 'No playoff runs in the selected seasons.' });
+      ] })), { sort: sorts.titleRuns, onSort: (key) => toggleSort('titleRuns', key, key === 'qb' || key === 'team'),
+        empty: 'No playoff runs match these filters.' });
     }
     const tot = SIM.meta.totals && SIM.meta.totals[`${m}|${p.mode}|${p.proj}`];
     $('#titles-totalnote').textContent = `Expected-title totals can differ from the number of seasons (${m === 'epa' ? 'QB EPA' : 'net points'}, this setting: about ${tot === undefined ? '—' : Math.round(tot)} vs ${SIM.meta.n_seasons}) because each QB is simulated independently, so compare QBs with each other rather than against the total.${p.proj === 'own_games' ? ' Own playoff games covers only QBs with 6+ playoff games.' : ''}`;
@@ -1292,7 +1557,7 @@
       stats.replaceChildren(); rings.replaceChildren();
       $('.js-name', card).textContent = qb && qb !== FIELD ? qb : (qb === FIELD ? 'All QBs (field)' : 'No second QB selected');
       if (!qb || qb === FIELD) {
-        table(tbl, [{ label: '' }], [], { empty: qb === FIELD ? 'Pick a single quarterback to see his expected titles; the leaderboard below covers every QB.' : 'Pick a second quarterback above to compare.' });
+        table(tbl, [{ label: '' }], [], { empty: qb === FIELD ? 'Choose a quarterback for individual title chances, or open All QBs for the run leaderboard.' : 'Pick a second quarterback above to compare.' });
         continue;
       }
       const id = SIM.byName.get(qb);
@@ -1329,11 +1594,10 @@
         const n = document.createElement('b'); n.textContent = String(k);
         d.append(lab, bar, n); rings.append(d);
       });
-      const rows = seasons.filter((x) => x.qb_id === id)
-        .sort((a, b) => b.season - a.season);
-      table(tbl, [{ label: 'Season' }, { label: 'Team', cls: 'l' }, ...RN.map((k) => ({ label: k })), { label: 'Title %' },
+      const rows = sortTitleRuns(seasons.filter((x) => x.qb_id === id), 'titleQbRuns');
+      table(tbl, [{ label: 'Season', sort: 'season' }, { label: 'Team', cls: 'l', sort: 'team' }, ...RN.map((k) => ({ label: k })), { label: 'Title %', sort: 'title' },
         { label: 'Weakest round', cls: 'l' }, { label: 'What happened', cls: 'l' }],
-      rows.map((x) => ({ cells: [cell(x.season), cell(x.team, 'l'),
+      rows.map((x) => ({ cells: [runCell(x, x.season), cell(x.team, 'l'),
         ...RN.map((k) => {
           const v = x[`p_${k}`], src = x[`src_${k}`];
           if (v === null || src === '-') return cell('', '');
@@ -1345,7 +1609,8 @@
         }),
         cell(fmtPct(pct100(x.title))), cell(x.weakest ? RFULL[x.weakest] : '—', 'l'),
         cell(x.actual_title ? 'Won the title' : `Team out in the ${RFULL[x.exit_round]}`, `l ${x.actual_title ? 'good' : ''}`)] })),
-      { empty: 'No playoff runs for this quarterback in the selected seasons.' });
+      { sort: sorts.titleQbRuns, onSort: (key) => toggleSort('titleQbRuns', key, key === 'team'),
+        empty: 'No playoff runs for this quarterback in the selected seasons.' });
     }
 
     if (scoped || p.qbs !== 'all') return;
@@ -1458,17 +1723,37 @@
     const filters = ['round', 'week', 'result', 'metric', 'mode', 'proj', 'opp', 'traitMode', 'traitRule'];
     if (!REGULAR) filters.push('qbA', 'qbB');
     for (const id of filters) $(`#${id}`).addEventListener('change', (e) => {
-      if (id === 'qbA' && S.qbA !== e.target.value) S.runSeason = '';
+      if (id === 'qbA' && S.qbA !== e.target.value) {
+        S.runSeason = '';
+        S.runShowAll = '0';
+      }
       S[id] = e.target.value;
       render();
     });
     $('#runSeason').addEventListener('change', (e) => { S.runSeason = e.target.value; render(); });
+    $('#runMetric').replaceChildren(...Object.entries(RUN_METRICS).map(([value, metric]) => new Option(metric.label, value)));
+    for (const id of ['runOrder', 'runMetric']) {
+      $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
+    }
+    $('#runBenchmarks').addEventListener('change', (e) => { S.runBenchmarks = e.target.checked ? '1' : '0'; render(); });
+    $('#run-more').addEventListener('click', () => { S.runShowAll = S.runShowAll === '1' ? '0' : '1'; render(); });
     $('#driveMetric').replaceChildren(...Object.entries(DRIVE_METRICS).map(([value, metric]) => new Option(metric.label, value)));
     for (const id of ['graphX', 'graphY']) {
-      $(`#${id}`).replaceChildren(...Object.entries(GRAPH_METRICS).map(([value, metric]) => new Option(metric.label, value)));
+      const options = Object.entries(GRAPH_METRICS);
+      const group = (label, matches) => grp(label, options.filter(([, metric]) => matches(metric)).map(([key, metric]) => [metric.label, key]));
+      $(`#${id}`).replaceChildren(
+        group('Drive efficiency', (m) => m.index !== undefined), group('Drive outcomes and volume', (m) => m.drive),
+        group('Game results', (m) => m.team), group('Full-game performance', (m) => m.value && !m.team));
     }
-    for (const id of [...DRIVE_SELECTS, 'driveMetric', 'graphX', 'graphY']) {
+    for (const id of [...DRIVE_SELECTS, 'driveMetric', 'graphX', 'graphY', 'titleRunOutcome', 'titleRunLimit']) {
       $(`#${id}`).addEventListener('change', (e) => { S[id] = e.target.value; render(); });
+    }
+    for (const id of GRAPH_TOGGLES) {
+      $(`#${id}`).addEventListener('change', (e) => {
+        S[id] = e.target.checked ? '1' : '0';
+        redrawGraph();
+        writeHash();
+      });
     }
     for (const id of DRIVE_INPUTS) {
       $(`#${id}`).addEventListener('change', (e) => { S[id] = driveNumber(id, e.target.value); render(); });
@@ -1486,17 +1771,32 @@
       if (S.qbs === 'compare' && !S.qbB) S.qbB = S.qbA === 'T.Brady' ? 'P.Manning' : 'T.Brady';
     };
     $('#qbs').addEventListener('change', (e) => { selectQBs(e.target.value); render(); });
+    $('#research-period').addEventListener('change', (e) => {
+      const period = e.target.value;
+      if (period === 'single' && S.period === 'all' && S.from === SEASONS[0]) S.from = SEASONS[1];
+      if (period === 'range' && S.from === SEASONS[1] && S.to === SEASONS[1]) S.from = SEASONS[0];
+      S.period = period;
+      render();
+    });
     $$('#workspace-tabs [role="tab"]').forEach((tab) => tab.addEventListener('click', () => {
       const view = tab.dataset.view;
       if (tab.getAttribute('aria-selected') === 'true') return;
       const target = tab.getAttribute('aria-controls');
+      if (view === 'graphs' || view === 'drives') {
+        S.tab = `tab-${view}`;
+        render();
+        return;
+      }
       if (INFO_TABS.includes(target)) {
         S.tab = target;
         render();
         return;
       }
       const keepTraits = S.tab === 'tab-traits' && ['single', 'range', 'all'].includes(view);
-      if (!keepTraits) S.tab = view === 'all' || (view === 'single' && S.qbs === 'all') ? 'tab-rankings' : 'tab-buckets';
+      if (!keepTraits) {
+        if (view === 'one' && !REGULAR) S.tab = 'tab-runs';
+        else S.tab = view === 'all' || (view === 'single' && S.qbs === 'all') ? 'tab-rankings' : 'tab-buckets';
+      }
       if (view === 'single') {
         if (S.period === 'all' && S.from === SEASONS[0]) S.from = SEASONS[1];
         S.period = 'single';
@@ -1548,7 +1848,7 @@
       if (Math.abs(window.innerWidth - w) <= 40) return;
       w = window.innerWidth;
       if (S.tab === 'tab-buckets' && S.qbs === 'all') renderChart(P());
-      if (S.tab === 'tab-graphs' && driveData) renderGraphs(P());
+      if (S.tab === 'tab-graphs') redrawGraph();
     });
   }
 

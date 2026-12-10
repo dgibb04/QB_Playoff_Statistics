@@ -214,6 +214,9 @@ async function checkRegularSeason(expect) {
   $('#view-one').click();
   await sleep(10);
   expect('profile shows a single bio', cards().map((card) => card.querySelector('h2').textContent), ['Peyton Manning']);
+  expect('playoff profile opens on runs with biography details collapsed',
+    [$('#tab-runs').hidden, cards()[0].querySelector('details').open], [false, false]);
+  $('#nav-buckets').click();
   const isHidden = (selector) => window.getComputedStyle($(selector)).display === 'none';
   expect('profile hides the league headline and chart', ['#field-headline', '#league'].every(isHidden), true);
   expect('profile bucket table omits field columns',
@@ -241,19 +244,35 @@ async function checkRegularSeason(expect) {
   change('runSeason', '2006');
   expect('run shows the full postseason with its own controls',
     ['#tab-runs', '#round-filter', '#result-filter', '#metric-filter'].map(isHidden), [false, true, true, true]);
+  expect('run details start with the game stats and the benchmark note hidden',
+    [$('#run-games thead tr').cells.length, $('#run-win-note').hidden], [7, true]);
   expect('Manning 2006 run record and totals',
     ['#run-team', '#run-record', '#run-epa', '#run-net'].map((id) => $(id).textContent), ['IND', '4-0', '+1.17', '91']);
-  const runGames = [...$('#run-games tbody').rows].map((r) => [...r.cells].map((c) => c.textContent));
-  expect('2006 run games are in bracket order', runGames.map((cells) => cells.slice(0, 3)),
+  const runGames = () => [...$('#run-games tbody').rows].map((r) => [...r.cells].map((c) => c.textContent));
+  expect('2006 run games are in bracket order', runGames().map((cells) => cells.slice(0, 3)),
     [['Wild Card', 'KC', 'W 23–8'], ['Divisional', 'BAL', 'W 15–6'], ['Conference', 'NE', 'W 38–34'], ['Super Bowl', 'CHI', 'W 29–17']]);
   const historicalRate = (key, min, max) => {
     const peers = gameRows.filter((r) => r[key] >= min && r[key] < max);
     return (100 * peers.filter((r) => r.result === 'W').length / peers.length).toFixed(1) + '%';
   };
-  expect('Wild Card EPA and net points use separate archive win rates', runGames[0].slice(3),
-    ['-1.46', historicalRate('qb_epa', -5, 0), '23', historicalRate('net_points', 21, 26)]);
+  $('#runBenchmarks').click();
+  expect('Wild Card EPA and net points use separate archive win rates', runGames()[0].slice(-2),
+    [historicalRate('qb_epa', -5, 0), historicalRate('net_points', 21, 26)]);
   expect('EPA chart shows negative and positive games',
-    [$('#run-epa-chart').querySelectorAll('.pq-run-bar.negative').length, $('#run-epa-chart').querySelectorAll('.pq-run-bar').length], [2, 4]);
+    [$('#run-game-chart').querySelectorAll('.pq-run-bar.negative').length, $('#run-game-chart').querySelectorAll('.pq-run-bar').length], [2, 4]);
+  change('runMetric', 'net');
+  expect('chart metric switch keeps the selected run and plots net points', [
+    $('#run-heading').textContent, $('#run-game-chart .pq-run-value').textContent,
+  ], ['2006 playoff run', '23']);
+  change('runMetric', 'epa');
+  change('runOrder', 'epa');
+  expect('career runs can be ranked by EPA per game', $('#run-career tbody tr').cells[0].textContent, '2004');
+  $('#run-more').click();
+  expect('full run list can be expanded',
+    $('#run-career tbody').rows.length, new Set(gameRows.filter((r) => r.qb === 'P.Manning').map((r) => r.season)).size);
+  $('#run-more').click();
+  change('runOrder', 'season');
+  $('#runBenchmarks').click();
   const runHash = new URLSearchParams(window.location.hash.slice(1));
   expect('run selection is shareable', [runHash.get('tab'), runHash.get('runSeason')], ['tab-runs', '2006']);
   change('qbA', 'J.Allen');
@@ -442,6 +461,30 @@ async function checkRegularSeason(expect) {
   change('qbs', 'compare');
   expect('single-season QB title cards visible', $('#titles-h2h').hidden, false);
   expect('single-season Manning title row', $('.pq-card[data-tside="A"] .js-tseasons tbody tr').cells[0].textContent, '2004');
+  $('#view-all').click();
+  $('#nav-titles').click();
+  const titleRuns = () => [...$('#titles-season-table tbody').rows];
+  const runChances = () => titleRuns().map((r) => parseFloat(r.cells[3].textContent)).filter(Number.isFinite);
+  expect('all-season runs are visible and ranked by title chance', [$('#titles-season-section').hidden, titleRuns().length,
+    [...new Set(titleRuns().map((r) => r.cells[0].textContent))].length > 1], [false, 25, true]);
+  expect('title chances default from best to worst', runChances(), runChances().sort((a, b) => b - a));
+  $('#titles-season-table th button[data-sort="title"]').click();
+  expect('title chance sort reverses on click', runChances(), runChances().sort((a, b) => a - b));
+  change('titleRunOutcome', 'won');
+  expect('filter playoff runs by title winners', titleRuns().every((r) => r.cells[4].textContent === 'Yes'), true);
+  change('titleRunOutcome', '');
+  $('#titles-season-table th button[data-sort="title"]').click();
+  const linkedRun = titleRuns().find((row) => row.cells[1].querySelector('a'));
+  const runSeason = linkedRun.cells[0].textContent;
+  const titleChance = linkedRun.cells[3].textContent;
+  linkedRun.cells[1].querySelector('a').click();
+  expect('title leaderboard opens the exact run with the same modeled title chance',
+    [$('#tab-runs').hidden, $('#runSeason').value, $('#runOrder').value,
+      $('#run-career .pq-run-selected').lastElementChild.textContent],
+    [false, runSeason, 'title', titleChance]);
+  change('runOrder', 'season');
+  $('#view-single').click();
+  change('from', '2004');
   change('qbs', 'all');
   $('#nav-log').click();
   expect('game log visible', $('#tab-log').hidden, false);
@@ -542,6 +585,9 @@ async function checkRegularSeason(expect) {
   expect('age and custom win-probability filters compose in the summary',
     $('#drive-summary tbody tr').cells[2].textContent, String(custom.length));
   $('#nav-graphs').click();
+  expect('graph is a dedicated wide workspace',
+    [$('#nav-graphs').getAttribute('aria-selected'), $('#analysis-tabs').hidden, $('.pq').classList.contains('pq-graph-workspace')],
+    ['true', true, true]);
   const sourceGames = new Map(gameRows.map((r) => [`${r.game_id}:${r.team}`, r]));
   const graphGroups = window.d3.group(custom.filter((r) => r[4] && r[1] !== null && r[8] !== null), (r) => r[1], (r) => r[gameColumn]);
   const expectedGraph = [...graphGroups].map(([qb, games]) => {
@@ -550,13 +596,30 @@ async function checkRegularSeason(expect) {
       epa: window.d3.mean(drives, (r) => r[8]),
     }));
     const epa = window.d3.mean(rates, (r) => r.epa);
-    return { name: driveData.names[qb], count: rates.length, win: window.d3.mean(rates, (r) => r.win), epa };
+    return { name: driveData.names[qb], team: driveData.primary_teams[qb], count: rates.length, win: window.d3.mean(rates, (r) => r.win), epa };
   }).sort((a, b) => window.d3.descending(a.epa, b.epa) || window.d3.ascending(a.name, b.name));
   expect('graph draws a point per QB with known results and charts the same qualifying games on both axes',
     $('#graph-scatter').querySelectorAll('circle').length, expectedGraph.length);
   expect('graph table reports actual win rate and game-averaged EPA per drive',
     [...$('#graph-values tbody').rows].map((r) => [...r.cells].map((c) => c.textContent)),
-    expectedGraph.map((r) => [r.name, String(r.count), r.win.toFixed(1) + '%', r.epa.toFixed(2)]));
+    expectedGraph.map((r) => [r.name, String(r.count), r.win.toFixed(1) + '%', r.epa.toFixed(2), r.team]));
+  const graphDots = () => [...$('#graph-scatter').querySelectorAll('circle')];
+  expect('plotted team colors and larger plot',
+    [graphDots().every((dot, i) => dot.dataset.team === expectedGraph[i].team && /^#[0-9a-f]{6}$/i.test(dot.getAttribute('fill'))),
+      +$('#graph-scatter svg').getAttribute('height') >= 470], [true, true]);
+  expect('QB names and trend line show when the sample permits', [
+    $('#graph-scatter').querySelectorAll('.pq-graph-name').length > 0,
+    Boolean($('#graph-scatter .pq-graph-trend')),
+  ], [true, new Set(expectedGraph.map((r) => r.win)).size > 1]);
+  $('#graphLabels').click();
+  $('#graphSize').click();
+  $('#graphTrend').click();
+  expect('graph presentation toggles hide labels and fit and reset point sizes',
+    [$('#graph-scatter').querySelectorAll('.pq-graph-name').length, Boolean($('#graph-scatter .pq-graph-trend')),
+      [...new Set(graphDots().map((dot) => dot.getAttribute('r')))]], [0, false, ['6']]);
+  $('#graphLabels').click();
+  $('#graphSize').click();
+  $('#graphTrend').click();
   let exportedBlob, exportedName;
   window.Blob = Blob;
   window.URL.createObjectURL = (blob) => { exportedBlob = blob; return 'blob:qb-test'; };

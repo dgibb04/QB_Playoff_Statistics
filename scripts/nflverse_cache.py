@@ -35,6 +35,7 @@ import requests
 
 PBP_URL = "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{}.parquet"
 PLAYERS_URL = "https://github.com/nflverse/nflverse-data/releases/download/players/players.csv"
+TEAMS_URL = "https://github.com/nflverse/nflverse-data/releases/download/teams/teams_colors_logos.csv"
 SCHED_URL = "https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv"
 STANDINGS_URL = "https://github.com/nflverse/nfldata/raw/master/data/standings.csv"  # official seeds, 2002+
 
@@ -110,6 +111,11 @@ def schedules(refresh: bool = False) -> pd.DataFrame:
 def players(refresh: bool = False) -> pd.DataFrame:
     """nflverse player bios and headshot URLs, cached like schedules."""
     return _small_csv(PLAYERS_URL, "players.csv", refresh)
+
+
+def teams(refresh: bool = False) -> pd.DataFrame:
+    """nflverse team names and color palettes, cached like schedules."""
+    return _small_csv(TEAMS_URL, "teams.csv", refresh)
 
 
 def standings(refresh: bool = False) -> pd.DataFrame:
