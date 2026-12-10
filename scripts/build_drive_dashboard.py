@@ -13,7 +13,7 @@ from run_drive_epa import PBP_COLUMNS, build_drives
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("points", "offense_epa", "qb_epa", "qb_epa_play")
 FIELDS = ["season", "qb", "quarter", "wp", "scoring", "points", "full_epa", "offense_epa",
-          "qb_epa", "qb_plays", "full_expected", "scoring_expected"]
+          "qb_epa", "qb_plays", "full_expected", "scoring_expected", "game"]
 
 
 def context_matrix(drives):
@@ -100,13 +100,15 @@ def write_dashboard(drives, names, folder):
                  for sample in ("full", "scoring")}
     for season_type, suffix in [("REG", "regular"), ("POST", "playoff")]:
         subset = drives.loc[drives.season_type.eq(season_type)]
-        rows = subset.assign(qb=subset.qb_id.map(player_index))[
+        # Encode each side of a matchup separately to keep opponent drives apart.
+        team_games = pd.MultiIndex.from_frame(subset[["game_id", "posteam"]])
+        rows = subset.assign(qb=subset.qb_id.map(player_index), game=team_games.factorize()[0])[
             ["season", "qb", "start_quarter", "wp_group", "scoring", "offense_points", "offense_epa_with_kneels",
-             "offense_epa", "qb_epa", "qb_plays", *[f"{s}_{t}" for s in ("full", "scoring") for t in TARGETS]]
+             "offense_epa", "qb_epa", "qb_plays", *[f"{s}_{t}" for s in ("full", "scoring") for t in TARGETS], "game"]
         ].round(4)
         packed = json.loads(rows.to_json(orient="values", double_precision=4))
         for row in packed:
-            row[10:] = [row[10:14], row[14:18]]
+            row[10:18] = [row[10:14], row[14:18]]
         payload = {"players": ids, "names": [names.get(qb, qb) for qb in ids],
                    "reference": reference, "fields": FIELDS, "rows": packed}
         output = folder / f"qb_drives_{suffix}.json.gz"

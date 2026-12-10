@@ -510,11 +510,24 @@ async function checkRegularSeason(expect) {
   const scoringDrives = lateLead.filter((r) => r[4]);
   expect('late lead summary includes full and scoring-focused possessions',
     [...$('#drive-summary tbody').rows].map((r) => r.cells[2].textContent), [String(lateLead.length), String(scoringDrives.length)]);
-  expect('points buckets count each eligible drive once', [...$('#drive-buckets tbody tr').cells].slice(4)
-    .reduce((sum, td) => sum + Number(td.title.split(' ')[0]), 0), scoringDrives.length);
+  const gameColumn = driveData.fields.indexOf('game');
+  const qbGames = window.d3.group(scoringDrives.filter((r) => r[1] !== null), (r) => `${r[1]}:${r[gameColumn]}`);
+  const fieldBucketCounts = () => [...$('#drive-buckets tbody tr').cells].slice(4)
+    .map((td) => Number(td.title.split(' ')[0]));
+  const gamePoints = [...qbGames.values()].map((drives) => window.d3.mean(drives, (r) => r[5]));
+  expect('points buckets use each QB-game’s average across its eligible drives', fieldBucketCounts(),
+    [gamePoints.filter((v) => v < 1).length, gamePoints.filter((v) => v >= 1 && v < 2).length,
+      gamePoints.filter((v) => v >= 2 && v < 3).length, gamePoints.filter((v) => v >= 3 && v < 4).length,
+      gamePoints.filter((v) => v >= 4).length]);
   change('driveMetric', 'play');
-  expect('QB EPA/play counts drives with QB plays',
-    $('#drive-buckets tbody tr').cells[1].textContent, String(scoringDrives.filter((r) => r[9] > 0).length));
+  const epaRates = [...qbGames.values()].map((drives) => {
+    const plays = window.d3.sum(drives, (r) => r[9]);
+    return plays ? window.d3.sum(drives, (r) => r[8]) / plays : null;
+  }).filter((v) => v !== null);
+  expect('QB EPA/play buckets use game EPA divided by game QB plays', fieldBucketCounts(),
+    [epaRates.filter((v) => v < -0.25).length, epaRates.filter((v) => v >= -0.25 && v < 0).length,
+      epaRates.filter((v) => v >= 0 && v < 0.25).length, epaRates.filter((v) => v >= 0.25 && v < 0.5).length,
+      epaRates.filter((v) => v >= 0.5).length]);
   await checkRegularSeason(expect);
   console.log('title comparison combinations:', Object.keys(combos).length);
   console.log('hash:', window.location.hash);

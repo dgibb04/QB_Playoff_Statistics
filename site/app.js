@@ -68,7 +68,7 @@
   let SEASONS = [1999, 1999];
   const S = { qbs: null, period: null, qbA: 'P.Manning', qbB: 'T.Brady', round: '', week: '', from: null, to: null, result: '', metric: 'net', min: 5, seasonMin: 1, tab: 'tab-buckets',
     mode: 'A', proj: 'playoff_self', opp: 'bracket', traitMode: 'buckets', traitRule: 'above', netCutoff: '', epaCutoff: '', traitMin: 5, runSeason: '',
-    driveQuarter: '', driveWp: '', driveMetric: 'points', driveSample: 'scoring', driveMin: '20' };
+    driveQuarter: '', driveWp: '', driveMetric: 'points', driveSample: 'scoring', driveMin: '5' };
   const sorts = { leader: { key: 'top_pct', dir: -1 }, xboard: { key: 'exp_win_pct', dir: -1 }, log: { key: 'season', dir: -1 }, box: { key: 'season', dir: -1 }, seasons: { key: 'season', dir: -1 },
     tboard: { key: 'adj', dir: -1 }, traitCutoff: { key: 'share', dir: -1 }, traitBuckets: { key: 'share', dir: -1 } };
   const MODES = ['A', 'B'];
@@ -889,10 +889,10 @@
   }
 
   const DRIVE_METRICS = {
-    points: { label: 'Points/drive', index: 0, edges: [1, 4, 7, 8], labels: ['0', '1–3', '4–6', '7', '8+'] },
-    offense: { label: 'Off. EPA/drive', index: 1, edges: [-2, 0, 2, 4], labels: ['Below −2', '−2 to <0', '0 to <2', '2 to <4', '4+'] },
-    qb: { label: 'QB EPA/drive', index: 2, edges: [-2, 0, 2, 4], labels: ['Below −2', '−2 to <0', '0 to <2', '2 to <4', '4+'] },
-    play: { label: 'QB EPA/play', index: 3, edges: [-0.5, 0, 0.5, 1], labels: ['Below −0.50', '−0.50 to <0', '0 to <0.50', '0.50 to <1', '1+'] },
+    points: { label: 'Points/drive', index: 0, edges: [1, 2, 3, 4], labels: ['Below 1', '1 to <2', '2 to <3', '3 to <4', '4+'] },
+    offense: { label: 'Off. EPA/drive', index: 1, edges: [-1, 0, 1, 2], labels: ['Below −1', '−1 to <0', '0 to <1', '1 to <2', '2+'] },
+    qb: { label: 'QB EPA/drive', index: 2, edges: [-1, 0, 1, 2], labels: ['Below −1', '−1 to <0', '0 to <1', '1 to <2', '2+'] },
+    play: { label: 'QB EPA/play', index: 3, edges: [-0.25, 0, 0.25, 0.5], labels: ['Below −0.25', '−0.25 to <0', '0 to <0.25', '0.25 to <0.50', '0.50+'] },
   };
   let driveData, driveRequest, driveError;
   const driveMetricValue = (r, m, sample) => [
@@ -909,6 +909,7 @@
         return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json();
       })
       .then((data) => {
+        if (!data.fields.includes('game')) throw new Error('Drive data is missing game identifiers.');
         data.rows = data.rows.map((row) => Object.fromEntries(data.fields.map((key, i) => [key, row[i]])));
         data.playerIndex = new Map(data.players.map((id, i) => [id, i]));
         driveData = data;
@@ -918,14 +919,12 @@
 
   function driveStats(rows, metric, sample) {
     let count = 0, total = 0, weight = 0, residual = 0, adjustedWeight = 0;
-    const buckets = Array(metric.labels.length).fill(0);
     for (const row of rows) {
       const value = driveMetricValue(row, metric, sample);
       if (!Number.isFinite(value)) continue;
       const w = metric.index === 3 ? row.qb_plays : 1;
       const expected = row[`${sample}_expected`][metric.index];
       count++;
-      buckets[d3.bisectRight(metric.edges, value)]++;
       total += value * w;
       weight += w;
       if (Number.isFinite(expected)) {
@@ -933,8 +932,20 @@
         adjustedWeight += w;
       }
     }
-    return { count, buckets, observed: weight ? total / weight : null,
+    return { count, observed: weight ? total / weight : null,
       adjusted: adjustedWeight ? driveData.reference[sample][metric.index] + residual / adjustedWeight : null };
+  }
+
+  function driveGameBuckets(games, metric) {
+    const eligible = games.filter((g) => g.count);
+    const buckets = Array(metric.labels.length).fill(0);
+    for (const game of eligible) buckets[d3.bisectRight(metric.edges, game.observed)]++;
+    return {
+      count: eligible.length,
+      observed: d3.mean(eligible, (g) => g.observed),
+      adjusted: d3.mean(eligible, (g) => g.adjusted),
+      buckets,
+    };
   }
 
   function renderDrives(p) {
@@ -970,26 +981,29 @@
     })));
 
     const metric = DRIVE_METRICS[p.driveMetric];
-    const getStats = (rows) => driveStats(p.driveSample === 'full' ? rows : rows.filter((r) => r.scoring), metric, p.driveSample);
     const field = p.qbs === 'all' || !selections.length;
     $('#drive-min-filter').hidden = !field;
-    const displayed = field
-      ? [cohorts.at(-1), ...[...byPlayer.entries()].filter(([index]) => index !== null)
-        .map(([index, rows]) => ({ label: driveData.names[index], rows }))]
-      : cohorts;
-    const buckets = displayed.map(({ label, rows }) => ({ label, ...getStats(rows) }));
+    const sample = p.driveSample;
+    const bucketDrives = games.filter((r) => r.qb !== null && (sample === 'full' || r.scoring));
+    const statsByQb = d3.rollup(bucketDrives, (rows) => driveStats(rows, metric, sample), (r) => r.qb, (r) => r.game);
+    const leagueGames = [...statsByQb.values()].flatMap((gamesById) => [...gamesById.values()]);
+    const league = { label: FIELD_LABEL, ...driveGameBuckets(leagueGames, metric) };
+    const rowFor = (label, gamesById) => ({ label, ...driveGameBuckets(gamesById ? [...gamesById.values()] : [], metric) });
+    let buckets;
     if (field) {
-      const league = buckets.shift();
-      const qualified = buckets.filter((r) => r.count >= +p.driveMin);
-      qualified.sort((a, b) => d3.descending(a.adjusted ?? -Infinity, b.adjusted ?? -Infinity) || d3.ascending(a.label, b.label));
-      buckets.splice(0, buckets.length, league, ...qualified);
+      const players = [...statsByQb].map(([index, gamesById]) => rowFor(driveData.names[index], gamesById))
+        .filter((r) => r.count >= +p.driveMin)
+        .sort((a, b) => d3.descending(a.adjusted ?? -Infinity, b.adjusted ?? -Infinity) || d3.ascending(a.label, b.label));
+      buckets = [league, ...players];
+    } else {
+      buckets = [...selections.map((qb) => rowFor(qb, statsByQb.get(driveData.playerIndex.get(playersByName.get(qb)?.id)))), league];
     }
     table($('#drive-buckets'), [
-      { label: 'QB', cls: 'l' }, { label: 'Eligible drives' }, { label: 'Observed' }, { label: 'Adjusted' },
+      { label: 'QB', cls: 'l' }, { label: 'Eligible QB-games' }, { label: 'Avg game rate' }, { label: 'Avg adjusted game rate' },
       ...metric.labels.map((label) => ({ label })),
     ], buckets.map((r) => ({ cells: [
       cell(r.label, 'l'), cell(r.count), cell(driveFormat(r.observed, metric)), cell(driveFormat(r.adjusted, metric)),
-      ...r.buckets.map((n) => r.count ? shareCell(n, r.count, 'drives') : cell('—')),
+      ...r.buckets.map((n) => r.count ? shareCell(n, r.count, 'QB-games') : cell('—')),
     ] })));
   }
 

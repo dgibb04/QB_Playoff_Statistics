@@ -181,7 +181,7 @@ cd tests && npm install && npm test
 
 ## Deployment and data refresh
 
-`.github/workflows/pages.yml` smoke-tests and deploys `site/` on pushes to `main`. The Thursday refresh runs at 15:17 UTC, after nflverse's midweek corrections. It rebuilds the games from seasons newer than the archive using completed regular-season scores and fresh play-by-play, updates QB bios, and redeploys when those files change. The weekly build reuses the archived seasons and their era reference. The dashboard marks the newer seasons as provisional while their league averages and stats can still change.
+`.github/workflows/pages.yml` smoke-tests and deploys `site/` on pushes to `main`. The Thursday refresh is scheduled for 15:17 UTC, after nflverse's midweek corrections. A second trigger at 22:43 UTC checks whether the primary run succeeded that day and runs the refresh if needed. The refresh rebuilds the games from seasons newer than the archive using completed regular-season scores and fresh play-by-play, updates QB bios, and redeploys when those files change. The weekly build reuses the archived seasons and their era reference. The dashboard marks the newer seasons as provisional while their league averages and stats can still change.
 
 The full refresh on February 25 and March 10 moves newly completed seasons into the archive once the Super Bowl is final and rebuilds the playoff data and models. In GitHub Actions, select **Run workflow** with **Refresh the regular-season dashboard and QB bios only** for a manual Thursday-style update. With the regular-season-only option off, **Rebuild the data from nflverse before deploying** runs the full refresh.
 
@@ -216,11 +216,11 @@ In the initial backtest, prior-season averages improved next-year win forecasts 
 
 ### Drive EPA exploration
 
-Open **Drive efficiency** in the playoff or regular-season dashboard. Pick **All QBs** for the league distribution and a per-QB bucket table, or select one or two quarterbacks. The drive archive covers completed seasons. It loads when the tab opens.
+Open **Drive efficiency** in the playoff or regular-season dashboard. Pick **All QBs** for the league distribution and a per-QB bucket table, or select one or two quarterbacks. Each bucket counts QB-games using the rate across the quarterback’s matching drives in that game. The drive archive covers completed seasons. It loads when the tab opens.
 
 The full and scoring-focused summaries show points per drive, offensive EPA per drive, QB EPA per drive, and QB EPA per play. Offensive points cover touchdowns, their successful conversions, and made field goals. A kick-only possession is included and has zero scrimmage EPA. QB metrics use recorded EPA on plays attributed to rostered QBs or primary QBs in the game archive. For the team metrics, a handoff-only drive can be attributed when the team used one identifiable QB in the game. The league row includes unattributed possessions.
 
-The adjusted figures subtract each drive's expected result and add back the archived regular-season average for the metric and sample. Separate models for the full and scoring-focused samples use drive-start win probability, time, field position, margin, down, and defensive timeouts. They fit within season on regular-season games in other folds, group folds by game, and estimate a shrunk opposing-defense effect from those same training games. QB EPA per play is weighted by QB plays. Raw drive buckets and play-weighted averages use separate denominators. The adjustment is a retrospective benchmark for the drive tab. The annual full refresh rebuilds the drive archive along with the game logs.
+The adjusted figures subtract each drive's expected result and add back the archived regular-season average for the metric and sample. Separate models for the full and scoring-focused samples use drive-start win probability, time, field position, margin, down, and defensive timeouts. They fit within season on regular-season games in other folds, group folds by game, and estimate a shrunk opposing-defense effect from those same training games. The summary weights QB EPA per play by QB plays. The game bucket table calculates the rate within each game and weights each eligible QB-game equally. The adjustment is a retrospective benchmark for the drive tab. The annual full refresh rebuilds the drive archive along with the game logs.
 
 ```sh
 python scripts/build_drive_dashboard.py

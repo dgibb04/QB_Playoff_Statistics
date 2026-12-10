@@ -7,7 +7,7 @@
 <meta name="description" content="NFL regular-season and playoff quarterback performances bucketed by net points and EPA, with win rates, field comparisons and expected wins. 1999 to present, built from nflverse play-by-play.">
 <link rel="stylesheet" href="style.css?v=13">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
-<script src="app.js?v=22" defer></script>
+<script src="app.js?v=23" defer></script>
 </head>
 <body>
 <main class="pq">
@@ -108,16 +108,16 @@
         </div>
       </section>
       <section id="drive-distributions" hidden>
-        <h2>Drive performance buckets</h2>
+        <h2>Game buckets by drive efficiency</h2>
         <div class="pq-controls pq-mini">
           <label>Drive sample <select id="driveSample"><option value="full">Full</option><option value="scoring">Scoring-focused</option></select></label>
           <label>Metric <select id="driveMetric"></select></label>
-          <label id="drive-min-filter" hidden>Minimum eligible drives <select id="driveMin">
-            <option value="1">1</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+          <label id="drive-min-filter" hidden>Minimum QB-games <select id="driveMin">
+            <option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
           </select></label>
         </div>
-        <p class="pq-note">Buckets use observed results. For QB metrics, eligible drives have an identifiable QB with a recorded EPA play. Each EPA/play bucket counts drives, while the summary average weights by QB plays.</p>
-        <div class="pq-scroll" tabindex="0" role="region" aria-label="Drive buckets by quarterback"><table id="drive-buckets" aria-label="Drive buckets by quarterback"></table></div>
+        <p class="pq-note">Each QB-game counts once, using the selected rate across that quarterback’s matching drives in the game. For EPA/play, the game rate is total QB EPA divided by QB plays. The bucket columns use observed rates and the average columns weight eligible games equally.</p>
+        <div class="pq-scroll" tabindex="0" role="region" aria-label="Game buckets by drive efficiency"><table id="drive-buckets" aria-label="Game buckets by drive efficiency"></table></div>
       </section>
     </div>
 
