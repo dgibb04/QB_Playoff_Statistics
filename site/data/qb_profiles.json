@@ -2905,7 +2905,7 @@
   },
   "00-0032434":{
     "display_name":"Brandon Allen",
-    "headshot":"https:\/\/static.www.nfl.com\/image\/upload\/f_auto,q_auto\/league\/cz7oluypd7ahkdrr8net",
+    "headshot":"https:\/\/static.www.nfl.com\/image\/upload\/f_auto,q_auto\/league\/zljq6177ohvxucfq7fl9",
     "college_name":"Arkansas",
     "height":74.0,
     "weight":209.0,
@@ -3982,6 +3982,18 @@
     "draft_round":6.0,
     "draft_pick":193.0,
     "draft_team":"NE"
+  },
+  "00-0039577":{
+    "display_name":"Kedon Slovis",
+    "headshot":"https:\/\/static.www.nfl.com\/image\/upload\/f_auto,q_auto\/league\/nm8a2s0az2xryr4l2aho",
+    "college_name":"BYU; Pittsburgh; USC",
+    "height":74.0,
+    "weight":223.0,
+    "rookie_season":2024,
+    "draft_year":null,
+    "draft_round":null,
+    "draft_pick":null,
+    "draft_team":null
   },
   "00-0039732":{
     "display_name":"Bo Nix",
